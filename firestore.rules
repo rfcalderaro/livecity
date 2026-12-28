@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.uid; }
+    function google() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+
+    // Uma dupla tem no máximo 2 pessoas. O id do documento é o código secreto do convite.
+    match /duplas/{id} {
+      allow read: if google() && me() in resource.data.membros;
+      allow create: if google() && id.size() == 32
+        && request.resource.data.keys().hasOnly(['membros', 'em'])
+        && request.resource.data.membros == [me()]
+        && request.resource.data.em == request.time;
+      // Entrar: só com o código, só a si mesmo e só enquanto há vaga.
+      allow update: if google()
+        && resource.data.membros.size() == 1
+        && !(me() in resource.data.membros)
+        && request.resource.data.membros == resource.data.membros.concat([me()])
+        && request.resource.data.em == resource.data.em
+        && request.resource.data.keys().hasOnly(['membros', 'em']);
+      allow delete: if google() && me() in resource.data.membros;
+
+      // Posição: só a dupla lê; cada pessoa só escreve a própria.
+      match /pos/{uid} {
+        function dupla() { return get(/databases/$(db)/documents/duplas/$(id)).data.membros; }
+        allow read: if google() && me() in dupla();
+        allow create, update: if google() && me() == uid && me() in dupla()
+          && request.resource.data.keys().hasOnly(['lat', 'lng', 'prec', 'nome', 'cor', 'classe', 'em'])
+          && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+          && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
+          && request.resource.data.prec is number
+          && request.resource.data.nome is string && request.resource.data.nome.size() <= 16
+          && request.resource.data.cor is string && request.resource.data.cor.size() == 7
+          && request.resource.data.classe in [0, 1, 2, 3]
+          && request.resource.data.em == request.time;
+        allow delete: if google() && (me() == uid || me() in dupla());
+      }
+    }
+  }
+}

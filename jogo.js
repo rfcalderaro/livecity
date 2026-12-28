@@ -99,6 +99,7 @@ $('nm').oninput=e=>{S.n=e.target.value.trim()||'Você';me();save()};for(const [i
 function all(){$('nm').value=S.n;$('cl').value=S.c;$('co').value=S.k;$('vi').value=S.v;drawMap();feed();city();quests()}
 let sure=0;$('reset').onclick=e=>{if(!sure){sure=1;e.target.textContent='Toque de novo para apagar seu progresso';return}sure=0;e.target.textContent='Recomeçar do zero';S=fresh();roll();all();tab('mapa');hello()};
 function live(){if(document.hidden)return;if(roll())all();const i=Math.floor(Math.random()*NPC.length),n=NPC[i],j=Math.floor(Math.random()*P.length);if(j==n.at||$('dlg').open)return;n.at=j;const g=$('n'+i);g.style.transform=spot(j,-34+i*7);setTimeout(()=>{gain(P[j],3,0);post(n.n,['fez check-in em ','deixou um recado em ','procura companhia em '][Math.floor(Math.random()*3)]+P[j].n);save()},2400)}
-const start=d=>{let s=d?.S;if(!s)try{s=JSON.parse(localStorage.getItem('cidadeviva1'))}catch{}S={...fresh(),...s};roll();all();if(!S.ok)hello();setInterval(live,5000)};
+const start=d=>{let s=d?.S;if(!s)try{s=JSON.parse(localStorage.getItem('cidadeviva1'))}catch{}S={...fresh(),...s};roll();all();if(!S.ok&&!/convite=/.test(location.hash))hello();setInterval(live,5000)};
 const h=window.claude?.hot;h?.snapshot?.(()=>({S}));h?.ready?h.ready(start):start(h?.data??{});
+window.LiveCity={av,eu:()=>S};
 }

@@ -29,3 +29,11 @@ dialog{border:0;border-radius:24px 24px 0 0;margin:auto auto 0;width:100%;max-wi
 .play{position:relative;height:250px;border-radius:18px;margin:12px 0;overflow:hidden;background:linear-gradient(#8fdcea 0 32%,#9fd670 32%)}.play button{position:absolute;width:56px;height:56px;padding:4px;background:none}.play svg{width:100%;height:100%}
 .sym{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.sym>*{height:72px;border-radius:16px;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px;padding:4px}#hc button{font-size:13px;padding:4px 0}#hc [aria-pressed=true]{outline:4px solid var(--hot);outline-offset:-4px}.sym svg{width:36px;height:36px}
 #toast{position:fixed;inset:16px 16px auto;margin:0 auto;max-width:420px;border:0;border-radius:18px;background:#ffd23f;color:#12333a;padding:12px 18px;text-align:center;font-weight:800;font-size:19px;line-height:1.2;box-shadow:0 5px 0 #0003;pointer-events:none}#toast:not([hidden]){z-index:9;animation:pop .3s}@keyframes pop{from{transform:scale(.7)}}
+/* Mapa ao vivo */
+#modo{position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:18px;background:var(--top);box-shadow:0 3px 0 #0003}#modo button{background:none;color:#fff;font-weight:700;min-width:96px}#modo [aria-pressed=true]{background:#fff;color:#0b5563}
+#vivo{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:#4fbfd6}#vivo[hidden],#vivo [hidden]{display:none}
+#vmapa{flex:1;z-index:0;background:#d9e6d3}#vpainel{background:var(--bg);padding:12px 16px 14px;display:grid;gap:6px}#vpainel h2{font-size:22px}#vpainel .acts{margin:2px 0 0}
+#vpainel input{width:100%;min-height:46px;border:2px solid var(--soft);border-radius:12px;padding:6px 12px;background:var(--bg);font-size:16px}
+.mini{font-size:14px;color:var(--mut);overflow-wrap:anywhere}.erro{font-weight:700;color:var(--hot)}
+.pino>div{display:grid;justify-items:center}.pino svg{display:block}.pino span{background:#fff;color:#12333a;border-radius:10px;padding:1px 10px;font:700 14px "Baloo 2",system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 0 #0003;margin-top:-4px}
+#vmapa .leaflet-control-attribution{font-size:11px}

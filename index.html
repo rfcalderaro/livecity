@@ -2,11 +2,11 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="LiveCity"><meta name="theme-color" content="#0b5563"><title>LiveCity</title>
 <meta name="description" content="LiveCity, protótipo jogável de um RPG de bairro com lugares reais de Campo Grande, no Rio de Janeiro. A pessoa cria um personagem, anda pelo mapa, faz check-in, ajuda lugares, cumpre missões do dia, constrói obras e disputa a semana contra outro bairro. Lugares, sub-bairros e bairro sobem de nível. Mapa ilustrado e colorido. Parecido com jogos de localização.">
-<link rel="stylesheet" href="estilo.css"><link rel="manifest" href="app.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="estilo.css"><link rel="manifest" href="app.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
 </head><body><div id="app">
 <header><svg id="face" viewBox="-20 -34 40 40" aria-hidden="true"></svg><div><h1>LiveCity</h1><small id="stat"></small><div class="bar"><i id="xp"></i></div></div><div id="hb"><b id="bl"></b><span id="mo"></span></div></header>
 <main>
-<section id="mapa"><svg id="map" viewBox="0 0 400 530" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Mapa esquemático de Campo Grande"></svg><p id="say" aria-live="polite">Toque em um lugar para ir até lá, ou em um morador para conversar.</p></section>
+<section id="mapa"><svg id="map" viewBox="0 0 400 530" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Mapa esquemático de Campo Grande"></svg><div id="vivo" hidden><div id="vmapa"></div><div id="vpainel"></div></div><div id="modo"><button id="mjogo" aria-pressed="true">Jogo</button><button id="mvivo" aria-pressed="false">Ao vivo</button></div><p id="say" aria-live="polite">Toque em um lugar para ir até lá, ou em um morador para conversar.</p></section>
 <section id="cidade" hidden><h2>Disputa da semana</h2><div id="duel"></div><h2 style="margin-top:22px">Campo Grande por dentro</h2><p><small>Cada interação sobe o lugar, o sub-bairro e o bairro. Divisão criada para o jogo.</small></p><div id="subs"></div><h2 style="margin-top:22px">Ranking do Rio</h2><svg id="rio" viewBox="0 0 400 209" role="img" aria-label="Contorno da cidade do Rio com os lugares do ranking"></svg>
 <div class="seg"><button id="rn" aria-pressed="true">Por nível</button><button id="rc" aria-pressed="false">Crescimento da semana</button></div><p><small id="why"></small></p><div id="rank"></div><small>Interações fictícias, só para mostrar a ideia.</small></section>
 <section id="feed" hidden><h2>Acontecendo agora</h2><small>Moradores simulados.</small><div id="fl"></div></section>
@@ -18,4 +18,4 @@
 <nav><button data-t="mapa" aria-pressed="true">Mapa</button><button data-t="cidade" aria-pressed="false">Cidade</button><button data-t="feed" aria-pressed="false">Feed</button><button data-t="eu" aria-pressed="false">Eu</button></nav>
 <div id="toast" role="status" hidden></div><dialog id="dlg"><div id="dc"></div></dialog>
 </div>
-<script src="jogo.js"></script></body></html>
+<script src="jogo.js"></script><script type="module" src="vivo.js"></script></body></html>

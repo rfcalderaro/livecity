@@ -46,7 +46,7 @@ export const esquecerAvisos = async () => { try { NATIVO ? await FM('deleteToken
 const mostrados = new Map(), etiqueta = t => { const m = /^(msg|pedido|drop|membro|status|mural)(.+)$/.exec(t || ''); return m && { tipo: m[1], de: m[2] } };
 export async function fecharAvisos(visto) {
   if (!NATIVO) { for (const n of await (await navigator.serviceWorker?.getRegistration())?.getNotifications?.() || []) if (n.data?.tipo && visto(n.data)) n.close(); return }
-  const l = (await FM('getDeliveredNotifications')).notifications.filter(n => { const d = etiqueta(n.tag) || mostrados.get(+n.id); return d && visto(d) }); if (!l.length) return;
+  const l = ((await FM('getDeliveredNotifications'))?.notifications || []).filter(n => { const d = etiqueta(n.tag) || mostrados.get(+n.id); return d && visto(d) }); if (!l.length) return;
   const f = l.filter(n => n.tag), loc = l.filter(n => !n.tag).map(n => +n.id); if (f.length) await FM('removeDeliveredNotifications', { notifications: f }); if (loc.length) await LN('cancel', { notifications: loc.map(id => ({ id })) });
 }
 export const aoChegar = vendo => C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationReceived' }, e => {

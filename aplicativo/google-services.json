@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1062121063228-eia9h4iinjl9jl5eil2ciksa2n3dii97.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "br.livecity.app",
+            "certificate_hash": "5bca90ec76396eb2946046c91f065b4f6439ee25"
+          }
+        },
+        {
           "client_id": "1062121063228-p1oqh135brp59rofc6d5hp2testr19mp.apps.googleusercontent.com",
           "client_type": 3
         }

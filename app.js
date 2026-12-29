@@ -1,26 +1,36 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=77';
-import * as F from './vendor/firebase.js?v=77';
+import cfg from './firebase-config.js?v=78';
+import * as F from './vendor/firebase.js?v=78';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=77';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=77';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=77';
-import { achar, existe } from './opcoes-lugar.js?v=77';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=77';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=77';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=77';
-import { cena } from './cenas.js?v=77';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=77';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=77';
-import { REDES, OK, usuario } from './redes.js?v=77';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=77';
+import { improprio, temLink } from './moderacao.js?v=78';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=78';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=78';
+import { achar, existe } from './opcoes-lugar.js?v=78';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=78';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=78';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=78';
+import { cena } from './cenas.js?v=78';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=78';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=78';
+import { REDES, OK, usuario } from './redes.js?v=78';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=78';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
 ajusta(); addEventListener('resize', ajusta);
+// No iPhone, ao fechar o teclado, a página pode ficar empurrada para cima ou mais baixa, com uma faixa preta embaixo. Aqui ela volta ao lugar
+const altas = {}, escrevendoJa = () => !!document.activeElement?.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=file])');
+function endireita(fim) {
+  const v = visualViewport, a = $('app'), rolos = [document.scrollingElement, document.documentElement, document.body, a]; if (escrevendoJa() || v?.scale > 1.01) return; altas[innerWidth] = Math.max(altas[innerWidth] || 0, innerHeight);
+  if (scrollY || rolos.some(x => x.scrollTop)) { scrollTo(0, 0); for (const x of rolos) x.scrollTop = 0 }
+  const torto = () => v?.offsetTop > 1 || altas[innerWidth] - innerHeight > 4 && matchMedia('(display-mode:standalone)').matches; if (!torto()) { a.style.top = ''; return } if (!fim || document.activeElement?.matches?.('select')) return;
+  const f = $('folha'), t = f.scrollTop; a.style.display = 'none'; void a.offsetHeight; a.style.display = ''; f.scrollTop = t; scrollTo(0, 0); a.style.top = v?.offsetTop > 40 ? v.offsetTop + 'px' : ''; mapa.invalidateSize({ animate: false });
+}
+let endT = []; const endireitar = () => { if (!matchMedia('(pointer:coarse)').matches) return; endT.forEach(clearTimeout); endT = [setTimeout(endireita, 60), setTimeout(endireita, 350), setTimeout(endireita, 900, true)] };
+for (const e of ['focusout', 'change']) document.addEventListener(e, endireitar); document.addEventListener('focusin', () => { if (escrevendoJa()) $('app').style.top = '' }); document.addEventListener('touchend', () => { if (scrollY || visualViewport?.offsetTop > 1) endireitar() }, { passive: true }); visualViewport?.addEventListener('resize', endireitar);
 // Tela larga (computador): menu na lateral e painel ao lado do mapa. O resto está no fim do estilo.css
 const larga = matchMedia('(min-width:900px)'), pc = () => larga.matches && !$('app').classList.contains('z');
 const desviar = n => { const f = $('folha'); mapa.panBy(pc() ? [-(f.offsetWidth + 16) / 2, 0] : [0, f.offsetHeight / 2 - n], { animate: false }) }; // o ponto fica no meio da parte do mapa que sobra
@@ -412,12 +422,13 @@ const minhaFrase = () => perfil.frase ?? perfilPub?.frase ?? '';
 const INTERESSES = { praia: T('Praia'), churras: T('Churrasco'), samba: T('Samba'), pagode: T('Pagode'), funk: T('Funk'), rock: T('Rock'), sertanejo: T('Sertanejo'), shows: T('Shows'), danca: T('Dança'), futebol: T('Futebol'), volei: T('Vôlei'), corrida: T('Corrida'), musculacao: T('Musculação'), ciclismo: T('Ciclismo'), lutas: T('Lutas'), trilha: T('Trilhas'), yoga: T('Yoga'), viagem: T('Viagens'), cafe: T('Cafezinho'), cerveja: T('Cerveja'), cozinhar: T('Cozinhar'), comerfora: T('Comer fora'), cinema: T('Filmes'), series: T('Séries'), anime: T('Animes'), games: T('Games'), tabuleiro: T('Jogos de tabuleiro'), livros: T('Livros'), foto: T('Fotografia'), arte: T('Arte'), tatuagem: T('Tatuagens'), moda: T('Moda'), tecnologia: T('Tecnologia'), negocios: T('Negócios'), carros: T('Carros e motos'), natureza: T('Natureza'), animais: T('Animais'), plantas: T('Plantas'), voluntario: T('Voluntariado'), familia: T('Família') }, MAX_INT = 5;
 const PROCURA = { amizade: T('Novas amizades'), treino: T('Companhia para treinar'), eventos: T('Gente para eventos'), bairro: T('Conhecer o bairro'), namoro: T('Namoro'), trabalho: T('Contatos de trabalho') }, MAX_PROC = 3;
 const DETALHES = [['signo', T('Signo'), { aries: T('Áries'), touro: T('Touro'), gemeos: T('Gêmeos'), cancer: T('Câncer'), leao: T('Leão'), virgem: T('Virgem'), libra: T('Libra'), escorpiao: T('Escorpião'), sagitario: T('Sagitário'), capricornio: T('Capricórnio'), aquario: T('Aquário'), peixes: T('Peixes') }], ['pets', T('Pets'), { cao: T('Tenho cachorro'), gato: T('Tenho gato'), varios: T('Tenho vários'), quero: T('Quero ter'), nao: T('Não tenho') }], ['treino', T('Exercício'), { sempre: T('Quase todo dia'), vezes: T('Às vezes'), raro: T('Raramente') }], ['bebida', T('Bebida'), { social: T('Socialmente'), fds: T('Nos fins de semana'), nao: T('Não bebo') }], ['cigarro', T('Cigarro'), { nao: T('Não fumo'), vezes: T('Às vezes'), sim: T('Fumo') }]];
-const ESCRITOS = [['sou', T('De onde eu sou'), T('Ex.: Recife')], ['faz', T('O que eu faço'), T('Ex.: Designer')], ['time', T('Time do coração'), T('Ex.: Flamengo')], ['musica', T('Música favorita'), T('Ex.: Tim Maia, Azul da Cor do Mar')]];
+const ESCRITOS = [['sou', T('De onde eu sou'), T('Ex.: Recife')], ['faz', T('O que eu faço'), T('Ex.: Designer')], ['time', T('Time do coração'), T('Ex.: Flamengo')], ['musica', T('Música favorita'), T('Ex.: Tim Maia')]];
 let sobre, sobreDela = null, rascSo = null; // sobre: undefined ainda não leu
 const limpaSobre = d => !d ? null : { para: d.para == 'amigos' ? 'amigos' : 'todos', int: (Array.isArray(d.int) ? d.int : []).filter(k => Object.hasOwn(INTERESSES, k)).slice(0, MAX_INT), proc: (Array.isArray(d.proc) ? d.proc : []).filter(k => Object.hasOwn(PROCURA, k)).slice(0, MAX_PROC), ...Object.fromEntries(DETALHES.map(([k, , o]) => [k, Object.hasOwn(o, d[k]) ? d[k] : ''])), ...Object.fromEntries(ESCRITOS.map(([k]) => { const t = String(d[k] || '').slice(0, 40); return [k, reprova(t) ? '' : t] })) };
 const feitosSo = s => s ? ['int', 'proc'].filter(k => s[k].length).length + [...DETALHES, ...ESCRITOS].filter(x => s[x[0]]).length : 0, TOTAL_SO = 2 + DETALHES.length + ESCRITOS.length;
 const fichas = (l, meus) => el('div', { className: 'fichas' }, ...l.map(k => el('span', { className: meus?.includes(k) ? 'igual' : '', textContent: INTERESSES[k] })));
-const blocoSobre = s => { if (!feitosSo(s)) return []; const meus = sobre?.int || [], l = [...s.int].sort((a, b) => meus.includes(b) - meus.includes(a)), n = l.filter(k => meus.includes(k)).length;
+const gruda = t => el('h3', { className: 'gruda', textContent: t });
+const blocoSobre = (s, meu) => { if (!feitosSo(s)) return []; const meus = meu ? [] : sobre?.int || [], l = [...s.int].sort((a, b) => meus.includes(b) - meus.includes(a)), n = l.filter(k => meus.includes(k)).length;
   const f = [...s.proc.length ? [[T('Procura'), s.proc.map(k => PROCURA[k]).join(', ')]] : [], ...ESCRITOS.filter(x => s[x[0]]).map(([k, t]) => [t, s[k]]), ...DETALHES.filter(x => s[x[0]]).map(([k, t, o]) => [t, o[s[k]]])];
   return [...l.length ? [h3L(n ? T`Interesses, ${n} em comum com você` : T('Interesses')), fichas(l, meus)] : [], ...f.length ? [el('dl', { className: 'dados' }, ...f.map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))))] : []] };
 const salvarSobre = tentar(async () => {
@@ -1164,7 +1175,7 @@ function avisos() {
 }
 
 // ---- Desenho
-const ABAS = { mural: 'mural', qr: 'amigos', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', convidar: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', notif: 'config', tema: 'config', suporte: 'config', painel: 'config' }; // telas cheias e a aba de cada uma
+const ABAS = { mural: 'mural', qr: 'amigos', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', convidar: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', sobre: 'eu', previa: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', notif: 'config', tema: 'config', suporte: 'config', painel: 'config' }; // telas cheias e a aba de cada uma
 const ir = t => {
   volta = null;
   aberta = null; rascF = ''; rascI = null; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
@@ -1635,7 +1646,7 @@ const TELAS = {
     if (!novo) it.push(p(preso ? T`Você já mudou o nome. Pode mudar de novo em ${new Date(preso).toLocaleDateString(LOC)}.` : perfilPub?.nomeEm ? T('Se mudar o nome, só poderá mudar de novo depois de 30 dias.') : T('Você pode mudar o nome 1 vez. Depois, só a cada 30 dias.'), 'dica'));
     if (!novo) it.push(el('label', {}, T('Sua frase'), el('input', { id: 'frase', className: 'txt', maxLength: 100, autocomplete: 'off', placeholder: T('Ex.: Sempre por aí'), value: rasc.frase, oninput: e => { rasc.frase = e.target.value } })));
     if (!novo) it.push(opcao('ostatus', T('Meu status'), statusAgora() || T('Diga o que está fazendo'), () => { rascSt = null; ir('status') }), opcao('odesc', T('Mapa descoberto'), conta(descobertos().size, T('pedaço'), T('pedaços')), () => ir('descoberto')), opcao('omed', T('Medalhas'), T`${Object.keys(ganhas()).length} de ${MEDALHAS.length}, ${conta(seq().n, T('dia seguido'), T('dias seguidos'))}`, () => ir('medalhas')));
-    if (!novo && sobre !== undefined) it.push(opcao('osobre', T('Sobre mim'), feitosSo(sobre) ? T`${feitosSo(sobre)} de ${TOTAL_SO} preenchidos` : T('Interesses, signo, pets e mais'), () => { rascSo = null; ir('sobre') }), ...sobre?.int.length ? [fichas(sobre.int)] : []);
+    if (!novo && sobre !== undefined) it.push(opcao('osobre', T('Sobre mim'), feitosSo(sobre) ? T`${feitosSo(sobre)} de ${TOTAL_SO} preenchidos` : T('Interesses, signo, pets e mais'), () => { rascSo = null; ir('sobre') }), ...sobre?.int.length ? [fichas(sobre.int)] : [], opcao('oprevia', T('Ver meu perfil'), T('Como os outros veem você'), () => ir('previa')));
     const temAv = !!ler(rasc.avatar); it.push(botao('bavatar', temAv ? T('Mudar avatar') : T('Criar meu avatar'), () => { avEd ??= ler(rasc.avatar) || sortear(tenho); avParte = 'pele'; tela = 'avatar'; pintar() }, 'sec'));
     if (temAv) it.push(el('label', { className: 'chave' }, T('Usar meu avatar'), el('input', { type: 'checkbox', id: 'usaav', checked: !!rasc.usaAv, onchange: e => { rasc.usaAv = e.target.checked; pintar() } })));
     if (temFoto) it.push(el('label', { className: 'chave' }, T('Usar minha foto do Google'), chave));
@@ -1939,10 +1950,15 @@ el('div', { className: 'fim' }, ...!custa ? [botao('asalva', T('Usar este avatar
   sobre: () => {
     const r = rascSo ??= sobre ? { ...sobre, int: [...sobre.int], proc: [...sobre.proc] } : limpaSobre({});
     const varias = (k, o, max) => el('div', { className: 'partes', role: 'group' }, ...Object.entries(o).map(([v, t]) => { const on = r[k].includes(v), b = botao('s_' + k + v, t, () => { r[k] = on ? r[k].filter(x => x != v) : [...r[k], v]; pintar() }, 'esc'); b.setAttribute('aria-pressed', on); b.disabled = !on && r[k].length >= max; return b }));
-    return [cab(T('Sobre mim'), T('Tudo é opcional. Preencha só o que quiser.'), voltar(() => ir('eu'))), h3L(T`Interesses (${r.int.length} de ${MAX_INT})`), varias('int', INTERESSES, MAX_INT), h3L(T`O que procuro aqui (${r.proc.length} de ${MAX_PROC})`), varias('proc', PROCURA, MAX_PROC), h3L(T('Mais sobre você')),
+    return [cab(T('Sobre mim'), T('Tudo é opcional. Preencha só o que quiser.'), voltar(() => ir('eu'))), el('div', { className: 'grupo' }, gruda(T`Interesses (${r.int.length} de ${MAX_INT})`), varias('int', INTERESSES, MAX_INT)), el('div', { className: 'grupo' }, gruda(T`O que procuro aqui (${r.proc.length} de ${MAX_PROC})`), varias('proc', PROCURA, MAX_PROC)), h3L(T('Mais sobre você')),
       ...ESCRITOS.map(([k, t, ex]) => el('label', { className: 'campo' }, t, el('input', { id: 's_' + k, className: 'txt', maxLength: 40, autocomplete: 'off', placeholder: ex, value: r[k], oninput: e => { r[k] = e.target.value } }))),
       ...DETALHES.map(([k, t, o]) => { const s = el('select', { id: 's_' + k, className: 'txt', onchange: e => { r[k] = e.target.value } }, el('option', { value: '', textContent: T('Prefiro não dizer') }), ...Object.entries(o).map(([v, n]) => el('option', { value: v, textContent: n }))); s.value = r[k]; return el('label', { className: 'campo' }, t, s) }),
-      h3L(T('Quem pode ver')), el('div', { className: 'dois', role: 'group' }, ...[['todos', T('Todos')], ['amigos', T('Só amigos')]].map(([v, t]) => { const b = botao('sp' + v, t, () => { r.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', r.para == v); return b })), botao('ssalva', T('Salvar'), salvarSobre)];
+      h3L(T('Quem pode ver')), el('div', { className: 'dois', role: 'group' }, ...[['todos', T('Todos')], ['amigos', T('Só amigos')]].map(([v, t]) => { const b = botao('sp' + v, t, () => { r.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', r.para == v); return b })), el('div', { className: 'fim' }, botao('ssalva', T('Salvar'), salvarSobre))];
+  },
+  previa: () => {
+    const fr = minhaFrase(), b = blocoSobre(sobre, true), it = [cab(perfil.nome, T('É assim que os outros veem você'), voltar(() => ir('eu')), foto({ ...euPessoa(), uid: user.uid }, 'g'))]; if (disc && TIPOS[disc.cor]) it.push(p(T`Perfil ${TIPOS[disc.cor].nome.toLowerCase()}: ${TIPOS[disc.cor].perfil}`)); if (fr) it.push(el('p', { className: 'dito', textContent: fr }));
+    it.push(...b); if (b.length && sobre.para == 'amigos') it.push(p(T('Só seus amigos veem os interesses e detalhes.'), 'dica')); if (!b.length && !fr) it.push(p(T('Seu perfil ainda está vazio. Conte um pouco sobre você.')));
+    it.push(botao('pvsobre', T('Editar Sobre mim'), () => { rascSo = null; ir('sobre') }, 'sec')); return it;
   },
   redes: () => {
     rascR ??= { para: 'amigos', ...redes };

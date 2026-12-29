@@ -287,7 +287,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229r'; }
+    match /versao/{v} { allow get: if v == '20261229s'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -316,6 +316,12 @@ service cloud.firestore {
     match /criador/unico {
       allow create: if google() && novo().keys().hasOnly(['uid', 'codigo']) && novo().uid == me() && novo().codigo is string
         && hashing.sha256(novo().codigo).toHexString().lower() == '39b3521ba73d26933db00e3b3403792229cefc93876d87e047d05488285b40b5';
+    }
+
+    // Boas-vindas: a mensagem do criador para quem chega
+    match /boasvindas/unico {
+      allow get: if google();
+      allow create, update: if criador() && novo().keys().hasOnly(['uid', 'texto', 'em']) && novo().uid == me() && novo().em == request.time && novo().texto is string && novo().texto.size() >= 2 && novo().texto.size() <= 400;
     }
 
     match /carteiras/{uid} {
@@ -565,7 +571,10 @@ service cloud.firestore {
     match /conversas/{id} {
       function era() { return resource.data; }
       function dupla() { return id.split('_'); }
-      function amigos() { return get(/databases/$(db)/documents/amizades/$(id)).data.status == 'aceita'; }
+      function laco() { return /databases/$(db)/documents/amizades/$(id); }
+      // Com o criador do app dá para conversar sem amizade, menos quando um bloqueou o outro
+      function comCriador() { return exists(/databases/$(db)/documents/boasvindas/unico) && get(/databases/$(db)/documents/boasvindas/unico).data.uid in dupla(); }
+      function amigos() { return exists(laco()) ? get(laco()).data.status == 'aceita' || get(laco()).data.status != 'bloqueada' && comCriador() : comCriador(); }
       function msg(m) { return /databases/$(db)/documents/conversas/$(id)/msgs/$(m); }
       function nova() { return novo().de == me() && novo().ult == request.time && novo().ur is string && novo().ur.size() == 20 && amigos() && !exists(msg(novo().ur)) && existsAfter(msg(novo().ur)); }
       allow read: if google() && me() in resource.data.membros;

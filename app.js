@@ -2,18 +2,18 @@
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=30';
+import * as F from './vendor/firebase.js?v=31';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=30';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=30';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=30';
-import { achar, existe } from './opcoes-lugar.js?v=30';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=30';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=30';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=30';
-import { cena } from './cenas.js?v=30';
-import { REDES, OK, usuario } from './redes.js?v=30';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=30';
+import { improprio, temLink } from './moderacao.js?v=31';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=31';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=31';
+import { achar, existe } from './opcoes-lugar.js?v=31';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=31';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=31';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=31';
+import { cena } from './cenas.js?v=31';
+import { REDES, OK, usuario } from './redes.js?v=31';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=31';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -26,6 +26,7 @@ const guarda = { get: k => { try { return localStorage.getItem(k) } catch { retu
 let todosP = null, meP = null, meusP = null, coments = null, postA = null, rascP = null, convs = null, msgs = null, convA = null, perfis = new Map(), perfilPub = undefined, volta = null;
 let rascC = null, rascT = null, busca = '', comA = null, topA = null, com = null, tops = null, resps = null, membros = null, coms = null, minhasC = null, delasC = null;
 let auth, db, user = null, carregando = !!cfg, erro = '', minha = null, watch = null, trava = null, mapa = null, pinos = {}, enquadrado = '', livre = false;
+let cad, rascCad = { nasc: '', cpf: '' }, lojas = new Map(), lojasEm = 0, lojaA = null, minhaL, rascL = null, rascO = '', numerosL = null, cuponsL = null, todasL = null, todasEm = 0; const marcasL = new Map(), cupons = new Map(), docsL = new Map();
 let disc = null, discLido = false, prova = null, redes = null, rascR = null, carteira = null, placas = new Map(), falas = [], ouvFalas = null, aberta = null, rascA = null, rascF = '', convida = false, enviando = false, dela = null, ouvDela = null; // disc: resultado salvo; prova: respostas em andamento
 let modo = 'nada', tela = 'entrar', sel = null, certeza = null, rasc = null, ultExato = null, ultArea = null, pintado = '';
 let publico = new Map(), exatos = new Map(), amizades = new Map(), ouvintes = [], ouvExato = new Map();
@@ -124,6 +125,7 @@ function ouvir() {
   for (const f of ouvintes) f(); for (const f of ouvExato.values()) f();
   ouvintes = []; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); placas.clear(); aberta = null; ouvirFalas(null); convida = false;
   tela = !user ? 'entrar' : temNome() ? '' : 'eu'; rasc = null; carregando = !!user; pintar(); if (!user) return;
+  lojas.clear(); lojasEm = 0; cupons.clear(); docsL.clear(); todasL = null; todasEm = 0; minhaL = undefined; ouvirCad();
   const ruim = e => { carregando = false; falha(e); pintar() };
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'publico'), F.orderBy('em', 'desc'), F.limit(100)), s => {
     publico = new Map(s.docs.map(d => [d.id, limpa(d.data({ serverTimestamps: 'estimate' }))]).filter(d => d[1])); carregando = false; pintar();
@@ -422,9 +424,9 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('posts', 'de', '==')) { if (d.data().img) await tira(F.doc(d.ref, 'midia', 'foto')); await tira(d.ref) }
   for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
-  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('passos', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
-  await F.setDoc(D('perfis', u), { saindo: true }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); await tira(D('perfis', u));
-  for (const k of ['lc_perfil', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_pref', 'lc_achar', 'lc_todos', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u]) guarda.set(k, null);
+  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
+  await F.setDoc(D('perfis', u), { saindo: true }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const d of await lista('cupons', 'uid', '==').catch(() => [])) await tira(d.ref); await tira(D('cadastro', u)).catch(() => { }); await tira(D('perfis', u));
+  for (const k of ['lc_cad', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_pref', 'lc_achar', 'lc_todos', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u]) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
 });
@@ -915,6 +917,104 @@ function acharGente(b) {
 }
 // Check-in direto no lugar tocado, só para quem está lá
 const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome, lat: x.lat, lng: x.lng }; return !minha || dist(x, minha) > 100 ? p('Chegue mais perto para fazer check-in aqui.') : jaFoi(l) ? p('Você já fez check-in aqui.') : botao('gaqui', 'Estou aqui', visitar(l), 'sec') };
+// ---- Cadastro: só maiores de 18. A data e o CPF são conferidos pelo servidor (firestore.rules) e só a própria pessoa lê.
+const so = t => String(t || '').replace(/\D/g, ''), pede = () => !!user && cad !== 'sem' && !cad?.nasc;
+function cpfOk(c) { if (!/^\d{11}$/.test(c) || /^(\d)\1+$/.test(c)) return false; const d = n => [...c.slice(0, n)].reduce((s, x, i) => s + x * (n + 1 - i), 0) * 10 % 11 % 10; return d(9) == c[9] && d(10) == c[10] }
+// O CNPJ novo pode ter letras nas 12 primeiras posições; cada uma vale o código dela menos 48
+function cnpjOk(c) { if (!/^[A-Z0-9]{12}\d{2}$/.test(c) || /^(.)\1+$/.test(c)) return false; const d = n => { const r = [...c.slice(0, n)].reduce((s, x, i) => s + (x.charCodeAt(0) - 48) * ((n - 1 - i) % 8 + 2), 0) % 11; return r < 2 ? 0 : 11 - r }; return d(12) == c[12] && d(13) == c[13] }
+const mostraDoc = d => d.length == 11 ? d.replace(/(...)(...)(...)(..)/, '$1.$2.$3-$4') : d.replace(/(..)(...)(...)(....)(..)/, '$1.$2.$3/$4-$5');
+const nasceu = t => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(t || ''); return m && +m[1] >= 1900 && t <= new Date(Date.now() - 108e5).toISOString().slice(0, 10) ? +(m[1] + m[2] + m[3]) : 0 };
+const anos = n => Math.floor((+new Date(Date.now() - 108e5).toISOString().slice(0, 10).replaceAll('-', '') - n) / 10000);
+const enviarCad = unica(async () => {
+  const n = nasceu(rascCad.nasc), c = so(rascCad.cpf), u = user.uid; if (!n) { certeza = null; erro = 'Confira a data de nascimento.'; return } if (!cpfOk(c)) { certeza = null; erro = 'Esse CPF não é válido. Confira os números.'; return }
+  if (certeza != 'cad') { certeza = 'cad'; return } certeza = null;
+  const menor = anos(n) < 18; await F.setDoc(F.doc(db, 'cadastro', u), menor ? { menor: true, em: F.serverTimestamp() } : { nasc: n, cpf: c, em: F.serverTimestamp() });
+  rascCad = { nasc: '', cpf: '' }; cad = menor ? { menor: true } : { nasc: n }; if (menor) return; guarda.set('lc_cad', u); ir(temNome() ? '' : 'eu'); salvarPerfil(); publicar(); carregarLojas(true);
+});
+function ouvirCad() {
+  cad = guarda.get('lc_cad') == user.uid ? { nasc: 1 } : undefined;
+  ouvintes.push(F.onSnapshot(F.doc(db, 'cadastro', user.uid), { includeMetadataChanges: true }, d => {
+    if (!d.exists() && d.metadata.fromCache || d.metadata.hasPendingWrites || apagando) return; cad = d.data() || null; guarda.set('lc_cad', cad?.nasc ? user.uid : null);
+    if (cad?.menor && modo != 'nada') mudar('nada')(); if (cad?.nasc) carregarLojas(); pintar();
+  }, e => { console.warn(e); if (e.code == 'permission-denied') cad = 'sem'; pintar() }));
+  ouvintes.push(F.onSnapshot(F.doc(db, 'lojas', user.uid), d => { minhaL = d.exists() ? limpaLoja(d) : null; pintar() }, e => { console.warn(e); minhaL = undefined }));
+}
+
+// ---- Lojas do bairro: página, oferta do dia, cupom e números. Só aparecem depois da aprovação do criador.
+const DIAS_L = 60, PERTO_L = 150, NOVO_CUPOM = 7 * 864e5, tipoL = t => TIPOS_MAPA[t][0];
+function limpaLoja(d) {
+  const x = d.data({ serverTimestamps: 'estimate' }), t = (k, n) => String(x[k] || '').slice(0, n); if (!Number.isFinite(x.lat) || !Number.isFinite(x.lng)) return null;
+  return { id: d.id, nome: t('nome', 40), tipo: Object.hasOwn(TIPOS_MAPA, x.tipo) ? x.tipo : 'loja', lat: x.lat, lng: x.lng, sobre: t('sobre', 200), horario: t('horario', 60), zap: so(x.zap), insta: /^[A-Za-z0-9._]{1,30}$/.test(x.insta) ? x.insta : '', oferta: t('oferta', 80), ofdia: +x.ofdia || 0, cupom: t('cupom', 60), status: x.status, ate: quando(x.ate) };
+}
+const abertaL = l => l && l.status == 'ativa' && l.ate > Date.now() && !improprio([l.nome, l.sobre, l.oferta, l.cupom].join(' ')), ofertaHoje = l => l.ofdia == hoje() ? l.oferta : '', souCriador = () => !!user && estrelaDe(user.uid) == 5;
+// A lista fica 10 minutos no aparelho, para gastar poucas leituras do banco
+async function carregarLojas(ja) {
+  if (!user || !cad?.nasc || !ja && Date.now() - lojasEm < 6e5) return; lojasEm = Date.now(); let c = null; if (!ja) try { c = JSON.parse(guarda.get('lc_lojas')) } catch { }
+  if (c && Date.now() - c.t < 6e5) { lojas = new Map(c.l.map(l => [l.id, l])); return desenharLojas() }
+  try { const s = await F.getDocs(F.query(F.collection(db, 'lojas'), F.where('status', '==', 'ativa'), F.limit(200))); lojas = new Map(s.docs.map(d => [d.id, limpaLoja(d)]).filter(x => abertaL(x[1]))); guarda.set('lc_lojas', JSON.stringify({ t: Date.now(), l: [...lojas.values()] })); desenharLojas(); pintar() } catch (e) { console.warn(e) }
+  todasEm = 0;
+}
+function desenharLojas() {
+  if (!mapa) return; const z = mapa.getZoom(), b = mapa.getBounds().pad(.2), ficam = new Set();
+  if (user && cad?.nasc && z >= 13) for (const l of lojas.values()) if (abertaL(l) && b.contains([l.lat, l.lng])) {
+    ficam.add(l.id); const of = z >= 15 ? ofertaHoje(l) : '', chave = [l.nome, l.tipo, of, l.lat, l.lng, z >= 15].join('|'), velha = marcasL.get(l.id); if (velha?.chave == chave) continue; velha?.remove();
+    const [t, cor, d] = TIPOS_MAPA[l.tipo], i = el('i'), e = el('div', { className: 'loja parceira' + (z >= 15 ? ' comnome' : '') }, i, el('span', { textContent: l.nome }), ...of ? [el('em', { textContent: of })] : []); i.style.background = cor; i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    const m = L.marker([l.lat, l.lng], { icon: L.divIcon({ className: 'ploja', html: e, iconSize: [36, 36], iconAnchor: [18, 18] }), alt: `${l.nome}, ${t}, loja parceira`, zIndexOffset: -300 }).addTo(mapa).on('click', () => irLoja(l.id)); m.chave = chave; marcasL.set(l.id, m);
+  }
+  for (const [id, m] of marcasL) if (!ficam.has(id)) { m.remove(); marcasL.delete(id) }
+}
+const somar = (l, k) => { if (l.id != user.uid) F.setDoc(F.doc(db, 'lojas', l.id, 'dias', String(hoje())), { [k]: F.increment(1) }, { merge: true }).catch(e => console.warn(e)) };
+function irLoja(id) {
+  ir('loja'); lojaA = id; livre = true; const l = lojas.get(id) || minhaL; if (!l) return ir(''); pintar(); vaiG([l.lat, l.lng]);
+  let v = {}; try { v = JSON.parse(guarda.get('lc_vl')) || {} } catch { } if (v.d != hoje()) v = { d: hoje(), l: [] }; if (!v.l.includes(id)) { v.l.push(id); guarda.set('lc_vl', JSON.stringify(v)); somar(l, 'v') }
+  if (l.cupom && id != user.uid && !cupons.has(id)) F.getDoc(F.doc(db, 'cupons', id + '_' + user.uid)).then(d => { cupons.set(id, d.data() || null); pintar() }, e => console.warn(e));
+}
+const pertoL = l => minha && dist(l, minha) <= PERTO_L;
+const pegarCupom = l => unica(async () => {
+  if (!pertoL(l)) return; const c = { loja: l.id, uid: user.uid, nome: perfil.nome, lojan: l.nome, texto: l.cupom, cod: String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000), usado: false };
+  await F.setDoc(F.doc(db, 'cupons', l.id + '_' + user.uid), { ...c, em: F.serverTimestamp() }); cupons.set(l.id, { ...c, em: new Date() });
+});
+function blocoCupom(l) {
+  if (!l.cupom) return []; if (l.id == user.uid) return [p('Cupom: ' + l.cupom)]; if (!cupons.has(l.id)) return [p('Carregando o cupom…')];
+  const c = cupons.get(l.id), em = c ? quando(c.em) : 0, dia = t => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  if (c && !c.usado && Date.now() - em < 864e5) return [el('div', { className: 'cupom' }, el('small', { textContent: 'Mostre este código no caixa' }), el('b', { textContent: c.cod }), el('span', { textContent: c.texto }), el('small', { textContent: 'Vale até ' + dia(em + 864e5) + ', ' + new Date(em + 864e5).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }))];
+  if (c && Date.now() - em < NOVO_CUPOM) return [p(`${c.usado ? 'Cupom usado' : 'Seu cupom venceu'}. Você pode pegar outro em ${dia(em + NOVO_CUPOM + 864e5)}.`)];
+  return pertoL(l) ? [botao('lcupom', 'Pegar cupom: ' + l.cupom, pegarCupom(l), enviando ? 'pri espera' : 'pri'), p('A loja vê seu nome no cupom.', 'dica')] : [p(`Cupom: ${l.cupom}. Chegue à loja para pegar.`)];
+}
+const aquiL = l => { const x = { id: 'l' + l.id, tipo: l.tipo, nome: l.nome, lat: l.lat, lng: l.lng }; return l.id == user.uid || !pertoL(l) ? [] : [jaFoi(x) ? p('Você já fez check-in aqui.') : botao('laqui', 'Estou aqui', () => { visitar(x)(); somar(l, 'c'); pintar() }, 'sec')] };
+
+// Área do lojista
+const novaL = () => ({ nome: '', tipo: 'loja', doc: '', zap: '', insta: '', sobre: '', horario: '', cupom: '', fim: '', lat: null, lng: null });
+const editarLoja = tentar(async () => { const l = minhaL, d = l && (await F.getDoc(F.doc(db, 'lojasdoc', user.uid))).data(); ir('lojaform'); rascL = l ? { ...novaL(), ...l, doc: d?.doc || '', docEra: d?.doc || '' } : novaL(); pintar(); if (l) marcarL([l.lat, l.lng]) });
+function marcarL(c) { rascL.lat = c[0]; rascL.lng = c[1]; livre = true; pintar(); pinoG = marcaG(c); vaiG(c) }
+const acharFim = unica(async () => {
+  const q = junta(rascL.fim); if (q.length < 5) { erro = 'Escreva a rua, o número e a cidade.'; return }
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pt-BR&countrycodes=br&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout?.(10000) }), [a] = r.ok ? await r.json() : [];
+  if (tela != 'lojaform') return; if (!a || !isFinite(a.lat) || !isFinite(a.lon)) { erro = 'Não achei esse endereço. Tente com o bairro e a cidade.'; return } marcarL([+a.lat, +a.lon]);
+});
+const enviarLoja = unica(async () => {
+  const r = rascL, nome = junta(r.nome), sobre = junta(r.sobre), horario = junta(r.horario), cupom = junta(r.cupom), doc = r.doc.toUpperCase().replace(/[^A-Z0-9]/g, ''); let zap = so(r.zap); const insta = r.insta.trim().replace(/^@/, ''); if (zap.length == 10 || zap.length == 11) zap = '55' + zap;
+  erro = nome.length < 2 ? 'Escreva o nome da loja.' : [nome, sobre, horario, cupom].map(reprova).find(Boolean) || (!(doc.length == 11 ? cpfOk(doc) : cnpjOk(doc)) ? 'Esse CNPJ ou CPF não é válido. Confira.' : zap && !/^55\d{10,11}$/.test(zap) ? 'Confira o WhatsApp, com DDD.' : insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta) ? 'Confira o Instagram: só o nome de usuário.' : r.lat == null ? 'Marque onde fica a loja.' : ''); if (erro) return;
+  const e = minhaL, muda = !e || e.status != 'ativa' || doc != r.docEra || e.nome != nome || e.tipo != r.tipo || e.lat != r.lat || e.lng != r.lng, d = { nome, tipo: r.tipo, lat: r.lat, lng: r.lng, sobre, horario, zap, insta, cupom, em: F.serverTimestamp(), ...muda ? { status: 'pendente' } : {} }, ref = F.doc(db, 'lojas', user.uid), b = F.writeBatch(db);
+  e ? b.update(ref, d) : b.set(ref, { ...d, oferta: '', ofdia: 0 }); if (doc != r.docEra) b.set(F.doc(db, 'lojasdoc', user.uid), { tipo: doc.length == 11 ? 'cpf' : 'cnpj', doc, em: F.serverTimestamp() }); await b.commit(); mudouL(muda ? null : { ...e, ...d }); ir('minhaloja');
+});
+// A lista guardada no aparelho acompanha o que o próprio dono mudou
+function mudouL(l) { l ? lojas.set(user.uid, l) : lojas.delete(user.uid); guarda.set('lc_lojas', null); lojasEm = 0; desenharLojas() }
+const publicarOferta = unica(async () => { const t = junta(rascO); erro = t ? reprova(t) : ''; if (erro) return; await F.updateDoc(F.doc(db, 'lojas', user.uid), { oferta: t.slice(0, 80), ofdia: hoje(), em: F.serverTimestamp() }); mudouL({ ...minhaL, oferta: t.slice(0, 80), ofdia: hoje() }) });
+const irMinhaLoja = tentar(async () => {
+  ir('minhaloja'); rascO = minhaL ? ofertaHoje(minhaL) : ''; numerosL = cuponsL = null; if (!minhaL || minhaL.status != 'ativa') return; pintar();
+  const [n, c] = await Promise.all([F.getDocs(F.collection(db, 'lojas', user.uid, 'dias')), F.getDocs(F.query(F.collection(db, 'cupons'), F.where('loja', '==', user.uid)))]);
+  numerosL = n.docs.map(d => ({ dia: +d.id, v: d.data().v || 0, c: d.data().c || 0 })); cuponsL = c.docs.map(d => ({ id: d.id, ...d.data(), em: quando(d.data().em) })).sort((a, b) => b.em - a.em);
+});
+const usarCupom = c => unica(async () => { await F.updateDoc(F.doc(db, 'cupons', c.id), { usado: true }); c.usado = true });
+async function apagarLoja(u) { for (const d of (await F.getDocs(F.collection(db, 'lojas', u, 'dias')).catch(() => ({ docs: [] }))).docs) await F.deleteDoc(d.ref); for (const d of (await F.getDocs(F.query(F.collection(db, 'cupons'), F.where('loja', '==', u))).catch(() => ({ docs: [] }))).docs) await F.deleteDoc(d.ref); const b = F.writeBatch(db); b.delete(F.doc(db, 'lojasdoc', u)); b.delete(F.doc(db, 'lojas', u)); await b.commit() }
+
+// Área do criador: aprovar, renovar e pausar
+async function lerTodas() { const s = await F.getDocs(F.query(F.collection(db, 'lojas'), F.limit(200))); todasL = s.docs.map(limpaLoja).filter(Boolean); pintar() }
+const pendentes = () => (todasL || []).filter(l => l.status == 'pendente');
+const irAprovar = tentar(async () => { ir('aprovar'); await lerTodas(); for (const l of pendentes()) if (!docsL.has(l.id)) docsL.set(l.id, (await F.getDoc(F.doc(db, 'lojasdoc', l.id))).data()?.doc || '') });
+const decidir = (l, status, ate) => unica(async () => { await F.updateDoc(F.doc(db, 'lojas', l.id), { status, ate: new Date(ate) }); await lerTodas(); await carregarLojas(true) });
+const h3L = t => el('h3', { textContent: t });
 const TELAS = {
   grupo: () => [cab('Aqui juntos', conta(grupoA.length, 'pessoa', 'pessoas')), ...grupoA.map(k => k.startsWith('ia:') ? linhaIA(k.slice(3)) : linhaPessoa(k))],
   busca: () => {
@@ -1027,7 +1127,7 @@ const TELAS = {
     it.push(el('div', { className: 'falas', id: 'falas' }, ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id; return el('div', { className: meu ? 'eu' : '' }, el('span', { textContent: m.texto }), el('small', { textContent: hora(quando(m.em)) + (m == ult && viu >= quando(m.em) ? ' · vista' : '') }), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: 'Apagar mensagem', onclick: apagarEm(['conversas', idPar(u), 'msgs', m.id]) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (e.target.tagName != 'BUTTON') { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
     if (msgs && !msgs.length) it.push(p('Comece a conversa.')); if (amizades.get(u)?.status == 'aceita') it.push(escrever('Mensagem', 500, enviarMsg)); else it.push(p('Vocês não são mais amigos por aqui.')); return it;
   },
-  conta: () => [cab('Apagar minha conta', '', voltar(() => ir('config'))), p('Apaga seu perfil, posição, amizades, publicações, Drops, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.'), p('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.'), botao('xconta', certeza == 'x' ? 'Toque de novo para apagar tudo' : 'Apagar minha conta', confirmar('x', apagarConta), 'per')],
+  conta: () => [cab('Apagar minha conta', '', voltar(() => ir('config'))), p('Apaga seu perfil, CPF, loja, posição, amizades, publicações, Drops, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.'), p('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.'), botao('xconta', certeza == 'x' ? 'Toque de novo para apagar tudo' : 'Apagar minha conta', confirmar('x', apagarConta), 'per')],
   comunidades: () => {
     const it = [cab('Comunidades', 'Todos podem ler. Quem entra participa.', null, botao('cnova', 'Criar', () => ir('novacom'), 'sec'))];
     if (!coms) return erro ? it : [...it, p('Carregando…')];
@@ -1122,7 +1222,7 @@ const TELAS = {
   },
   todosexato: () => [cab('"Todos" agora mostra o ponto exato'), p('Antes, desconhecidos viam só uma área. Agora, qualquer pessoa com login vê exatamente onde você está, inclusive na sua casa.'), botao('texsim', 'Mostrar meu ponto exato a todos', async () => { guarda.set('lc_todos', user.uid); await mudar('todos')(); if (!erro && tela == 'todosexato') ir('') }), botao('texam', 'Mostrar só para amigos', async () => { await mudar('amigos')(); if (!erro && tela == 'todosexato') ir('') }, 'sec'), p('Até você escolher, continua a área aproximada.')],
   config: () => {
-    const it = [cab('Configurações'), el('h3', { textContent: 'Conta' }), opcao('oeu', 'Editar perfil', perfil.nome, () => ir('eu')), opcao('over', 'Quem pode ver você', { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos' }[modo], () => ir('ver')), opcao('omov', 'Meus movimentos', meuC().para == 'nada' ? 'Ninguém vê' : `Para ${QUEM[meuC().para]}`, () => ir('movimentos')), opcao('olug', 'Meus lugares', 'Guardados só neste aparelho', () => ir('lugares')), opcao('oachar', 'Achar meu celular', apLigado() ? 'Ligado neste aparelho' : 'Desligado neste aparelho', irAchar), opcao('osos', 'SOS', 'Pedir ajuda à família', () => irSos()),
+    const it = [cab('Configurações'), el('h3', { textContent: 'Conta' }), opcao('oeu', 'Editar perfil', perfil.nome, () => ir('eu')), opcao('over', 'Quem pode ver você', { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos' }[modo], () => ir('ver')), opcao('omov', 'Meus movimentos', meuC().para == 'nada' ? 'Ninguém vê' : `Para ${QUEM[meuC().para]}`, () => ir('movimentos')), opcao('olug', 'Meus lugares', 'Guardados só neste aparelho', () => ir('lugares')), opcao('oachar', 'Achar meu celular', apLigado() ? 'Ligado neste aparelho' : 'Desligado neste aparelho', irAchar), opcao('osos', 'SOS', 'Pedir ajuda à família', () => irSos()), ...minhaL === undefined ? [] : [opcao('oloja', 'Minha loja', minhaL ? minhaL.nome : 'Coloque seu comércio no mapa', irMinhaLoja)], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', 'Lojas do bairro', todasL ? `${pendentes().length} para aprovar` : 'Aprovar e renovar', irAprovar)] : [],
       el('h3', { textContent: 'Aplicativo' }), opcao('oidioma', 'Idioma', 'Português', () => ir('idioma')), el('label', { className: 'chave' }, 'Mostrar moradores de IA', el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } })),
       el('h3', { textContent: 'Ajuda' }), opcao('otuto', 'Tutorial', 'Como usar em 6 passos', () => { passo = 0; ir('tutorial') }), opcao('oajuda', 'Perguntas frequentes', '', () => ir('ajuda')), opcao('osup', 'Falar com o suporte', '', () => { enviado = false; ir('suporte') })];
     const bl = [...amizades].filter(([, a]) => a.status == 'bloqueada' && a.por == user.uid); if (bl.length) it.push(el('h3', { textContent: 'Pessoas bloqueadas' }), ...bl.map(([u]) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: nomeDe(u) })), botao('de' + u, 'Desbloquear', apagar(u), 'sec'))));
@@ -1243,6 +1343,48 @@ el('div', { className: 'fim' }, ...!custa ? [botao('asalva', 'Usar este avatar',
     return it;
   }
 };
+Object.assign(TELAS, {
+  cadastro: () => {
+    if (cad === undefined) return [p('Carregando…')];
+    if (cad?.menor) return [h('O LiveCity é só para maiores de 18 anos'), p('Pela data informada, você ainda não pode usar o app. Sua posição não aparece para ninguém.'), botao('vsair', 'Sair da conta', deslogar, 'sec'), botao('vconta', 'Apagar minha conta', () => ir('conta'), 'per neutro')];
+    const n = nasceu(rascCad.nasc), m = f => e => { f(e); if (certeza == 'cad') { certeza = null; pintar() } };
+    return [h('Confirme que você tem 18 anos'), p('O LiveCity mostra pessoas no mapa, por isso é só para maiores de idade.'),
+      el('label', {}, 'Data de nascimento', el('input', { id: 'cnasc', className: 'txt', type: 'date', min: '1900-01-01', max: new Date().toISOString().slice(0, 10), autocomplete: 'bday', value: rascCad.nasc, oninput: m(e => { rascCad.nasc = e.target.value }) })),
+      el('label', {}, 'CPF', el('input', { id: 'ccpf', className: 'txt', inputMode: 'numeric', autocomplete: 'off', maxLength: 14, placeholder: '000.000.000-00', value: rascCad.cpf, oninput: m(e => { rascCad.cpf = e.target.value = so(e.target.value).slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})(\d{1,2})$/, (t, a, b, i) => i == 8 ? a + '-' + b : t) }) })),
+      p('Usamos só para confirmar sua idade. Outras pessoas não veem; só você e a administração do app têm acesso.', 'dica'),
+      botao('cadok', certeza == 'cad' ? `Confirmar: nasci em ${rascCad.nasc.split('-').reverse().join('/')}` : 'Continuar', enviarCad, enviando ? 'pri espera' : 'pri'), botao('vsair', 'Sair da conta', deslogar, 'sec')];
+  },
+  loja: () => {
+    const l = lojas.get(lojaA) || (lojaA == user.uid ? minhaL : null); if (!l) return [cab('Loja'), p('Esta loja saiu do mapa.')]; const of = ofertaHoje(l);
+    return [cab(l.nome, tipoL(l.tipo) + ' · Loja parceira'), ...of ? [el('div', { className: 'oferta' }, el('small', { textContent: 'Oferta de hoje' }), el('b', { textContent: of }))] : [], ...l.sobre ? [p(l.sobre)] : [], ...l.horario ? [p('Horário: ' + l.horario)] : [], ...blocoCupom(l), ...aquiL(l),
+      ...l.zap ? [el('a', { className: 'bt', href: 'https://wa.me/' + l.zap, target: '_blank', rel: 'noopener', textContent: 'Chamar no WhatsApp' })] : [], ...l.insta ? [el('a', { className: 'bt clara', href: 'https://www.instagram.com/' + l.insta, target: '_blank', rel: 'noopener', textContent: 'Instagram' })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: 'Como chegar' })];
+  },
+  minhaloja: () => {
+    const v = voltar(() => ir('config')), l = minhaL; if (!l) return [cab('Minha loja', '', v), p(`Coloque sua loja no mapa, com oferta do dia e cupom. Grátis por ${DIAS_L} dias.`), botao('lnova', 'Cadastrar minha loja', editarLoja)];
+    if (l.status != 'ativa') return [cab(l.nome, { pendente: 'Em análise', recusada: 'Não aprovada', pausada: 'Pausada' }[l.status] || '', v), p({ pendente: 'Recebemos seu pedido. A loja aparece no mapa assim que for aprovada.', recusada: 'Confira os dados e envie de novo.', pausada: 'Sua loja está fora do mapa. Fale com o suporte para voltar.' }[l.status] || ''), ...l.status == 'pausada' ? [] : [botao('leditar', 'Editar dados', editarLoja, 'sec')], botao('lapagar', certeza == 'loja' ? 'Toque de novo para apagar' : 'Apagar minha loja', confirmar('loja', tentar(() => apagarLoja(user.uid))), 'per')];
+    const dias = Math.ceil((l.ate - Date.now()) / 864e5), sete = (numerosL || []).filter(n => n.dia > hoje() - 7), soma = k => sete.reduce((s, n) => s + n[k], 0), cs = cuponsL || [], valem = cs.filter(c => !c.usado && Date.now() - c.em < 864e5), novos = cs.filter(c => Date.now() - c.em < NOVO_CUPOM);
+    return [cab(l.nome, dias > 0 ? `No mapa por mais ${conta(dias, 'dia', 'dias')}` : 'O prazo no mapa acabou', v), ...dias > 0 ? [] : [p('Fale com o suporte para renovar.')], h3L('Últimos 7 dias'),
+      numerosL ? el('div', { className: 'numeros numl' }, ...[[soma('v'), 'viram'], [soma('c'), 'check-ins'], [novos.length, 'cupons'], [novos.filter(c => c.usado).length, 'usados']].map(([n, t]) => el('div', {}, el('b', { textContent: n }), el('small', { textContent: t })))) : p('Carregando…'),
+      el('label', {}, 'Oferta de hoje', el('input', { id: 'loferta', className: 'txt', maxLength: 80, autocomplete: 'off', placeholder: 'Ex.: Pão quente às 17h', value: rascO, oninput: e => { rascO = e.target.value } })), botao('lpubo', ofertaHoje(l) ? 'Atualizar oferta' : 'Publicar oferta', publicarOferta, enviando ? 'pri espera' : 'pri'), p('Aparece no mapa até meia-noite.', 'dica'),
+      ...l.cupom ? [h3L('Cupons para usar'), ...valem.length ? valem.map(c => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: c.cod + ' · ' + c.nome }), el('small', { textContent: c.texto })), botao('cu' + c.id, 'Usar', usarCupom(c), 'pri'))) : [p('Nenhum cupom esperando. Confira o código do cliente aqui.')], botao('lreler', 'Atualizar lista', irMinhaLoja, 'sec')] : [],
+      botao('lver', 'Ver como cliente', () => irLoja(user.uid), 'sec'), botao('leditar', 'Editar dados', editarLoja, 'sec'), botao('lapagar', certeza == 'loja' ? 'Toque de novo para apagar' : 'Apagar minha loja', confirmar('loja', tentar(async () => { await apagarLoja(user.uid); mudouL(null) })), 'per')];
+  },
+  lojaform: () => {
+    if (!rascL) return [p('Carregando…')]; const c = (id, r, k, o = {}) => el('label', {}, r, el('input', { id, className: 'txt', autocomplete: 'off', value: rascL[k], oninput: e => { rascL[k] = e.target.value }, ...o }));
+    const s = el('select', { id: 'ltipo', className: 'txt', onchange: e => { rascL.tipo = e.target.value } }, ...Object.entries(TIPOS_MAPA).map(([k, [t]]) => el('option', { value: k, textContent: t }))); s.value = rascL.tipo;
+    return [cab(minhaL ? 'Editar loja' : 'Cadastrar loja', 'Nome, tipo, documento e lugar passam por aprovação.', voltar(irMinhaLoja)), c('lnome', 'Nome da loja', 'nome', { maxLength: 40 }), el('label', {}, 'Tipo', s), c('ldoc', 'CNPJ, ou CPF se for autônomo', 'doc', { maxLength: 18, placeholder: 'Só a administração do app vê' }),
+      h3L('Onde fica'), botao('laquilo', rascL.lat != null ? '✓ Lugar marcado. Marcar onde estou' : 'Estou na loja agora', () => { if (minha) return marcarL([minha.lat, minha.lng]); erro = 'Ligue sua localização ou digite o endereço.'; pintar() }, 'sec'), c('lfim', 'Ou digite o endereço', 'fim', { maxLength: 150, placeholder: 'Rua, número, bairro, cidade' }), botao('lachar', 'Achar no mapa', acharFim, 'sec'),
+      h3L('Para os clientes'), c('lcup', 'Cupom de check-in (opcional)', 'cupom', { maxLength: 60, placeholder: 'Ex.: 10% no café' }), c('lzap', 'WhatsApp com DDD', 'zap', { inputMode: 'tel', maxLength: 20 }), c('linsta', 'Instagram', 'insta', { maxLength: 31, autocapitalize: 'none', placeholder: '@sualoja' }), c('lhor', 'Horário', 'horario', { maxLength: 60, placeholder: 'Seg a sáb, 8h às 18h' }), c('lsobre', 'Sobre', 'sobre', { maxLength: 200 }),
+      botao('lenviar', minhaL ? 'Salvar' : 'Enviar para aprovação', enviarLoja, enviando ? 'pri espera' : 'pri')];
+  },
+  aprovar: () => {
+    const v = voltar(() => ir('config')), ps = pendentes(), outras = (todasL || []).filter(l => l.status != 'pendente'), d30 = l => Math.max(l.ate, Date.now()) + 30 * 864e5, dt = t => new Date(t).toLocaleDateString('pt-BR');
+    return [cab('Lojas do bairro', todasL ? `${ps.length} para aprovar` : 'Carregando…', v), ...ps.flatMap(l => [h3L(l.nome), p([tipoL(l.tipo), docsL.get(l.id) && (docsL.get(l.id).length == 11 ? 'CPF ' : 'CNPJ ') + mostraDoc(docsL.get(l.id)), l.zap && 'WhatsApp ' + l.zap, l.insta && '@' + l.insta, l.cupom && 'Cupom: ' + l.cupom, l.sobre].filter(Boolean).join(' · ')),
+      ...docsL.get(l.id)?.length == 14 ? [el('a', { className: 'bt clara', href: 'https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp', target: '_blank', rel: 'noopener', textContent: 'Conferir na Receita' })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: 'Ver o lugar' }),
+      botao('ap' + l.id, l.ate > Date.now() ? 'Aprovar mudança' : `Aprovar por ${DIAS_L} dias`, decidir(l, 'ativa', l.ate > Date.now() ? l.ate : Date.now() + DIAS_L * 864e5)), botao('re' + l.id, 'Recusar', decidir(l, 'recusada', l.ate || Date.now()), 'per')]),
+      ...outras.length ? [h3L('Já vistas'), ...outras.map(l => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: l.nome }), el('small', { textContent: l.status == 'ativa' ? 'No mapa até ' + dt(l.ate) : l.status == 'pausada' ? 'Pausada' : 'Recusada' })), ...l.status == 'recusada' ? [] : [botao('ma' + l.id, '+30 dias', decidir(l, 'ativa', d30(l)), 'sec')], ...l.status == 'ativa' ? [botao('pa' + l.id, 'Pausar', decidir(l, 'pausada', l.ate), 'sec')] : []))] : []];
+  },
+});
 const quandoConv = u => { const c = convDe(u); return c ? quando(c.ult) : 0 };
 const hora = ms => { const d = new Date(ms), h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() == new Date().toDateString() ? h : dia(ms) + ', ' + h };
 const escrever = (dica, max, fn) => { const f = el('form', { className: 'fala' }, el('input', { id: 'ftxt', className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dica, ariaLabel: dica, value: rascF, oninput: e => { rascF = e.target.value } }), el('button', { className: 'pri', textContent: 'Enviar' })); f.onsubmit = e => { e.preventDefault(); fn() }; return f };
@@ -1260,6 +1402,8 @@ function trocar(f, it) {
 }
 function pintar() {
   if (tela == 'pessoa' && !sel) tela = '';
+  if (cad?.nasc && souCriador() && Date.now() - todasEm > 6e5) { todasEm = Date.now(); lerTodas().catch(e => console.warn(e)) } // pedidos de loja novos
+  const falta = pede(); if (falta && tela != 'conta') tela = 'cadastro'; else if (!falta && tela == 'cadastro') tela = temNome() ? '' : 'eu';
   ouvirFalas(user && tela == 'placa' && (q => q && (q.tipo == 'chat' || q.tipo == 'topa' && (q.de == user.uid || q.vao.includes(user.uid))))(placas.get(aberta)) ? aberta : null);
   verRedes(user && tela == 'pessoa' ? sel : null); ouvirTelas();
   const pronto = !carregando, f = $('folha'), it = pronto && TELAS[tela] ? TELAS[tela]() : [];
@@ -1270,29 +1414,29 @@ function pintar() {
     const topo = f.scrollTop, fa = anterior == tela && $('falas'), lendo = fa && fa.scrollHeight - fa.scrollTop - fa.clientHeight > 120 ? fa.scrollTop : null; pintado = novo; trocar(f, it); f.hidden = !it.length;
     f.scrollTop = anterior == tela ? topo : 0; anterior = tela; const fl = $('falas'); if (fl) fl.scrollTop = lendo ?? fl.scrollHeight; for (const q of f.querySelectorAll('[data-p]')) olhos.observe(q); if (erro) f.querySelector('.erro')?.scrollIntoView({ block: 'nearest' });
   }
-  const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome(); $('app').classList.toggle('combarra', !$('abas').hidden);
+  const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; $('app').classList.toggle('combarra', !$('abas').hidden);
   for (const b of $('abas').children) b.setAttribute('aria-current', b.dataset.t == (aba || 'mapa') ? 'page' : 'false');
   if (user) for (const [id, q] of [['namig', pedidos().length + propostas().length], ['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
-  $('topo').hidden = !user || !temNome(); const n = user ? pedidos().length + propostas().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bgente').ariaLabel = n ? `Pessoas, ${n} ${n == 1 ? 'novidade' : 'novidades'}` : 'Pessoas';
+  $('topo').hidden = !user || !temNome() || falta; $('bconf').classList.toggle('tem', pendentes().length > 0); const n = user ? pedidos().length + propostas().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bgente').ariaLabel = n ? `Pessoas, ${n} ${n == 1 ? 'novidade' : 'novidades'}` : 'Pessoas';
   const eu = foto(user ? euFoto() : euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos veem' }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = 'Escondido aqui' } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = 'Só amigos aqui'; else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? 'Todos até ' : 'Amigos até ') + horaCurta(g.ate) }
   $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
-  if (!['lugar', 'socorro', 'achar'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bbusca').hidden = $('bmaps').hidden = $('acoes').hidden;
+  if (!['lugar', 'socorro', 'achar', 'lojaform'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bbusca').hidden = $('bmaps').hidden = $('acoes').hidden;
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? 'Em casa' : pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
   const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += ', tem prêmio para resgatar';
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
   if (!tela && !carregando && user && temNome() && modo == 'todos' && !perguntouT && guarda.get('lc_todos') != user.uid) { perguntouT = true; return ir('todosexato') }
-  avisos(); desenhar();
+  avisos(); desenhar(); desenharLojas();
 }
 mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1000 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);
-setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); pintar() } }, 30000);
+setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); carregarLojas(); pintar() } }, 30000);
 if (guarda.get('lc_gps')) gps();
 pintar();
 if (cfg) {

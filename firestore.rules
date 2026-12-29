@@ -35,6 +35,79 @@ service cloud.firestore {
     // Conta sendo apagada: o perfil é marcado antes, e o app apaga o login em seguida.
     function saindo(uid) { return google() && me() == uid && get(/databases/$(db)/documents/perfis/$(uid)).data.get('saindo', false) == true; }
 
+    // Só maiores de 18: a data de nascimento e o CPF são conferidos aqui e só a própria pessoa lê. Quem é menor fica marcado, sem data nem CPF.
+    function adulto() { return get(/databases/$(db)/documents/cadastro/$(me())).data.get('nasc', 0) > 0; }
+    function hoje8() { let t = request.time - duration.value(3, 'h'); return t.year() * 10000 + t.month() * 100 + t.day(); }
+    function dg(c, i) { return int(c[i:i + 1]); }
+    function cpfOk(c) {
+      let a = (dg(c, 0) * 10 + dg(c, 1) * 9 + dg(c, 2) * 8 + dg(c, 3) * 7 + dg(c, 4) * 6 + dg(c, 5) * 5 + dg(c, 6) * 4 + dg(c, 7) * 3 + dg(c, 8) * 2) * 10 % 11 % 10;
+      let b = (dg(c, 0) * 11 + dg(c, 1) * 10 + dg(c, 2) * 9 + dg(c, 3) * 8 + dg(c, 4) * 7 + dg(c, 5) * 6 + dg(c, 6) * 5 + dg(c, 7) * 4 + dg(c, 8) * 3 + dg(c, 9) * 2) * 10 % 11 % 10;
+      return c.matches('^[0-9]{11}$') && !c.matches('^(0+|1+|2+|3+|4+|5+|6+|7+|8+|9+)$') && a == dg(c, 9) && b == dg(c, 10);
+    }
+    match /cadastro/{uid} {
+      allow get: if google() && me() == uid;
+      allow create: if google() && me() == uid && novo().em == request.time && (
+        novo().keys().hasOnly(['menor', 'em']) && novo().menor == true
+        || novo().keys().hasOnly(['nasc', 'cpf', 'em']) && novo().nasc is int && novo().nasc >= 19000101 && hoje8() - novo().nasc >= 180000
+          && novo().nasc % 10000 >= 101 && novo().nasc % 10000 <= 1231 && novo().nasc % 100 >= 1 && novo().nasc % 100 <= 31 && novo().cpf is string && cpfOk(novo().cpf));
+      allow delete: if saindo(uid) && !('menor' in resource.data);
+    }
+
+    // Lojas do bairro: uma por conta. Só aparecem depois que o criador do app aprova.
+    function criador() { return google() && get(/databases/$(db)/documents/criador/unico).data.uid == me(); }
+    match /lojas/{id} {
+      function mudou() { return novo().diff(resource.data).affectedKeys(); }
+      function lojaOk() {
+        return novo().keys().hasOnly(['nome', 'tipo', 'lat', 'lng', 'sobre', 'horario', 'zap', 'insta', 'oferta', 'ofdia', 'cupom', 'status', 'ate', 'em']) && novo().em == request.time
+          && textoOk(novo().nome, 2, 40) && novo().tipo is string && novo().tipo.matches('^[a-z_]{2,30}$')
+          && novo().lat is number && novo().lat >= -90 && novo().lat <= 90 && novo().lng is number && novo().lng >= -180 && novo().lng <= 180
+          && textoOk(novo().sobre, 0, 200) && textoOk(novo().horario, 0, 60) && textoOk(novo().oferta, 0, 80) && textoOk(novo().cupom, 0, 60) && novo().ofdia is int
+          && novo().zap is string && novo().zap.matches('^([0-9]{10,13})?$') && novo().insta is string && novo().insta.matches('^[A-Za-z0-9._]{0,30}$');
+      }
+      allow get: if google() && (me() == id || resource != null && resource.data.status == 'ativa' || criador());
+      allow list: if google() && resource.data.status == 'ativa' || criador();
+      allow create: if google() && me() == id && adulto() && lojaOk() && novo().status == 'pendente' && !('ate' in novo()) && existsAfter(/databases/$(db)/documents/lojasdoc/$(id));
+      // Trocar nome, tipo ou lugar volta para a aprovação; ofertas, cupom e contatos mudam na hora
+      allow update: if google() && me() == id && lojaOk() && !mudou().hasAny(['ate']) && (novo().status == 'pendente' || !mudou().hasAny(['nome', 'tipo', 'lat', 'lng', 'status']));
+      allow update: if criador() && mudou().hasOnly(['status', 'ate']) && novo().status in ['ativa', 'recusada', 'pausada'] && novo().ate is timestamp;
+      allow delete: if google() && me() == id;
+
+      // Números do dia, sem dizer quem foi: v = viram a página, c = check-ins
+      match /dias/{dia} {
+        function antes(k) { return resource == null ? 0 : resource.data.get(k, 0); }
+        allow read: if google() && me() == id;
+        allow create, update: if google() && me() != id && dia == string((request.time.toMillis() - 10800000) / 86400000)
+          && novo().keys().hasOnly(['v', 'c']) && novo().get('v', 0) is int && novo().get('c', 0) is int
+          && novo().get('v', 0) >= antes('v') && novo().get('c', 0) >= antes('c') && novo().get('v', 0) + novo().get('c', 0) == antes('v') + antes('c') + 1
+          && get(/databases/$(db)/documents/lojas/$(id)).data.status == 'ativa';
+        allow delete: if google() && me() == id;
+      }
+    }
+    // CPF ou CNPJ da loja: só o dono e o criador do app veem. Trocar manda a loja para aprovação de novo.
+    match /lojasdoc/{uid} {
+      allow get: if google() && me() == uid || criador();
+      allow create, update: if google() && me() == uid && adulto() && novo().keys().hasOnly(['tipo', 'doc', 'em']) && novo().em == request.time && novo().doc is string
+        && (novo().tipo == 'cpf' && cpfOk(novo().doc) || novo().tipo == 'cnpj' && novo().doc.matches('^[A-Z0-9]{12}[0-9]{2}$'))
+        && getAfter(/databases/$(db)/documents/lojas/$(uid)).data.status == 'pendente';
+      allow delete: if google() && me() == uid;
+    }
+    // Cupom: um por pessoa em cada loja a cada 7 dias, vale 24 horas. O dono marca como usado.
+    match /cupons/{id} {
+      function loja() { return get(/databases/$(db)/documents/lojas/$(novo().loja)).data; }
+      function novoCupom() {
+        return google() && adulto() && novo().keys().hasOnly(['loja', 'uid', 'nome', 'lojan', 'texto', 'cod', 'em', 'usado']) && novo().uid == me() && novo().loja is string && novo().loja != me()
+          && id == novo().loja + '_' + me() && nomeOk(novo().nome) && novo().em == request.time && novo().usado == false && novo().cod is string && novo().cod.matches('^[0-9]{4}$')
+          && loja().status == 'ativa' && loja().ate > request.time && loja().cupom != '' && novo().texto == loja().cupom && novo().lojan == loja().nome;
+      }
+      allow get: if google() && (resource == null || (me() == resource.data.uid || me() == resource.data.loja));
+      allow list: if google() && (me() == resource.data.uid || me() == resource.data.loja);
+      allow create: if novoCupom();
+      allow update: if novoCupom() && resource.data.em + duration.value(7, 'd') < request.time
+        || google() && me() == resource.data.loja && resource.data.usado == false && resource.data.em + duration.value(24, 'h') > request.time
+          && novo().usado == true && novo().diff(resource.data).affectedKeys().hasOnly(['usado']);
+      allow delete: if google() && me() == resource.data.loja || saindo(resource.data.uid);
+    }
+
     // Redes sociais: só nomes de usuário (o app monta o link). A própria pessoa escolhe quem vê.
     match /redes/{uid} {
       function redeOk(k) { return !(k in novo()) || novo()[k] is string && novo()[k].matches('^[A-Za-z0-9._-]{1,60}$'); }
@@ -48,7 +121,8 @@ service cloud.firestore {
     // Quem escolheu "Todos": só a área aproximada, visível a quem fez login.
     match /publico/{uid} {
       allow read: if google();
-      allow create, update: if google() && me() == uid && pessoaOk()
+      // maior de 18: conferido só ao criar, para não gastar uma leitura a cada passo
+      allow create, update: if google() && me() == uid && (resource != null || adulto()) && pessoaOk()
         && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'st', 'ate', 'prec']) && textoOk(novo().get('st', ''), 0, 40) && prazoOk()
         // com 'prec' é o ponto exato, que a pessoa confirmou mostrar a todos; sem ele, só a área
         && ('prec' in novo() ? novo().prec is number && novo().prec >= 0 : grade(novo().lat) && grade(novo().lng));
@@ -58,7 +132,7 @@ service cloud.firestore {
     // Ponto exato: só a própria pessoa e quem tem amizade aceita.
     match /exato/{uid} {
       allow read: if google() && (me() == uid || amigo(uid) && (resource == null || noPrazo(resource.data)));
-      allow create, update: if google() && me() == uid && pessoaOk() && novo().prec is number
+      allow create, update: if google() && me() == uid && (resource != null || adulto()) && pessoaOk() && novo().prec is number
         && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'prec', 'em', 'faz', 'st', 'ate', 'q'])
         && textoOk(novo().get('faz', ''), 0, 60) && textoOk(novo().get('st', ''), 0, 40) && prazoOk() && novo().get('q', 0) is int && novo().get('q', 0) >= 0;
       allow delete: if google() && me() == uid;
@@ -127,7 +201,7 @@ service cloud.firestore {
               || 'laco' in velho() && velho().laco.de != me() && novo().laco == {'tipo': velho().laco.tipo, 'de': velho().laco.de, 'ok': true});
       }
       allow read: if google() && me() in velho().membros;
-      allow create: if google()
+      allow create: if google() && adulto()
         && novo().membros is list && novo().membros.size() == 2
         && novo().membros[0] < novo().membros[1]
         && id == novo().membros[0] + '_' + novo().membros[1]
@@ -145,7 +219,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229e'; }
+    match /versao/{v} { allow get: if v == '20261229f'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
@@ -219,7 +293,7 @@ service cloud.firestore {
       function paga() { return getAfter(/databases/$(db)/documents/carteiras/$(me())).data; }
       function velha() { return resource.data; }
       allow read: if google();
-      allow create: if google() && novo().de == me() && pessoaOk()
+      allow create: if google() && novo().de == me() && adulto() && pessoaOk()
         && paga().op == 'alerta' && paga().ref == id
         && paga().saldo == get(/databases/$(db)/documents/carteiras/$(me())).data.saldo - 1
         && novo().keys().hasOnly(['de', 'tipo', 'titulo', 'texto', 'denuncias', 'nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'vagas', 'hora', 'vao'])
@@ -259,7 +333,7 @@ service cloud.firestore {
     match /comunidades/{c} {
       function eu() { return /databases/$(db)/documents/participa/$(c + '_' + me()); }
       allow read: if google();
-      allow create: if google() && novo().dono == me() && c.matches('^[A-Za-z0-9]+_1?[0-9]$') && c.split('_')[0] == me()
+      allow create: if google() && novo().dono == me() && adulto() && c.matches('^[A-Za-z0-9]+_1?[0-9]$') && c.split('_')[0] == me()
         && novo().keys().hasOnly(['nome', 'sobre', 'cor', 'dono', 'total', 'denuncias', 'fechada', 'em', 'lat', 'lng']) && novo().em == request.time
         && (!('lat' in novo()) && !('lng' in novo()) || novo().lat is number && novo().lng is number && novo().lat >= -90 && novo().lat <= 90 && novo().lng >= -180 && novo().lng <= 180)
         && textoOk(novo().nome, 3, 40) && textoOk(novo().sobre, 0, 200) && novo().cor is string && novo().cor.size() == 7
@@ -297,7 +371,7 @@ service cloud.firestore {
     match /participa/{id} {
       function com(c) { return /databases/$(db)/documents/comunidades/$(c); }
       allow read: if google();
-      allow create: if google() && novo().uid == me() && id == novo().com + '_' + me()
+      allow create: if google() && novo().uid == me() && adulto() && id == novo().com + '_' + me()
         && novo().keys().hasOnly(['uid', 'com', 'titulo', 'tom', 'nome', 'cor', 'foto', 'em']) && nomeOk(novo().nome)
         && novo().cor is string && novo().cor.size() == 7 && novo().em == request.time
         && (novo().foto == '' || novo().foto.size() < 400 && novo().foto.matches('https://lh3[.]googleusercontent[.]com/.*'))
@@ -310,7 +384,7 @@ service cloud.firestore {
     // Perfil público: nome, foto, cor e frase. Só dá para abrir um de cada vez, não listar todo mundo.
     match /perfis/{uid} {
       allow get: if google();
-      allow create, update: if google() && me() == uid && nomeOk(novo().nome) && novo().em == request.time
+      allow create, update: if google() && me() == uid && adulto() && nomeOk(novo().nome) && novo().em == request.time
         && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'frase', 'em']) && textoOk(novo().frase, 0, 100) && aparenciaOk()
         || google() && me() == uid && novo().keys().hasOnly(['saindo']) && novo().saindo == true;
       allow delete: if google() && me() == uid;
@@ -336,7 +410,7 @@ service cloud.firestore {
       function le(d) { return 'todos' in d.ve || me() in d.ve || me() == d.de; }
       function mudou() { return novo().diff(era()).affectedKeys(); }
       allow read: if google() && ('todos' in resource.data.ve || me() in resource.data.ve || me() == resource.data.de);
-      allow create: if google() && novo().de == me() && nomeOk(novo().nome) && aparenciaOk() && novo().em == request.time
+      allow create: if google() && novo().de == me() && adulto() && nomeOk(novo().nome) && aparenciaOk() && novo().em == request.time
         && id.matches('^[0-9]{13}[A-Za-z0-9]{20}$') && int(id[0:13]) > 9999999999999 - request.time.toMillis() - 600000
         && novo().keys().hasOnly(['de', 'nome', 'cor', 'foto', 'disc', 'texto', 've', 'em', 'curtidas', 'n', 'ur', 'denuncias', 'img', 'lat', 'lng', 'pt'])
         // lat e lng: só a região (~2 km), para o mural perto. pt: lugar da foto, por escolha da pessoa
@@ -363,7 +437,7 @@ service cloud.firestore {
       match /comentarios/{c} {
         function post() { return get(/databases/$(db)/documents/posts/$(id)).data; }
         allow read: if google() && le(post());
-        allow create: if google() && le(post()) && novo().de == me() && nomeOk(novo().nome)
+        allow create: if google() && le(post()) && novo().de == me() && adulto() && nomeOk(novo().nome)
           && novo().keys().hasOnly(['de', 'nome', 'texto', 'em', 'denuncias']) && textoOk(novo().texto, 1, 300)
           && novo().em == request.time && novo().denuncias == [] && getAfter(/databases/$(db)/documents/posts/$(id)).data.ur == c;
         allow update: if google() && le(post()) && me() != resource.data.de && denuncia();

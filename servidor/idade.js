@@ -82,7 +82,7 @@ const json = (t, vazio) => { try { return JSON.parse(t) ?? vazio } catch { retur
 const TIPOS = ['msg', 'pedido', 'casa'], MAX_AP = 5, MAX_ENVIOS = 35; // o plano grátis da Cloudflare aceita 50 chamadas por pedido
 async function ligar(uid, env, x) {
   if (!TOKEN.test(x.token || '')) throw new Falha(400, 'token'); const [d] = await docs(env, 'avisos/' + uid);
-  const ap = [{ t: x.token, l: x.lingua == 'en' ? 'en' : 'pt' }, ...json(d?.ap, []).filter(a => a.t != x.token)].slice(0, MAX_AP), q = Object.fromEntries(TIPOS.map(k => [k, x.quer?.[k] !== false]));
+  const q = Object.fromEntries(TIPOS.map(k => [k, x.quer?.[k] !== false])), ap = [{ t: x.token, l: x.lingua == 'en' ? 'en' : 'pt', q }, ...json(d?.ap, []).filter(a => a.t != x.token)].slice(0, MAX_AP); // cada aparelho tem as suas escolhas
   await banco(env, 'PATCH', 'avisos/' + uid, { ap: JSON.stringify(ap), q: JSON.stringify(q), ult: d?.ult || '{}' }); return { r: 'ok' };
 }
 async function desligar(uid, env, x) {
@@ -113,9 +113,9 @@ async function avisar(uid, env, x) {
   if (x.tipo == 'sos' ? agora - (ult.sos || 0) < 12e4 : ult[chave] >= em) return { r: 0 };
   ult[chave] = x.tipo == 'sos' ? agora : em; await banco(env, 'PATCH', 'avisos/' + uid, { ap: eu?.ap || '[]', q: eu?.q || '{}', ult: JSON.stringify(Object.fromEntries(Object.entries(ult).sort((a, b) => b[1] - a[1]).slice(0, 40))) });
   const nome = String(perfil?.nome || 'LiveCity').slice(0, 16), h = new Date(agora - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa'].includes(x.tipo), canal = x.tipo == 'sos' ? 'sos' : quieto ? 'quieto' : 'avisos';
-  const envios = deles.flatMap((d, i) => d && (x.tipo == 'sos' || json(d.q, {})[x.tipo] !== false) ? json(d.ap, []).map(a => ({ ...a, u: para[i], d })) : []).slice(0, MAX_ENVIOS), mortos = []; let r = 0;
+  const envios = deles.flatMap((d, i) => d ? json(d.ap, []).filter(a => x.tipo == 'sos' || (a.q || json(d.q, {}))[x.tipo] !== false).map(a => ({ ...a, u: para[i], d })) : []).slice(0, MAX_ENVIOS), mortos = []; let r = 0;
   await Promise.all(envios.map(async a => {
-    const t = TXT[a.l] || TXT.pt, q = await push(env, { token: a.t, notification: x.tipo == 'sos' ? { title: t.sos[0] + nome, body: t.sos[1] } : { title: nome, body: t[x.tipo] }, data: { tipo: x.tipo, de: uid }, android: { priority: quieto ? 'NORMAL' : 'HIGH', ttl: x.tipo == 'casa' ? '3600s' : '86400s', notification: { channel_id: canal, tag: x.tipo + uid, icon: 'aviso', color: '#2FC26F' } } }).catch(() => null);
+    const t = TXT[a.l] || TXT.pt, q = await push(env, { token: a.t, notification: x.tipo == 'sos' ? { title: t.sos[0] + nome, body: t.sos[1] } : { title: nome, body: t[x.tipo] }, data: { tipo: x.tipo, de: uid }, android: { priority: quieto ? 'NORMAL' : 'HIGH', ttl: x.tipo == 'casa' ? '3600s' : '86400s', notification: { channel_id: canal, tag: x.tipo + uid, icon: 'aviso', color: '#2FC26F' } }, webpush: { headers: { TTL: x.tipo == 'casa' ? '3600' : '86400', Urgency: quieto ? 'normal' : 'high' } } }).catch(() => null);
     if (q?.ok) r++; else if (q?.status == 404) mortos.push(a); // aparelho que desinstalou o app
   }));
   for (const u of [...new Set(mortos.map(a => a.u))].slice(0, 3)) { const a = mortos.find(a => a.u == u); await banco(env, 'PATCH', 'avisos/' + u, { ap: JSON.stringify(json(a.d.ap, []).filter(y => !mortos.some(m => m.t == y.t))), q: a.d.q || '{}', ult: a.d.ult || '{}' }).catch(() => { }) }

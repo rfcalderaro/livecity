@@ -1362,5 +1362,18 @@ export default {
   'Das 22h às 7h, só o SOS e as mensagens tocam. O resto chega sem som.': 'From 10 pm to 7 am (Brasília time), only SOS and messages make a sound. Everything else arrives silently.',
   'SOS da família': 'Family SOS',
   'Mensagens e avisos': 'Messages and alerts',
-  'Avisos da noite, sem som': 'Night alerts, no sound'
+  'Avisos da noite, sem som': 'Night alerts, no sound',
+  'No iPhone, as notificações funcionam com o LiveCity na Tela de Início. No Safari, toque em Compartilhar e em "Adicionar à Tela de Início", e abra por lá.': 'On iPhone, notifications work when LiveCity is on your Home Screen. In Safari, tap Share, then "Add to Home Screen", and open it from there.',
+  'Este navegador não recebe notificações. Tente pelo Chrome, Edge, Firefox ou Safari atualizado.': "This browser can't receive notifications. Try an up-to-date Chrome, Edge, Firefox or Safari.",
+  'As notificações estão bloqueadas. Libere em Ajustes > Notificações > LiveCity.': 'Notifications are blocked. Allow them in Settings > Notifications > LiveCity.',
+  'As notificações estão bloqueadas neste navegador. Clique no ícone ao lado do endereço do site, permita as notificações e recarregue a página.': 'Notifications are blocked in this browser. Click the icon next to the site address, allow notifications and reload the page.',
+  'Receba o SOS da família, mensagens, pedidos de amizade e chegadas em casa neste aparelho.': 'Get family SOS alerts, messages, friend requests and arrivals at home on this device.',
+  'Não deu para ligar agora. Confira a internet e tente de novo.': "Couldn't turn them on. Check your connection and try again.",
+  'Ligando…': 'Turning on…',
+  'Ligar notificações': 'Turn on notifications',
+  'Ligadas neste aparelho': 'On for this device',
+  'Desligadas neste aparelho': 'Off for this device',
+  'No computador, o navegador precisa estar aberto.': 'On a computer, the browser has to be open.',
+  'Desligar neste aparelho': 'Turn off on this device',
+  'Para saber mesmo com o app fechado': 'So you know even when the app is closed'
 };

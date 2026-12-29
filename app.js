@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=51';
-import * as F from './vendor/firebase.js?v=51';
+import cfg from './firebase-config.js?v=52';
+import * as F from './vendor/firebase.js?v=52';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=51';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=51';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=51';
-import { achar, existe } from './opcoes-lugar.js?v=51';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=51';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=51';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=51';
-import { cena } from './cenas.js?v=51';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=51';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=51';
-import { REDES, OK, usuario } from './redes.js?v=51';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=51';
+import { improprio, temLink } from './moderacao.js?v=52';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=52';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=52';
+import { achar, existe } from './opcoes-lugar.js?v=52';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=52';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=52';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=52';
+import { cena } from './cenas.js?v=52';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=52';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=52';
+import { REDES, OK, usuario } from './redes.js?v=52';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=52';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -263,11 +263,11 @@ const dados = s => s && s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamp
 const quando = t => t?.toMillis?.() || Date.now();
 const some = x => (x.denuncias || []).length >= DENUNCIAS || (x.denuncias || []).includes(user?.uid) || amizades.get(x.de || x.dono)?.status == 'bloqueada' || improprio([x.nome, x.titulo, x.sobre, x.texto].filter(Boolean).join(' '));
 function ouvirTelas() {
-  const u = user?.uid, t = tela, c = u && comA && ['com', 'membros', 'topico', 'novotopico'].includes(t) ? comA : null, col = (...k) => F.collection(db, 'comunidades', ...k);
+  const u = user?.uid, t = tela, c = u && comA && ['com', 'membros', 'topico', 'novotopico', 'convidar'].includes(t) ? comA : null, col = (...k) => F.collection(db, 'comunidades', ...k);
   canal('lista', u && t == 'comunidades' && u, () => F.query(col(), F.orderBy('total', 'desc'), F.limit(100)), s => { coms = dados(s) });
   canal('com', c, () => F.doc(db, 'comunidades', c), d => { com = d && (d.exists() ? { id: d.id, ...d.data() } : { sumiu: true }) });
   canal('tops', c, () => F.query(col(c, 'topicos'), F.orderBy('ult', 'desc'), F.limit(40)), s => { tops = dados(s) });
-  canal('membros', c && t == 'membros' && c, () => F.query(F.collection(db, 'participa'), F.where('com', '==', c), F.limit(100)), s => { membros = dados(s) });
+  canal('membros', c && ['membros', 'convidar'].includes(t) && c, () => F.query(F.collection(db, 'participa'), F.where('com', '==', c), F.limit(100)), s => { membros = dados(s) });
   canal('resps', c && t == 'topico' && topA, () => F.query(col(c, 'topicos', topA, 'respostas'), F.orderBy('em', 'desc'), F.limit(50)), s => { resps = dados(s)?.reverse() ?? null });
   const mural = u && temNome(); // sempre ligado: as fotos também aparecem no mapa
   canal('todosP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', 'todos'), F.limit(40)), s => { todosP = dados(s) });
@@ -507,11 +507,14 @@ const naoLida = c => c && c.de != user.uid && quando(c.ult) > (c.lida?.[user.uid
 const naoLidas = () => (convs || []).filter(naoLida).length;
 const irConv = u => { ir('conversa'); convA = u; pintar() };
 const enviarMsg = tentar(async () => {
-  const texto = rascF.trim().slice(0, 500), id = idPar(convA); if (!texto) return; rascF = '';
-  const c = F.doc(db, 'conversas', id), m = F.doc(F.collection(c, 'msgs')), b = F.writeBatch(db), t = F.serverTimestamp(); b.set(m, { de: user.uid, texto, em: t });
-  convDe(convA) ? b.update(c, { de: user.uid, ult: t, ur: m.id, ['lida.' + user.uid]: t }) : b.set(c, { membros: id.split('_'), de: user.uid, ult: t, ur: m.id, lida: { [user.uid]: t } });
-  const amigo = convA; try { await b.commit() } catch (e) { rascF = texto; throw e } avisar('msg', amigo);
+  const texto = rascF.trim().slice(0, 500); if (!texto) return; rascF = '';
+  try { await mandarMsg(convA, texto) } catch (e) { rascF = texto; throw e }
 });
+async function mandarMsg(u, texto) {
+  const id = idPar(u), c = F.doc(db, 'conversas', id), m = F.doc(F.collection(c, 'msgs')), b = F.writeBatch(db), t = F.serverTimestamp(); b.set(m, { de: user.uid, texto, em: t });
+  convDe(u) ? b.update(c, { de: user.uid, ult: t, ur: m.id, ['lida.' + user.uid]: t }) : b.set(c, { membros: id.split('_'), de: user.uid, ult: t, ur: m.id, lida: { [user.uid]: t } });
+  await b.commit(); avisar('msg', u);
+}
 let marcando = '';
 function marcarLida() { const c = tela == 'conversa' && !document.hidden && convDe(convA), k = c && c.id + c.ur; if (!c || !naoLida(c) || marcando == k) return; marcando = k; F.updateDoc(F.doc(db, 'conversas', c.id), { ['lida.' + user.uid]: F.serverTimestamp() }).catch(e => console.warn(e)) }
 
@@ -532,6 +535,9 @@ const apagarConta = tentar(async () => {
   } finally { apagando = false }
 });
 let menuC = '', copiou = '';
+// Convite pelo app: vai como mensagem para o amigo e aparece na conversa com um botão
+const CONVITE = /^Convite para a comunidade "([^"\n]{1,60})" \[com:([\w-]{3,80})\]$/, chamadosC = new Set(), lerConvite = t => { const m = CONVITE.exec(t); return m && !improprio(m[1]) ? { nome: m[1], id: m[2] } : null };
+const chamarPara = (c, u) => tentar(async () => { const k = c.id + u; if (chamadosC.has(k)) return; chamadosC.add(k); pintar(); try { await mandarMsg(u, `Convite para a comunidade "${c.nome.replace(/["\n]/g, "'")}" [com:${c.id}]`) } catch (e) { chamadosC.delete(k); throw e } });
 const convidarCom = c => async () => {
   const url = `${NATIVO ? 'https://rfcalderaro.github.io/livecity/' : location.origin + location.pathname}#com=${c.id}`;
   if (navigator.share) return navigator.share({ title: c.nome, text: T`Entre na comunidade "${c.nome}" no LiveCity.`, url }).catch(() => { });
@@ -900,7 +906,7 @@ function avisos() {
 }
 
 // ---- Desenho
-const ABAS = { mural: 'mural', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', notif: 'config', tema: 'config', suporte: 'config' }; // telas cheias e a aba de cada uma
+const ABAS = { mural: 'mural', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', convidar: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', notif: 'config', tema: 'config', suporte: 'config' }; // telas cheias e a aba de cada uma
 const ir = t => {
   volta = null;
   if (t != 'disc' && convida) { convida = false; if (!t && modo == 'nada') t = 'ver' }
@@ -1299,7 +1305,7 @@ const TELAS = {
   conversa: () => {
     const u = convA, c = convDe(u), viu = c?.lida?.[u] ? quando(c.lida[u]) : 0, it = [cab(nomeDe(u), LACOS[lacoDe(u)?.ok && lacoDe(u).tipo] || '', voltar(() => ir('conversas')), botao('cper', T('Perfil'), () => abrir(u), 'sec'))]; marcarLida();
     const ult = [...msgs || []].reverse().find(m => m.de == user.uid);
-    it.push(el('div', { className: 'falas', id: 'falas' }, ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id; return el('div', { className: meu ? 'eu' : '' }, el('span', { textContent: m.texto }), el('small', { textContent: hora(quando(m.em)) + (m == ult && viu >= quando(m.em) ? T(' · vista') : '') }), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: T('Apagar mensagem'), onclick: apagarEm(['conversas', idPar(u), 'msgs', m.id]) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (e.target.tagName != 'BUTTON') { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
+    it.push(el('div', { className: 'falas', id: 'falas' }, ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id, cv = lerConvite(m.texto); return el('div', { className: meu ? 'eu' : '' }, ...cv ? [el('span', { textContent: T`Convite para a comunidade “${cv.nome}”` }), botao('cc' + m.id, sou(cv.id) ? T('Abrir') : T('Ver e participar'), () => irCom('com', cv.id), 'sec')] : [el('span', { textContent: m.texto })], el('small', { textContent: hora(quando(m.em)) + (m == ult && viu >= quando(m.em) ? T(' · vista') : '') }), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: T('Apagar mensagem'), onclick: apagarEm(['conversas', idPar(u), 'msgs', m.id]) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (e.target.tagName != 'BUTTON') { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
     if (msgs && !msgs.length) it.push(p(T('Comece a conversa.'))); if (amizades.get(u)?.status == 'aceita') it.push(escrever(T('Mensagem'), 500, enviarMsg)); else it.push(p(T('Vocês não são mais amigos por aqui.'))); return it;
   },
   conta: () => [cab(T('Apagar minha conta'), '', voltar(() => ir('config'))), p(T('Apaga seu perfil, CPF, loja, posição, amizades, publicações, Drops, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.')), p(T('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.')), botao('xconta', certeza == 'x' ? T('Toque de novo para apagar tudo') : T('Apagar minha conta'), confirmar('x', apagarConta), 'per')],
@@ -1330,10 +1336,16 @@ const TELAS = {
     const acoes = com.dono == user.uid ? [botao('cfim', certeza == 'c' ? T('Toque de novo para encerrar para todos') : T('Encerrar comunidade'), confirmar('c', encerrar(com.id)), 'per')]
       : [...sou(com.id) ? [botao('csai', certeza == 's' ? T('Toque de novo para sair') : T('Sair da comunidade'), confirmar('s', entrarSair(com)), 'per neutro')] : [], botao('cden', certeza == 'c' ? T('Toque de novo para denunciar') : T('Denunciar'), confirmar('c', denunciarEm(['comunidades', com.id], com, () => ir('comunidades'))), 'per')];
     const dentro = sou(com.id), it = [cab(com.nome, conta(com.total, T('membro'), T('membros')), v, redondo('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.200"/></svg>', 'cmenu', T('Mais opções'), () => { menuC = menuC == com.id ? '' : com.id; certeza = null; pintar() }))]; if (com.sobre) it.push(el('p', { className: 'dito', textContent: com.sobre }));
-    it.push(...menuC == com.id ? [el('div', { className: 'menu' }, ...acoes)] : [], el('div', { className: 'dois' }, ...dentro ? [botao('cconv', T('Convidar'), convidarCom(com)), botao('ctop', T('Novo tópico'), () => irCom('novotopico', com.id), 'sec')] : [botao('centra', T('Participar'), entrarSair(com)), botao('cconv', T('Convidar'), convidarCom(com), 'sec')]), ...copiou == com.id ? [p(T('Link copiado. Cole em uma conversa para convidar.'))] : [], opcao('cmemb', T('Membros'), conta(com.total, T('pessoa'), T('pessoas')), () => irCom('membros', com.id), 'grupo'));
+    it.push(...menuC == com.id ? [el('div', { className: 'menu' }, ...acoes)] : [], el('div', { className: 'dois' }, ...dentro ? [botao('cconv', T('Convidar'), () => irCom('convidar', com.id)), botao('ctop', T('Novo tópico'), () => irCom('novotopico', com.id), 'sec')] : [botao('centra', T('Participar'), entrarSair(com)), botao('cconv', T('Convidar'), () => irCom('convidar', com.id), 'sec')]), opcao('cmemb', T('Membros'), conta(com.total, T('pessoa'), T('pessoas')), () => irCom('membros', com.id), 'grupo'));
     if (!dentro) it.push(p(T('Quem participa aparece na lista de membros, e a comunidade aparece no seu perfil.')));
     const l = (tops || []).filter(x => !some(x)); it.push(el('h3', { textContent: T('Tópicos') }), ...l.length ? l.map(x => el('button', { id: 'to' + x.id, className: 'linha', onclick: () => irCom('topico', com.id, x.id) }, el('span', {}, el('b', { textContent: x.titulo }), el('small', { textContent: `${x.nome}, ${conta(x.n, T('resposta'), T('respostas'))}, ${ha(quando(x.ult))}` })))) : [p(tops ? T('Nenhum tópico ainda.') : T('Carregando…'))]);
     return it;
+  },
+  convidar: () => {
+    const am = amigos().sort((a, b) => nomeDe(a).localeCompare(nomeDe(b))), it = [cab(T('Convidar amigos'), com?.nome || '', voltar(() => irCom('com', comA)))]; if (!com || !membros) return erro ? it : [...it, p(T('Carregando…'))];
+    if (!am.length) it.push(p(T('Você ainda não tem amigos por aqui. Mande o link.')));
+    it.push(...am.map(u => { const ja = membros.some(m => m.uid == u), foi = chamadosC.has(com.id + u); return el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), ...ja ? [el('small', { textContent: T('Já participa') })] : foi ? [el('small', { className: 'jafoi', textContent: T('Convite enviado na conversa') })] : []), ...ja || foi ? [] : [botao('ch' + u, T('Convidar'), chamarPara(com, u))]) }));
+    it.push(botao('clink', copiou == com.id ? T('Link copiado') : T('Convidar pelo WhatsApp ou link'), convidarCom(com), 'sec')); return it;
   },
   membros: () => [cab(T('Membros'), com?.nome || '', voltar(() => irCom('com', comA))), ...(membros || []).filter(m => amizades.get(m.uid)?.status != 'bloqueada' && !improprio(m.nome)).map(m => {
     const q = { nome: m.nome, cor: /^#[0-9a-f]{6}$/i.test(m.cor) ? m.cor : CORES[3], foto: FOTO.test(m.foto) ? m.foto : '' }, eu = m.uid == user.uid;

@@ -176,3 +176,4 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 #abas button:hover,.teclas button:hover,.quadro:hover,.x:hover,.sec:hover{filter:brightness(.95)}[data-tema=escuro] :is(#abas button,.teclas button,.quadro,.x,.sec):hover{filter:brightness(1.2)}
 #abas button:hover{background:var(--soft);color:var(--ink)}.pri:hover{opacity:.88}:is(#topo,#acoes) button:hover,#bcentro:hover,#bmaps:hover,#blugar:hover,#bbusca:hover{box-shadow:0 4px 18px #0005}.opc:hover,.esc:hover{border-color:var(--mut)}
 }
+.falas .sec{margin-top:6px;min-height:44px;background:var(--bg);color:var(--ink)}

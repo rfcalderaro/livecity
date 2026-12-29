@@ -1407,6 +1407,7 @@ export default {
   'Quer receber avisos?': 'Want to get alerts?',
   'SOS da família, mensagens, pedidos de amizade e chegadas em casa, mesmo com o LiveCity fechado.': 'Family SOS, messages, friend requests and arrivals at home, even when LiveCity is closed.',
   'Lojas': 'Shops',
+  'Voltar ao mapa': 'Back to the map',
   'O servidor ainda não tem o teste.': "The server doesn't have the test yet.",
   'Espere 15 segundos e tente de novo.': 'Wait 15 seconds and try again.',
   'Enviando…': 'Sending…',

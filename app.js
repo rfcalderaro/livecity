@@ -2,17 +2,17 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=22';
+import * as F from './vendor/firebase.js?v=23';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=22';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=22';
-import { achar, existe } from './opcoes-lugar.js?v=22';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=22';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=22';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=22';
-import { cena } from './cenas.js?v=22';
-import { REDES, OK, usuario } from './redes.js?v=22';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=22';
+import { improprio, temLink } from './moderacao.js?v=23';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=23';
+import { achar, existe } from './opcoes-lugar.js?v=23';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=23';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=23';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=23';
+import { cena } from './cenas.js?v=23';
+import { REDES, OK, usuario } from './redes.js?v=23';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=23';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -622,7 +622,35 @@ const mandarSuporte = unica(async () => {
   rascS = ''; enviado = true;
 });
 const opcao = (id, t, sub, fn) => el('button', { id, className: 'linha opcao', onclick: fn }, el('span', {}, el('b', { textContent: t }), ...sub ? [el('small', { textContent: sub })] : []), el('i', { textContent: '›' }));
+// ---- Busca de pessoas e lugares. O lugar abre no painel do Google; o OpenStreetMap só ajuda a mover o nosso mapa
+let buscaG = '', lugarG = null, pinoG = null;
+const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const ehEndereco = t => /[,\d]/.test(t); // "padaria" busca na região da tela; endereço completo busca em qualquer lugar
+const linkGoogle = (q, embutido, ll) => embutido ? `https://www.google.com/maps?q=${encodeURIComponent(q)}${ll ? `&ll=${ll}&z=15` : ''}&hl=pt-BR&output=embed` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+async function irLugar(nome, q) {
+  const m = mapa.getCenter(), eu = lugarG = { nome, q: q || nome, ll: q || ehEndereco(nome) ? '' : m.lat.toFixed(2) + ',' + m.lng.toFixed(2) }; ir('lugar'); livre = true; if (q || !ehEndereco(nome)) return;
+  try {
+    const b = mapa.getBounds(), r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=pt-BR&q=' + encodeURIComponent(nome) + '&viewbox=' + [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(x => x.toFixed(2)).join(), { signal: AbortSignal.timeout?.(10000) }), [a] = r.ok ? await r.json() : [];
+    if (!a || lugarG != eu || tela != 'lugar' || !isFinite(a.lat) || !isFinite(a.lon)) return;
+    const num = nome.match(/,\s*(\d+)/)?.[1]; if (num && String(a.address?.house_number || '').split(/[;,]/).every(x => x.trim() != num)) return; // sem o número certo, melhor não apontar o lugar errado
+    const c = [+a.lat, +a.lon];
+    pinoG = L.circleMarker(c, { radius: 10, color: '#fff', weight: 3, fillColor: '#e0113c', fillOpacity: 1 }).addTo(mapa); mapa.setView(c, 17, { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false });
+  } catch (e) { console.warn(e) }
+}
+function acharGente(b) {
+  const q = semAcento(b), tem = n => semAcento(n).split(' ').some(x => x.startsWith(q)) || semAcento(n).startsWith(q), am = amigos();
+  const reais = [...new Set([...am, ...publico.keys()])].filter(u => u != user.uid && amizades.get(u)?.status != 'bloqueada' && tem(nomeDe(u)));
+  const ias = iaLigada() ? MORADORES.filter(m => tem(m.nome)) : [];
+  const longe = (id, quem, nome, st, fn) => el('div', { className: 'linha' }, foto(quem), el('span', {}, el('b', {}, ...nome), el('small', { textContent: 'A mais de 1 km' })), st ? el('small', { textContent: 'Pedido enviado' }) : botao(id, 'Pedir amizade', fn, 'sec'));
+  return [...reais.map(u => { const x = pessoa(u); return am.includes(u) || x && noRaio(x) || pedidos().some(([v]) => v == u) ? linhaPessoa(u) : longe('bp' + u, quemE(u), [nomeDe(u)], amizades.has(u), pedir(u)) }),
+    ...ias.map(m => iaStatus(m.id) == 'amigo' || noRaio(iaAgora(m)) ? linhaIA(m.id) : longe('bi' + m.id, m, [m.nome, seloIA()], iaStatus(m.id), iaPedir(m.id, true)))].slice(0, 12);
+}
 const TELAS = {
+  busca: () => {
+    const b = junta(buscaG), g = b.length > 1 ? acharGente(b) : [], f = el('form', { onsubmit: e => { e.preventDefault(); if (junta(buscaG)) irLugar(junta(buscaG)) } }, el('input', { id: 'gbusca', className: 'txt', type: 'search', maxLength: 150, autocomplete: 'off', enterKeyHint: 'search', ariaLabel: 'Buscar pessoas ou lugares', placeholder: 'Nome, endereço ou lugar', value: buscaG, oninput: e => { buscaG = e.target.value; pintar() } }));
+    return [cab('Buscar'), f, ...b ? [opcao('blug', `Buscar “${b}” no mapa`, 'Endereço, loja, restaurante…', () => irLugar(b))] : [p('Procure uma pessoa pelo nome ou digite um endereço, como no Google.')], ...g.length ? [el('h3', { textContent: 'Pessoas' }), ...g] : b.length > 1 ? [p('Nenhuma pessoa visível com esse nome.')] : []];
+  },
+  lugar: () => [cab(lugarG.nome, '', null, null), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q), target: '_blank', rel: 'noopener', textContent: 'Abrir no Google Maps' }), botao('gnova', 'Buscar outro', () => ir('busca'), 'sec')],
   entrar: () => [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar)],
   ver: () => [cab('Quem pode ver você?'), ...[['nada', 'Invisível', 'Ninguém vê você no mapa.'], ['amigos', 'Só amigos', 'Amigos veem seu ponto exato.'], ['todos', 'Todos', 'Qualquer pessoa com login vê sua área aproximada. Amigos veem o ponto exato.']].map(([m, t, d]) => {
     const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { await mudar(m)(); if (!erro) ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
@@ -902,6 +930,7 @@ function pintar() {
   const eu = foto(euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos veem' }[modo];
   $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
+  if (tela != 'lugar' && pinoG) { pinoG.remove(); pinoG = null } $('bbusca').hidden = $('acoes').hidden;
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? 'Em casa' : pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
   const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += ', tem prêmio para resgatar';
   desenhar();
@@ -910,7 +939,7 @@ mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1000 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);

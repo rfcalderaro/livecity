@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=64';
-import * as F from './vendor/firebase.js?v=64';
+import cfg from './firebase-config.js?v=65';
+import * as F from './vendor/firebase.js?v=65';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=64';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=64';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=64';
-import { achar, existe } from './opcoes-lugar.js?v=64';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=64';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=64';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=64';
-import { cena } from './cenas.js?v=64';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=64';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=64';
-import { REDES, OK, usuario } from './redes.js?v=64';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=64';
+import { improprio, temLink } from './moderacao.js?v=65';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=65';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=65';
+import { achar, existe } from './opcoes-lugar.js?v=65';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=65';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=65';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=65';
+import { cena } from './cenas.js?v=65';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=65';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=65';
+import { REDES, OK, usuario } from './redes.js?v=65';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=65';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -80,6 +80,19 @@ function estrelaDe(u) { // relê a cada 15 minutos por pessoa
   return estrelas.get(u);
 }
 // Míticos são celebridades: em "Todos", aparecem de qualquer distância, mesmo para quem não é amigo
+// Os 100 primeiros ganham a estrela azul e 10 rubis. cemN: quantos já pegaram (null: ainda não sei ou o servidor não liberou)
+let cemN = null, cemLi = null, cemVi = false, cemMeu = 0;
+const lerCem = async () => { const k = user?.uid || 'fora'; if (cemLi == k) return; cemLi = k; try { const [d, e] = await Promise.all([F.getDoc(F.doc(db, 'promo', 'cem')), user ? F.getDoc(F.doc(db, 'estrelas', user.uid)) : null]); if ((user?.uid || 'fora') != k) return; cemN = e?.data()?.t == 5 ? 100 : d.data()?.n || 0; pintar() } catch (e) { console.warn(e) } };
+const faixaCem = () => !user && cemN != null && cemN < 100 ? [el('p', { className: 'faixa' }, selinho(1), el('span', { textContent: T`Os 100 primeiros ganham estrela azul e 10 rubis. Restam ${100 - cemN}.` }))] : [];
+const temCem = () => !!carteira && !!user && cemLi == user.uid && cemN != null && cemN < 100 && !carteira.feitas.includes('cem');
+const pegarCem = unica(async () => {
+  for (let i = 0; i < 4; i++) {
+    const r = F.doc(db, 'promo', 'cem'), n = ((await F.getDoc(r)).data()?.n || 0) + 1, meu = (await F.getDoc(F.doc(db, 'estrelas', user.uid))).data()?.t; if (n > 100) { cemN = 100; erro = T('Os 100 presentes já acabaram.'); return }
+    const c = { ...carteira, saldo: carteira.saldo + 10, feitas: [...carteira.feitas, 'cem'], op: 'cem', ref: '' }, b = F.writeBatch(db); b.set(r, { n }); b.set(F.doc(db, 'carteiras', user.uid), c); if (!meu) b.set(F.doc(db, 'estrelas', user.uid), { t: 1 });
+    try { await b.commit() } catch (e) { if (e.code != 'permission-denied' || i == 3) throw e; await new Promise(ok => setTimeout(ok, 300 + Math.random() * 900)); continue } // outra pessoa pegou no mesmo instante
+    carteira = c; cemN = n; cemMeu = n; if (!meu) estrelas.set(user.uid, 1); return;
+  }
+});
 const famoso = u => estrelaDe(u) == 4;
 const custoE = n => ESTRELAS[n][2] - (ESTRELAS[estrelaDe(user.uid)]?.[2] || 0);
 const comprarE = n => unica(async () => {
@@ -845,7 +858,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && NA
 const DENTRO = !NATIVO && /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|LinkedInApp|Snapchat|Threads|Barcelona|; wv\)/i.test(navigator.userAgent), noAndroid = /Android/i.test(navigator.userAgent);
 let copiouL = false;
 const copiarL = async () => { try { await navigator.clipboard.writeText(location.href); copiouL = true } catch { const i = el('input', { value: location.href, readOnly: true }); document.body.append(i); i.select(); copiouL = document.execCommand('copy'); i.remove() } pintar() };
-const telaDentro = () => [h(T('Abra no navegador')), p(T('O Google não deixa entrar por dentro deste aplicativo. No navegador do celular funciona.')),
+const telaDentro = () => [h(T('Abra no navegador')), p(T('O Google não deixa entrar por dentro deste aplicativo. No navegador do celular funciona.')), ...faixaCem(),
   ...noAndroid ? [el('a', { id: 'dabre', className: 'bt', href: `intent://${location.host}${location.pathname}${location.search}${location.hash}#Intent;scheme=https;end`, textContent: T('Abrir no navegador') })] : [],
   el('ol', { className: 'passos' }, ...[T('Toque nos três pontinhos, no alto da tela.'), T('Escolha abrir no navegador.')].map(t => el('li', { textContent: t }))), botao('dcopia', copiouL ? T('Link copiado') : T('Copiar o link'), copiarL, 'sec')];
 const entrar = tentar(async () => NATIVO ? F.signInWithCredential(auth, F.GoogleAuthProvider.credential(await tokenGoogle())) : F.signInWithPopup(auth, new F.GoogleAuthProvider()));
@@ -1314,7 +1327,7 @@ function ouvirGente() {
 }
 const abrirPainel = tentar(async () => {
   ir('painel'); painelQ = 20; painelD = 0; const q = (c, campo, n) => F.getDocs(F.query(F.collection(db, c), F.orderBy(campo, 'desc'), F.limit(n)));
-  try { const [g, s, m] = await Promise.all([q('cadastro', 'em', 300), q('dias', 'd', 14), q('suporte', 'em', 50)]); painel = { gente: g.docs.filter(d => !d.data().menor).map(d => ({ id: d.id, em: quando(d.data().em) })), dias: new Map(s.docs.map(d => [d.data().d, d.data()])), msgs: dados(m) }; vistoG = vistoAte(); guarda.set('lc_gente_' + user.uid, Math.max(vistoG, painel.gente[0]?.em || 0)) } // a data de nascimento não é guardada nem mostrada aqui
+  try { const [g, s, m, c] = await Promise.all([q('cadastro', 'em', 300), q('dias', 'd', 14), q('suporte', 'em', 50), F.getDoc(F.doc(db, 'promo', 'cem')).catch(() => null)]); painel = { cem: c ? c.data()?.n || 0 : null, gente: g.docs.filter(d => !d.data().menor).map(d => ({ id: d.id, em: quando(d.data().em) })), dias: new Map(s.docs.map(d => [d.data().d, d.data()])), msgs: dados(m) }; vistoG = vistoAte(); guarda.set('lc_gente_' + user.uid, Math.max(vistoG, painel.gente[0]?.em || 0)) } // a data de nascimento não é guardada nem mostrada aqui
   catch (e) { if (e.code != 'permission-denied') throw e; erro = T('O painel precisa das regras novas do servidor.') }
 });
 const resolvido = m => tentar(async () => { await F.deleteDoc(F.doc(db, 'suporte', m.id)); painel.msgs = painel.msgs.filter(x => x != m) });
@@ -1329,6 +1342,7 @@ function telaPainel() {
     graf(T('Entradas por dia'), 'e'), graf(T('Usuários únicos por dia'), 'u'), graf(T('Novos cadastros por dia'), 'n'),
     el('small', { textContent: T('Toque em uma barra para ver o dia. Uma entrada é abrir o app ou voltar depois de 30 minutos.') }),
     el('details', {}, el('summary', { textContent: T('Ver em tabela') }), el('table', { className: 'tab' }, cel('th', [T('Dia'), T('Entradas'), T('Únicos'), T('Novos')]), ...[...ds].reverse().map(x => cel('td', [curto(x.ms), num(x.e), num(x.u), num(x.n)])))),
+    ...painel.cem == null ? [] : [p(T`Presente dos 100 primeiros: ${painel.cem} já pegaram, restam ${100 - painel.cem}.`)],
     h3L(T('Quem entrou')), ...gente.slice(0, painelQ).map(g => { verPerfil(g.id); const q = perfis.get(g.id); return el('button', { id: 'pq' + g.id, className: 'linha', onclick: () => { if (g.id == user.uid) return ir('eu'); abrir(g.id) } }, foto(q || { nome: '?' }), el('span', {}, el('b', { textContent: g.id == user.uid ? T('Você') : q?.nome || T('Ainda sem nome') }, ...g.em > vistoG && g.id != user.uid ? [el('i', { className: 'novo', textContent: T('novo') })] : []), el('small', { textContent: T('Entrou em ') + new Date(g.em).toLocaleString(LOC, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }))) }),
     ...gente.length > painelQ ? [botao('pmais', T('Ver mais'), () => { painelQ += 20; pintar() }, 'sec')] : [],
     h3L(T('Mensagens do suporte')), ...msgs.length ? msgs.map(m => el('div', { className: 'recsup' }, el('b', { textContent: m.nome }), el('small', { textContent: ha(quando(m.em)) }), el('p', { textContent: m.texto }), botao('sr' + m.id, certeza == 'sr' + m.id ? T('Toque de novo para apagar') : T('Resolvido'), confirmar('sr' + m.id, resolvido(m)), 'sec'))) : [p(T('Nenhuma mensagem.'))], botao('patual', T('Atualizar'), abrirPainel, 'sec')];
@@ -1356,7 +1370,7 @@ const TELAS = {
       botao('dpub', T('Publicar dica'), publicarDica, enviando ? 'pri espera' : 'pri'), p(T('Todos veem a dica no lugar, com seu nome. Ela some em 24 horas.'), 'dica')];
   },
   lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? T('Fotos, horários e avaliações') : T('Abrir no Google Maps') }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoDicas(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', T('Buscar outro'), () => ir('busca'), 'sec')]],
-  entrar: () => DENTRO ? telaDentro() : voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.')), botao('ventrar', T('Entrar com Google'), entrar), textos(T('Ao entrar, você aceita os '))],
+  entrar: () => DENTRO ? telaDentro() : voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.')), ...faixaCem(), botao('ventrar', T('Entrar com Google'), entrar), textos(T('Ao entrar, você aceita os '))],
   gpsaviso: () => [cab(T('Sua localização no LiveCity')), p(T('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.')), p(T('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.')), botao('gpsim', T('Continuar'), () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), botao('gpnao', T('Agora não'), async () => { await mudar('nada')(); ir('') }, 'sec')],
   semgps: () => {
     const a = navigator.userAgent, passos = semGps == 'sinal' ? [T('Ligue a localização do celular ou do computador.'), T('Se estiver em lugar fechado, chegue perto de uma janela.')]
@@ -1630,8 +1644,10 @@ const TELAS = {
     for (const n of eu == 5 ? [5, 4, 3, 2, 1] : [1, 2, 3, 4, 5]) { const [cor, nome, v] = ESTRELAS[n], falta = v - s - (ESTRELAS[eu]?.[2] || 0); it.push(el('div', { className: 'linha nivel' }, selinho(n), el('span', {}, el('b', { textContent: nome }), el('small', { textContent: n == 5 ? T('Estrela preta. Só existe uma') : T`Estrela ${cor.toLowerCase()}, ${v.toLocaleString(LOC)} rubis` })), ...n == eu ? [el('small', { textContent: T('Sua') })] : n == 5 || n < eu ? [] : falta > 0 ? [el('small', { textContent: T`Faltam ${falta.toLocaleString(LOC)}` })] : [botao('es' + n, certeza == 'es' + n ? T`Pagar ${custoE(n)}?` : T('Quero'), confirmar('es' + n, comprarE(n)), enviando ? 'pri espera' : 'pri')])) }
     if (eu < 5) it.push(p(T('A estrela aparece na sua foto para todos. Os rubis são gastos, e para subir de nível você paga só a diferença.')), p(T('Míticos são celebridades: enquanto estiverem em "Todos", qualquer pessoa vê onde estão, de qualquer distância.')), botao('esrub', T('Ganhar rubis'), () => ir('rubis'), 'sec')); return it;
   },
+  cem: () => cemMeu ? [cab(T('Presente recebido!')), el('div', { className: 'palco' }, foto(euFoto(), 'g')), p(T`Você é o número ${cemMeu} dos 100 primeiros. A estrela azul já aparece na sua foto, e você ganhou 10 rubis.`), botao('cemok', T('Ver o mapa'), () => ir(''))]
+    : [cab(T('Você chegou entre os 100 primeiros!')), el('div', { className: 'presente' }, el('div', {}, selinho(1), el('b', { textContent: T('Estrela azul') }), el('small', { textContent: T('Aparece na sua foto') })), el('div', {}, el('i', { className: 'gema' }), el('b', { textContent: T('10 rubis') }), el('small', { textContent: T('Para Drops e avatar') }))), ...temCem() ? [p(T`Restam ${100 - cemN} presentes.`), botao('cempega', T('Pegar meu presente'), pegarCem, enviando ? 'pri espera' : 'pri')] : []],
   criador: () => [cab(T('Virar criador')), el('div', { className: 'palco' }, foto(euFoto(), 'g')), p(T`A estrela preta fica com esta conta, ${perfil.nome}, para sempre. Só existe uma.`), botao('vircria', T('Sou o criador do LiveCity'), virarCriador, enviando ? 'pri espera' : 'pri')],
-  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? T('rubi') : T('rubis')}`, T('Cumpra missões para ganhar. Gaste em Drops no mapa e no seu avatar.'), el('i', { className: 'gema' })), ...!carteira ? [p(T('Carregando seus rubis…'))] : [opcao('restr', T('Estrelas'), estrelaDe(user.uid) ? T('A sua: ') + ESTRELAS[estrelaDe(user.uid)][1].toLowerCase() : T('Azul, verde, amarela e roxa'), () => ir('estrelas')), explorador(), ...MISSOES.map(m => {
+  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? T('rubi') : T('rubis')}`, T('Cumpra missões para ganhar. Gaste em Drops no mapa e no seu avatar.'), el('i', { className: 'gema' })), ...!carteira ? [p(T('Carregando seus rubis…'))] : [...temCem() ? [opcao('rcem', T('Presente dos 100 primeiros'), T('Estrela azul e 10 rubis'), () => { cemMeu = 0; ir('cem') })] : [], opcao('restr', T('Estrelas'), estrelaDe(user.uid) ? T('A sua: ') + ESTRELAS[estrelaDe(user.uid)][1].toLowerCase() : T('Azul, verde, amarela e roxa'), () => ir('estrelas')), explorador(), ...MISSOES.map(m => {
     const [op, t, v, ok, onde] = m, f = feita(op), pode = !f && ok();
     return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? T('rubi') : T('rubis')}${DIARIA[op] ? T(', todo dia') : ''}` })), f ? el('small', { textContent: DIARIA[op] ? T('Volte amanhã') : T('Feito') }) : pode ? botao('ms' + op, T('Resgatar'), resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, T('Fazer'), () => ir(onde), 'sec'));
   })]],
@@ -1820,6 +1836,8 @@ function pintar() {
   acharMe(); abrirConvite(); abrirAmigo(); abrirToque(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
   if (!tela && !carregando && user && temNome() && modo == 'todos' && !perguntouT && !soArea() && guarda.get('lc_todos') != user.uid) { perguntouT = true; return ir('todosexato') }
+  if (db && !carregando && (!user || carteira && temNome() && cad?.nasc && !carteira.feitas.includes('cem'))) lerCem();
+  if (!tela && !carregando && user && temNome() && !falta && temCem() && !cemVi) { cemVi = true; cemMeu = 0; return ir('cem') }
   if (!tela && !carregando && user && temNome() && modo != 'nada' && !perguntouN && !(+guarda.get('lc_notif_dep') > Date.now()) && faltaN()) { perguntouN = true; return ir('pedirnotif') }
   if (NATIVO && !tela && !carregando && user && temNome() && modo != 'nada' && permN && !perguntouC && !(+guarda.get('lc_cuid_dep') > Date.now()) && faltaC()) { perguntouC = true; return ir('cuidados') }
   avisos(); desenhar(); desenharLojas();

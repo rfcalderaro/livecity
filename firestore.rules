@@ -242,9 +242,18 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229n'; }
+    match /versao/{v} { allow get: if v == '20261229o'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
+    // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
+    function semCem() { return !('cem' in get(/databases/$(db)/documents/carteiras/$(me())).data.feitas); }
+    function ganhaCem() { return semCem() && 'cem' in getAfter(/databases/$(db)/documents/carteiras/$(me())).data.feitas; }
+    function contaCem() { return exists(/databases/$(db)/documents/promo/cem) ? get(/databases/$(db)/documents/promo/cem).data.n : 0; }
+    match /promo/cem {
+      allow get: if true;
+      allow create, update: if google() && adulto() && novo().keys().hasOnly(['n']) && novo().n == contaCem() + 1 && novo().n <= 100 && ganhaCem();
+    }
+
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
     function precoE(n) { return n == 1 ? 100 : n == 2 ? 500 : n == 3 ? 1000 : n == 4 ? 3000 : 0; }
     function estrela() { return exists(/databases/$(db)/documents/estrelas/$(me())) ? get(/databases/$(db)/documents/estrelas/$(me())).data.t : 0; }
@@ -252,7 +261,8 @@ service cloud.firestore {
       function carteira(d) { return d.data.saldo; }
       allow get: if google();
       allow create, update: if google() && me() == uid && (
-        novo() == {'t': 5} && get(/databases/$(db)/documents/criador/unico).data.uid == me()
+        novo() == {'t': 1} && estrela() == 0 && ganhaCem() // presente dos 100 primeiros
+        || novo() == {'t': 5} && get(/databases/$(db)/documents/criador/unico).data.uid == me()
         || novo().keys().hasOnly(['t']) && novo().t in [1, 2, 3, 4] && novo().t > estrela()
           && carteira(getAfter(/databases/$(db)/documents/carteiras/$(me()))) == carteira(get(/databases/$(db)/documents/carteiras/$(me()))) - precoE(novo().t) + precoE(estrela()));
       allow delete: if saindo(uid);
@@ -298,6 +308,7 @@ service cloud.firestore {
         && (novo().op == 'lugares' || conq(novo()) == conq(era()) && diac(novo()) == diac(era())) && (
         novo().op == 'dia' && novo().dia == hoje() && hoje() > era().dia && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas
         || novo().op == 'disc' && missao('disc', 3) && existe('disc')
+        || novo().op == 'cem' && missao('cem', 10) && getAfter(/databases/$(db)/documents/promo/cem).data.n == contaCem() + 1
         || novo().op == 'redes' && missao('redes', 1) && existe('redes')
         || novo().op == 'mapa' && missao('mapa', 1) && existe('exato')
         || novo().op == 'visita' && diav(novo()) == hoje() && hoje() > diav(era()) && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas && novo().dia == era().dia

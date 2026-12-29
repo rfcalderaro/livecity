@@ -1542,5 +1542,20 @@ export default {
   'Abrir no navegador': "Open in browser",
   'Toque nos três pontinhos, no alto da tela.': "Tap the three dots at the top of the screen.",
   'Escolha abrir no navegador.': "Choose to open in browser.",
-  'Copiar o link': "Copy link"
+  'Copiar o link': "Copy link",
+  'Os 100 presentes já acabaram.': "All 100 gifts are gone.",
+  'Presente recebido!': "Gift received!",
+  'Você é o número {0} dos 100 primeiros. A estrela azul já aparece na sua foto, e você ganhou 10 rubis.': "You are number {0} of the first 100. The blue star is now on your photo, and you got 10 rubies.",
+  'Ver o mapa': "See the map",
+  'Você chegou entre os 100 primeiros!': "You are one of the first 100!",
+  'Estrela azul': "Blue star",
+  'Aparece na sua foto': "Shown on your photo",
+  '10 rubis': "10 rubies",
+  'Para Drops e avatar': "For Drops and avatar",
+  'Restam {0} presentes.': "{0} gifts left.",
+  'Pegar meu presente': "Get my gift",
+  'Os 100 primeiros ganham estrela azul e 10 rubis. Restam {0}.': "The first 100 people get a blue star and 10 rubies. {0} left.",
+  'Presente dos 100 primeiros': "First 100 gift",
+  'Estrela azul e 10 rubis': "Blue star and 10 rubies",
+  'Presente dos 100 primeiros: {0} já pegaram, restam {1}.': "First 100 gift: {0} claimed, {1} left."
 };

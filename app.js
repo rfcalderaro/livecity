@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=59';
-import * as F from './vendor/firebase.js?v=59';
+import cfg from './firebase-config.js?v=60';
+import * as F from './vendor/firebase.js?v=60';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=59';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=59';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=59';
-import { achar, existe } from './opcoes-lugar.js?v=59';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=59';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=59';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=59';
-import { cena } from './cenas.js?v=59';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=59';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=59';
-import { REDES, OK, usuario } from './redes.js?v=59';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=59';
+import { improprio, temLink } from './moderacao.js?v=60';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=60';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=60';
+import { achar, existe } from './opcoes-lugar.js?v=60';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=60';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=60';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=60';
+import { cena } from './cenas.js?v=60';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=60';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=60';
+import { REDES, OK, usuario } from './redes.js?v=60';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=60';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -379,15 +379,15 @@ const publicarPost = unica(async () => {
 });
 const escolherFoto = async (arq, eu = rascP) => {
   if (!arq || !eu) return; eu.foto = null; eu.vendo = true; erro = ''; pintar();
-  try { const f = await preparar(arq); if (await barrada(f.c)) erro = T('Essa foto parece imprópria e não pode ser publicada aqui.'); else eu.foto = { d: f.d, r: f.r, url: emUrl(f.d) } }
+  try { const f = await preparar(arq, eu.inteira); if (await barrada(f.c)) erro = T('Essa foto parece imprópria e não pode ser publicada aqui.'); else eu.foto = { d: f.d, r: f.r, url: emUrl(f.d) } }
   catch (e) { console.warn(e); erro = e.message == 'imagem' ? T('Não consegui abrir essa imagem.') : T('Não consegui conferir a foto. Veja a internet e tente de novo.') }
   eu.vendo = false; pintar();
 };
 // Fotos do mural: cada uma é baixada só quando aparece na tela
-const fotosP = new Map(), olhos = new IntersectionObserver(l => { for (const x of l) if (x.isIntersecting) { olhos.unobserve(x.target); baixarFoto(x.target.dataset.p) } }, { rootMargin: '300px' });
-async function baixarFoto(id) {
+const fotosP = new Map(), olhos = new IntersectionObserver(l => { for (const x of l) if (x.isIntersecting) { olhos.unobserve(x.target); baixarFoto(x.target.dataset.p, x.target.dataset.c) } }, { rootMargin: '300px' });
+async function baixarFoto(id, conv) {
   if (fotosP.has(id)) return; fotosP.set(id, '');
-  try { const d = (await F.getDoc(F.doc(db, 'posts', id, 'midia', 'foto'))).data()?.d; if (FOTO_OK.test(d || '')) fotosP.set(id, emUrl(d)) } catch (e) { console.warn(e); setTimeout(() => fotosP.delete(id), 30000) }
+  try { const d = (await F.getDoc(conv ? F.doc(db, 'conversas', conv, 'fotos', id) : F.doc(db, 'posts', id, 'midia', 'foto'))).data()?.d; if (FOTO_OK.test(d || '')) fotosP.set(id, emUrl(d)) } catch (e) { console.warn(e); setTimeout(() => fotosP.delete(id), 30000) }
   pintar();
 }
 const quadro = (url, r, alt) => { const q = el('div', { className: 'quadro' }, ...url ? [el('img', { src: url, alt, decoding: 'sync' })] : []); q.style.aspectRatio = r; return q };
@@ -530,11 +530,34 @@ const naoLidas = () => (convs || []).filter(naoLida).length;
 const visto = k => { const s = el('i', { className: 'visto ' + k, title: { indo: T('Enviando'), enviada: T('Enviada'), lida: T('Lida') }[k] }); s.setAttribute('role', 'img'); s.ariaLabel = s.title; s.innerHTML = `<svg viewBox="0 0 22 16" aria-hidden="true"><path d="${{ indo: 'M11 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11ZM11 5v3.200l2 1.300', enviada: 'M5.500 8.500l3.500 3.500 7.500-8', lida: 'M1.500 8.500 5 12l7.500-8M9.500 11l1 1 8-8' }[k]}"/></svg>`; return s };
 const irConv = u => { ir('conversa'); convA = u; pintar(); if (pc()) $('ftxt')?.focus({ preventScroll: true }) };
 const enviarMsg = tentar(async () => {
-  const texto = rascF.trim().slice(0, 500); if (!texto) return; rascF = '';
-  try { await mandarMsg(convA, texto) } catch (e) { rascF = texto; throw e }
+  const texto = rascF.trim().slice(0, 500), eu = rascI, f = eu?.foto; if (eu?.vendo || !texto && !f) return; rascF = ''; rascI = null; if (f) pintar();
+  try { await mandarMsg(convA, texto, f) } catch (e) { rascF = texto; rascI = eu; if (f && e.code == 'permission-denied') { erro = T('As fotos na conversa ainda não foram liberadas. Tente mais tarde.'); return } throw e }
 });
-async function mandarMsg(u, texto) {
-  const id = idPar(u), c = F.doc(db, 'conversas', id), m = F.doc(F.collection(c, 'msgs')), b = F.writeBatch(db), t = F.serverTimestamp(); b.set(m, { de: user.uid, texto, em: t });
+// Foto na conversa: escolhida, tirada na hora, colada (Ctrl+V) ou arrastada no computador. Só os dois da conversa conseguem ler
+let rascI = null;
+const SO_FOTO = '📷'; // texto de uma foto sem legenda; é o que versões antigas do app mostram
+const fotoConv = arq => { if (tela != 'conversa' || amizades.get(convA)?.status != 'aceita' || !arq) return; rascI = { inteira: true }; escolherFoto(arq, rascI); if (pc()) $('ftxt')?.focus({ preventScroll: true }) };
+const pegador = camera => { const i = el('input', { type: 'file', accept: 'image/*', hidden: true, id: camera ? 'cfcam' : 'cfgal' }); if (camera) i.setAttribute('capture', 'environment'); i.onchange = () => { const a = i.files[0]; fotoConv(a); i.value = '' }; document.body.append(i); return i };
+const daGaleria = pegador(false), daCamera = pegador(true), ANDROID = /Android/i.test(navigator.userAgent); // no iPhone a própria janela já oferece a câmera
+const imagemDe = d => [...d?.files || []].find(a => a.type.startsWith('image/'));
+addEventListener('paste', e => { const a = tela == 'conversa' && imagemDe(e.clipboardData); if (!a || e.clipboardData.getData('text/plain')) return; e.preventDefault(); fotoConv(a) });
+const arrasta = e => tela == 'conversa' && e.dataTransfer?.types.includes('Files');
+addEventListener('dragover', e => { if (!arrasta(e)) return; e.preventDefault(); $('folha').classList.add('solta') });
+addEventListener('dragleave', e => { if (!e.relatedTarget) $('folha').classList.remove('solta') });
+addEventListener('drop', e => { $('folha').classList.remove('solta'); if (!arrasta(e)) return; e.preventDefault(); const a = imagemDe(e.dataTransfer); if (a) fotoConv(a); else { erro = T('Aqui dá para enviar só imagens.'); pintar() } });
+const ampliar = url => { const d = el('dialog', { className: 'ampla', ariaLabel: T('Foto') }, el('img', { src: url, alt: T('Foto') }), redondo(SVG_X, 'afecha', T('Fechar'), () => {})); d.onclick = () => d.close(); d.onkeydown = e => e.stopPropagation(); d.onclose = () => d.remove(); document.body.append(d); d.showModal() };
+const fotoMsg = m => { if (!(m.img > 0)) return []; const r = Math.min(4, Math.max(.25, m.img)), url = fotosP.get(m.id), b = el('button', { id: 'fm' + m.id, className: 'fotoc', ariaLabel: T('Ampliar foto'), onclick: () => url && ampliar(url) }, ...url ? [el('img', { src: url, alt: T('Foto'), decoding: 'sync' })] : []); b.style.aspectRatio = r; b.style.width = Math.round(Math.min(260, 320 * r)) + 'px'; if (!fotosP.has(m.id)) { b.dataset.p = m.id; b.dataset.c = idPar(convA) } return [b] };
+const apagarMsg = m => m.img ? tentar(async () => { const c = F.doc(db, 'conversas', idPar(convA)), b = F.writeBatch(db); b.delete(F.doc(c, 'fotos', m.id)); b.delete(F.doc(c, 'msgs', m.id)); await b.commit() }) : apagarEm(['conversas', idPar(convA), 'msgs', m.id]);
+function escreverConversa() {
+  const f = escrever(T('Mensagem'), 500, enviarMsg), i = rascI, b = botao('cfoto', '', () => { if (ANDROID) { rascI = i?.escolha ? null : { escolha: true }; pintar() } else daGaleria.click() }, 'camera'); b.type = 'button'; b.append(camera()); b.ariaLabel = b.title = T('Enviar foto'); f.classList.add('comfoto'); f.prepend(b);
+  const linha = (...x) => f.prepend(el('div', { className: 'anexo' }, ...x)), op = (id, t, q) => { const o = botao(id, t, () => { rascI = null; q.click(); pintar() }, 'sec'); o.type = 'button'; return o };
+  if (i?.escolha) linha(op('cftira', T('Tirar foto'), daCamera), op('cfpega', T('Galeria'), daGaleria));
+  else if (i?.vendo) linha(p(T('Conferindo a foto…')));
+  else if (i?.foto) { const x = redondo(SVG_X, 'cfx', T('Tirar a foto'), () => { rascI = null; pintar() }); x.type = 'button'; const im = el('img', { src: i.foto.url, alt: T('Sua foto') }); im.style.aspectRatio = i.foto.r; im.style.width = Math.round(Math.max(64, Math.min(220, 160 * i.foto.r))) + 'px'; linha(el('div', { className: 'previa' }, im, x)) }
+  return f;
+}
+async function mandarMsg(u, texto, f) {
+  const id = idPar(u), c = F.doc(db, 'conversas', id), m = F.doc(F.collection(c, 'msgs')), b = F.writeBatch(db), t = F.serverTimestamp(); b.set(m, { de: user.uid, texto: texto || SO_FOTO, em: t, ...f ? { img: f.r } : {} }); if (f) { b.set(F.doc(c, 'fotos', m.id), { d: f.d }); fotosP.set(m.id, f.url) }
   convDe(u) ? b.update(c, { de: user.uid, ult: t, ur: m.id, ['lida.' + user.uid]: t }) : b.set(c, { membros: id.split('_'), de: user.uid, ult: t, ur: m.id, lida: { [user.uid]: t } });
   await b.commit(); avisar('msg', u);
 }
@@ -990,7 +1013,7 @@ function avisos() {
 const ABAS = { mural: 'mural', qr: 'amigos', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', convidar: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', notif: 'config', tema: 'config', suporte: 'config' }; // telas cheias e a aba de cada uma
 const ir = t => {
   volta = null;
-  aberta = null; rascF = ''; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
+  aberta = null; rascF = ''; rascI = null; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
 const abrir = u => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'pessoa' ? volta : null; if (sel != u) secP = ''; sel = u; livre = true; ir('pessoa'); volta = v; const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); desviar(40) } };
 function pino(k, q, nome, raio, classe) {
   const caixa = el('div', { className: classe }, foto(q), el('span', { textContent: nome }), ...q.st ? [el('em', { textContent: TD(q.st) })] : []);
@@ -1403,8 +1426,8 @@ const TELAS = {
   },
   conversa: () => {
     const u = convA, c = convDe(u), viu = c?.lida?.[u] ? quando(c.lida[u]) : 0, it = [cab(nomeDe(u), LACOS[lacoDe(u)?.ok && lacoDe(u).tipo] || '', voltar(() => ir('conversas')), botao('cper', T('Perfil'), () => abrir(u), 'sec'))]; marcarLida();
-    it.push(el('div', { className: 'falas', id: 'falas' }, ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id, cv = lerConvite(m.texto); return el('div', { className: meu ? 'eu' : '' }, ...cv ? [el('span', { textContent: T`Convite para a comunidade “${cv.nome}”` }), botao('cc' + m.id, sou(cv.id) ? T('Abrir') : T('Ver e participar'), () => irCom('com', cv.id), 'sec')] : [el('span', { textContent: m.texto })], el('small', { textContent: hora(quando(m.em)) }, ...meu ? [visto(m.pend ? 'indo' : viu >= quando(m.em) ? 'lida' : 'enviada')] : []), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: T('Apagar mensagem'), onclick: apagarEm(['conversas', idPar(u), 'msgs', m.id]) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (e.target.tagName != 'BUTTON') { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
-    if (msgs && !msgs.length) it.push(p(T('Comece a conversa.'))); if (amizades.get(u)?.status == 'aceita') it.push(escrever(T('Mensagem'), 500, enviarMsg)); else it.push(p(T('Vocês não são mais amigos por aqui.'))); return it;
+    it.push(el('div', { className: 'falas', id: 'falas' }, ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id, cv = lerConvite(m.texto); return el('div', { className: meu ? 'eu' : '' }, ...cv ? [el('span', { textContent: T`Convite para a comunidade “${cv.nome}”` }), botao('cc' + m.id, sou(cv.id) ? T('Abrir') : T('Ver e participar'), () => irCom('com', cv.id), 'sec')] : [...fotoMsg(m), ...m.img > 0 && m.texto == SO_FOTO ? [] : [el('span', { textContent: m.texto })]], el('small', { textContent: hora(quando(m.em)) }, ...meu ? [visto(m.pend ? 'indo' : viu >= quando(m.em) ? 'lida' : 'enviada')] : []), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: T('Apagar mensagem'), onclick: apagarMsg(m) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (!e.target.closest('button')) { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
+    if (msgs && !msgs.length) it.push(p(T('Comece a conversa.'))); if (amizades.get(u)?.status == 'aceita') it.push(escreverConversa()); else it.push(p(T('Vocês não são mais amigos por aqui.'))); return it;
   },
   conta: () => [cab(T('Apagar minha conta'), '', voltar(() => ir('config'))), p(T('Apaga seu perfil, CPF, loja, posição, amizades, publicações, Drops, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.')), p(T('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.')), botao('xconta', certeza == 'x' ? T('Toque de novo para apagar tudo') : T('Apagar minha conta'), confirmar('x', apagarConta), 'per')],
   comunidades: () => {

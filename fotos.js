@@ -2,9 +2,10 @@
 const LADO = 1080, MAX = 380000; // MAX em letras do data:, dentro do limite do firestore.rules
 export const FOTO_OK = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 const abre = arq => new Promise((ok, ruim) => { const u = URL.createObjectURL(arq), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i) }; i.onerror = () => { URL.revokeObjectURL(u); ruim(new Error('imagem')) }; i.src = u });
-export async function preparar(arq) {
-  const i = await abre(arq), w = i.naturalWidth, h = i.naturalHeight, r = Math.min(1.91, Math.max(.8, w / h)); // fora de 4:5 a 1,91:1, corta o excesso como no Instagram
-  const cw = Math.min(w, h * r), ch = cw / r; let lado = LADO;
+// Na conversa a foto vai inteira e maior, para um print do computador continuar legível
+export async function preparar(arq, inteira) {
+  const i = await abre(arq), w = i.naturalWidth, h = i.naturalHeight, r = inteira ? Math.min(4, Math.max(.25, w / h)) : Math.min(1.91, Math.max(.8, w / h)); // fora de 4:5 a 1,91:1, corta o excesso como no Instagram
+  const cw = Math.min(w, h * r), ch = cw / r; let lado = inteira ? 1600 : LADO;
   for (let q = .82; ; q -= .12) {
     if (q < .4) { q = .7; lado *= .75 } const k = Math.min(1, lado / Math.max(cw, ch)), c = document.createElement('canvas'); c.width = Math.round(cw * k); c.height = Math.round(ch * k);
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, c.width, c.height);

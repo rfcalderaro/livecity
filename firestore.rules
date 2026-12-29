@@ -225,7 +225,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229l'; }
+    match /versao/{v} { allow get: if v == '20261229m'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
@@ -506,9 +506,17 @@ service cloud.firestore {
       match /msgs/{m} {
         allow read: if google() && me() in dupla();
         allow create: if google() && me() in dupla() && novo().de == me() && novo().em == request.time && amigos()
-          && novo().keys().hasOnly(['de', 'texto', 'em']) && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 500
+          && novo().keys().hasOnly(['de', 'texto', 'em', 'img']) && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 500
+          && (!('img' in novo()) || novo().img is number && novo().img > 0.2 && novo().img < 5 && existsAfter(/databases/$(db)/documents/conversas/$(id)/fotos/$(m)))
           && getAfter(/databases/$(db)/documents/conversas/$(id)).data.ur == m;
         allow delete: if google() && me() == resource.data.de;
+      }
+      // Foto da mensagem: gravada junto com ela, só os dois leem, não pode ser trocada
+      match /fotos/{m} {
+        allow get: if google() && me() in dupla();
+        allow create: if google() && me() in dupla() && !exists(msg(m)) && getAfter(msg(m)).data.de == me() && 'img' in getAfter(msg(m)).data
+          && novo().keys().hasOnly(['d']) && novo().d is string && novo().d.size() <= 400000 && novo().d[0:23] == 'data:image/jpeg;base64,';
+        allow delete: if google() && me() in dupla() && get(msg(m)).data.de == me();
       }
     }
 

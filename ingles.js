@@ -1506,5 +1506,11 @@ export default {
   'Seu celular pode bloquear os avisos quando o LiveCity está fechado. Toque em cada item para liberar.': 'Your phone may block alerts when LiveCity is closed. Tap each item to allow them.',
   'Os avisos podem chegar com o LiveCity fechado.': 'Alerts can arrive when LiveCity is closed.',
   'Com o LiveCity fechado': 'When LiveCity is closed',
-  'Para saber mesmo com o app fechado': 'So you know even when the app is closed'
+  'Para saber mesmo com o app fechado': 'So you know even when the app is closed',
+  'As fotos na conversa ainda não foram liberadas. Tente mais tarde.': 'Photos in chats are not available yet. Try again later.',
+  'Aqui dá para enviar só imagens.': 'Only images can be sent here.',
+  'Foto': 'Photo',
+  'Ampliar foto': 'Enlarge photo',
+  'Enviar foto': 'Send photo',
+  'Galeria': 'Gallery'
 };

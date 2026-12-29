@@ -1535,5 +1535,6 @@ export default {
   'Resolvido': 'Done',
   'Nenhuma mensagem.': 'No messages.',
   'Quem entrou, uso por dia e mensagens': 'Who joined, daily usage and messages',
-  'máximo {0}': 'max {0}'
+  'máximo {0}': 'max {0}',
+  'Pessoas novas: {0}': 'New people: {0}'
 };

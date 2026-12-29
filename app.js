@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=61';
-import * as F from './vendor/firebase.js?v=61';
+import cfg from './firebase-config.js?v=62';
+import * as F from './vendor/firebase.js?v=62';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=61';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=61';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=61';
-import { achar, existe } from './opcoes-lugar.js?v=61';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=61';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=61';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=61';
-import { cena } from './cenas.js?v=61';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=61';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=61';
-import { REDES, OK, usuario } from './redes.js?v=61';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=61';
+import { improprio, temLink } from './moderacao.js?v=62';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=62';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=62';
+import { achar, existe } from './opcoes-lugar.js?v=62';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=62';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=62';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=62';
+import { cena } from './cenas.js?v=62';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=62';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=62';
+import { REDES, OK, usuario } from './redes.js?v=62';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=62';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -135,7 +135,7 @@ function ouvirExatos(noServidor) {
 }
 function ouvir() {
   for (const f of ouvintes) f(); for (const f of ouvExato.values()) f();
-  ouvintes = []; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; nomePub = undefined; nomeEnviado = ''; achadosN.clear(); achadoQ = ''; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); placas.clear(); aberta = null; ouvirFalas(null);
+  ouvintes = []; ouvG = ''; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; nomePub = undefined; nomeEnviado = ''; achadosN.clear(); achadoQ = ''; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); placas.clear(); aberta = null; ouvirFalas(null);
   tela = !user ? 'entrar' : temNome() ? '' : 'eu'; rasc = null; carregando = !!user; pintar(); if (!user) return;
   lojas.clear(); lojasEm = 0; cupons.clear(); docsL.clear(); todasL = null; todasEm = 0; minhaL = undefined; ouvirCad();
   const ruim = e => { carregando = false; falha(e); pintar() };
@@ -1298,10 +1298,16 @@ async function contarEntrada() {
 }
 document.addEventListener('visibilitychange', contarEntrada);
 // Painel do criador: quem entrou, uso por dia e mensagens do suporte. O servidor só entrega estes dados à conta dele
-let painel = null, painelQ = 20, painelD = 0;
+let painel = null, painelQ = 20, painelD = 0, ouvG = '', chegadas = [], vistoG = 0;
+// Gente nova desde a última vez que o criador abriu o painel neste aparelho: vira número na engrenagem, na hora
+const vistoAte = () => +guarda.get('lc_gente_' + user.uid) || 1798567200000, gentes = () => user && ouvG == user.uid ? chegadas.filter(t => t > vistoAte()).length : 0, noventa = n => n > 99 ? '99+' : n;
+function ouvirGente() {
+  if (!cad?.nasc || !souCriador() || ouvG == user.uid) return; const u = ouvG = user.uid; chegadas = [];
+  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'cadastro'), F.where('em', '>', new Date(vistoAte())), F.orderBy('em', 'desc'), F.limit(120)), s => { if (user?.uid != u) return; chegadas = s.docs.filter(d => !d.data().menor && d.id != u).map(d => quando(d.data().em)); pintar() }, e => { console.warn(e); setTimeout(() => { if (ouvG == u) ouvG = '' }, 6e4) }));
+}
 const abrirPainel = tentar(async () => {
   ir('painel'); painelQ = 20; painelD = 0; const q = (c, campo, n) => F.getDocs(F.query(F.collection(db, c), F.orderBy(campo, 'desc'), F.limit(n)));
-  try { const [g, s, m] = await Promise.all([q('cadastro', 'em', 300), q('dias', 'd', 14), q('suporte', 'em', 50)]); painel = { gente: g.docs.filter(d => !d.data().menor).map(d => ({ id: d.id, em: quando(d.data().em) })), dias: new Map(s.docs.map(d => [d.data().d, d.data()])), msgs: dados(m) } } // a data de nascimento não é guardada nem mostrada aqui
+  try { const [g, s, m] = await Promise.all([q('cadastro', 'em', 300), q('dias', 'd', 14), q('suporte', 'em', 50)]); painel = { gente: g.docs.filter(d => !d.data().menor).map(d => ({ id: d.id, em: quando(d.data().em) })), dias: new Map(s.docs.map(d => [d.data().d, d.data()])), msgs: dados(m) }; vistoG = vistoAte(); guarda.set('lc_gente_' + user.uid, Math.max(vistoG, painel.gente[0]?.em || 0)) } // a data de nascimento não é guardada nem mostrada aqui
   catch (e) { if (e.code != 'permission-denied') throw e; erro = T('O painel precisa das regras novas do servidor.') }
 });
 const resolvido = m => tentar(async () => { await F.deleteDoc(F.doc(db, 'suporte', m.id)); painel.msgs = painel.msgs.filter(x => x != m) });
@@ -1316,7 +1322,7 @@ function telaPainel() {
     graf(T('Entradas por dia'), 'e'), graf(T('Usuários únicos por dia'), 'u'), graf(T('Novos cadastros por dia'), 'n'),
     el('small', { textContent: T('Toque em uma barra para ver o dia. Uma entrada é abrir o app ou voltar depois de 30 minutos.') }),
     el('details', {}, el('summary', { textContent: T('Ver em tabela') }), el('table', { className: 'tab' }, cel('th', [T('Dia'), T('Entradas'), T('Únicos'), T('Novos')]), ...[...ds].reverse().map(x => cel('td', [curto(x.ms), num(x.e), num(x.u), num(x.n)])))),
-    h3L(T('Quem entrou')), ...gente.slice(0, painelQ).map(g => { verPerfil(g.id); const q = perfis.get(g.id); return el('button', { id: 'pq' + g.id, className: 'linha', onclick: () => { if (g.id == user.uid) return ir('eu'); abrir(g.id) } }, foto(q || { nome: '?' }), el('span', {}, el('b', { textContent: g.id == user.uid ? T('Você') : q?.nome || T('Ainda sem nome') }), el('small', { textContent: T('Entrou em ') + new Date(g.em).toLocaleString(LOC, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }))) }),
+    h3L(T('Quem entrou')), ...gente.slice(0, painelQ).map(g => { verPerfil(g.id); const q = perfis.get(g.id); return el('button', { id: 'pq' + g.id, className: 'linha', onclick: () => { if (g.id == user.uid) return ir('eu'); abrir(g.id) } }, foto(q || { nome: '?' }), el('span', {}, el('b', { textContent: g.id == user.uid ? T('Você') : q?.nome || T('Ainda sem nome') }, ...g.em > vistoG && g.id != user.uid ? [el('i', { className: 'novo', textContent: T('novo') })] : []), el('small', { textContent: T('Entrou em ') + new Date(g.em).toLocaleString(LOC, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }))) }),
     ...gente.length > painelQ ? [botao('pmais', T('Ver mais'), () => { painelQ += 20; pintar() }, 'sec')] : [],
     h3L(T('Mensagens do suporte')), ...msgs.length ? msgs.map(m => el('div', { className: 'recsup' }, el('b', { textContent: m.nome }), el('small', { textContent: ha(quando(m.em)) }), el('p', { textContent: m.texto }), botao('sr' + m.id, certeza == 'sr' + m.id ? T('Toque de novo para apagar') : T('Resolvido'), confirmar('sr' + m.id, resolvido(m)), 'sec'))) : [p(T('Nenhuma mensagem.'))], botao('patual', T('Atualizar'), abrirPainel, 'sec')];
 }
@@ -1572,7 +1578,7 @@ const TELAS = {
   config: () => {
     const deC = fn => () => { fn(); volta = ['config', comA, topA, postA, convA] }; // fechar volta para cá
     const sec = (t, ...l) => l.length ? [el('h3', { textContent: t }), el('div', { className: 'bloco' }, ...l)] : [], bl = [...amizades].filter(([, a]) => a.status == 'bloqueada' && a.por == user.uid);
-    const it = [cab(T('Configurações')), ...souCriador() ? sec(T('Criador'), opcao('opainel', T('Painel do criador'), T('Quem entrou, uso por dia e mensagens'), abrirPainel, 'certo')) : [],
+    const it = [cab(T('Configurações')), ...souCriador() ? sec(T('Criador'), opcao('opainel', T('Painel do criador'), gentes() ? T`Pessoas novas: ${noventa(gentes())}` : T('Quem entrou, uso por dia e mensagens'), abrirPainel, 'certo')).map(e => { if (gentes()) e.querySelector?.('#opainel span')?.after(el('i', { className: 'cont', textContent: noventa(gentes()) })); return e }) : [],
       ...sec(T('Conta'), opcao('oeu', T('Editar perfil'), perfil.nome, () => ir('eu'), 'mais')),
       ...sec(T('Privacidade'), opcao('over', T('Quem pode ver você'), { nada: T('Invisível'), amigos: T('Só amigos'), todos: T('Todos') }[modo], deC(() => ir('ver')), 'olho'), ...nomePub === undefined ? [] : [el('label', { className: 'chave opcao' }, Object.assign(icone('lupa'), { className: 'ico' }), el('span', {}, el('b', { textContent: T('Me achar pelo nome') }), el('small', { textContent: T('Mostra só nome e foto, em qualquer cidade') })), el('input', { type: 'checkbox', id: 'obusca', checked: !nomePub?.off, onchange: e => mudarBusca(e.target.checked)() }))], opcao('omov', T('Meus movimentos'), meuC().para == 'nada' ? T('Ninguém vê') : T`Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos')), 'passos'), opcao('olug', T('Meus lugares'), T('Guardados só neste aparelho'), deC(() => ir('meuslug')), 'mapa')),
       ...sec(T('Segurança'), opcao('osos', 'SOS', T('Pedir ajuda à família'), deC(() => irSos()), 'escudo'), opcao('oachar', T('Achar meu celular'), apLigado() ? T('Ligado neste aparelho') : T('Desligado neste aparelho'), deC(irAchar), 'celular'),
@@ -1795,7 +1801,7 @@ function pintar() {
   const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; if ($('app').classList.toggle('combarra', !$('abas').hidden) != comBarra) { comBarra = !comBarra; mapa.invalidateSize({ animate: false }) }
   for (const b of $('abas').children) b.setAttribute('aria-current', b.dataset.t == (aba || 'mapa') ? 'page' : 'false');
   if (user) for (const [id, q] of [['namig', pedidos().length + propostas().length], ['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
-  $('topo').hidden = !user || !temNome() || falta; $('bconf').classList.toggle('tem', pendentes().length > 0); const n = user ? pedidos().length + propostas().length + novidades().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');
+  $('topo').hidden = !user || !temNome() || falta; ouvirGente(); const ng = gentes(); $('bconf').classList.toggle('tem', pendentes().length > 0 || ng > 0); $('bconf').dataset.n = ng ? noventa(ng) : ''; $('bconf').ariaLabel = T('Configurações') + (ng ? ', ' + T`Pessoas novas: ${noventa(ng)}` : ''); const n = user ? pedidos().length + propostas().length + novidades().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');
   const eu = foto(user ? euFoto() : euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: T('Invisível'), amigos: T('Só amigos'), todos: soArea() ? T('Todos, 1 km') : T('Todos veem') }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = T('Escondido aqui') } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = T('Só amigos aqui'); else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? T('Todos até ') : T('Amigos até ')) + horaCurta(g.ate) }
   $('bcentro').className = watch != null ? 'on' : ''; const tapa = !f.hidden && !pc(); $('bcentro').hidden = tapa; $('acoes').hidden = tapa || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;

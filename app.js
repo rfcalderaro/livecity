@@ -2,11 +2,12 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=4';
+import * as F from './vendor/firebase.js?v=5';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=4';
-import { REDES, OK, usuario } from './redes.js?v=4';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=4';
+import { improprio, temLink } from './moderacao.js?v=5';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=5';
+import { REDES, OK, usuario } from './redes.js?v=5';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=5';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -104,8 +105,9 @@ function ouvir() {
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'placas'), F.where('em', '>', new Date(Date.now() - HORA)), F.orderBy('em', 'desc'), F.limit(80)), s => {
     placas = new Map(s.docs.map(d => [d.id, limpaPlaca(d)]).filter(d => d[1])); pintar();
   }, e => console.warn(e)));
+  let criou = false; // uma tentativa só: se o servidor recusar, a escuta avisa de novo e viraria um laço
   ouvintes.push(F.onSnapshot(F.doc(db, 'carteiras', user.uid), d => {
-    if (!d.exists()) { if (!d.metadata.fromCache) F.setDoc(d.ref, { saldo: 0, feitas: [], dia: 0, op: 'inicio', ref: '' }).catch(e => console.warn(e)); return }
+    if (!d.exists()) { if (!d.metadata.fromCache && !criou) criou = true, F.setDoc(d.ref, { saldo: 0, feitas: [], dia: 0, op: 'inicio', ref: '' }).catch(e => console.warn(e)); return }
     carteira = d.data(); pintar();
   }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.doc(db, 'redes', user.uid), d => { redes = d.data() || null; pintar() }, e => console.warn(e)));
@@ -184,17 +186,17 @@ function gps() {
   guarda.set('lc_gps', '1'); return true;
 }
 function pararGps() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; minha = null; guarda.set('lc_gps', null) }
-function chegou(c) { if (erro.startsWith('Procurando')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; publicar(); pintar() }
+function chegou(c) { if (erro.startsWith('Procurando')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; publicar(); procurar(); pintar() }
 function publicar() {
   if (!user || !minha || modo == 'nada' || !temNome()) return;
   const t = Date.now(), base = { ...euPessoa(), em: F.serverTimestamp() };
-  const ruim = zera => e => { zera(); falha(e); pintar() };
+  const ruim = e => { falha(e); pintar() }; // tenta de novo no próximo intervalo, nunca em seguida
   if (!ultExato || t - ultExato.t > 30000 || t - ultExato.t > 8000 && dist(ultExato, minha) > 8) {
-    ultExato = { ...minha, t }; F.setDoc(F.doc(db, 'exato', user.uid), { ...base, lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec) }).catch(ruim(() => { ultExato = null }));
+    ultExato = { ...minha, t }; F.setDoc(F.doc(db, 'exato', user.uid), { ...base, lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec) }).catch(ruim);
   }
   const a = { lat: arred(minha.lat), lng: arred(minha.lng) };
   if (modo == 'todos' && (!ultArea || t - ultArea.t > 120000 || t - ultArea.t > 8000 && (a.lat != ultArea.lat || a.lng != ultArea.lng))) {
-    ultArea = { ...a, t }; F.setDoc(F.doc(db, 'publico', user.uid), { ...base, ...a }).catch(ruim(() => { ultArea = null }));
+    ultArea = { ...a, t }; F.setDoc(F.doc(db, 'publico', user.uid), { ...base, ...a }).catch(ruim);
   }
 }
 const mudar = m => tentar(async () => {
@@ -224,6 +226,30 @@ function proxima() {
 const guardarProva = () => guarda.set('lc_prova', JSON.stringify({ uid: user.uid, r: prova.r }));
 function responder(t) { prova.r.push(t); if (prova.r.length <= 20) guardarProva(); proxima() }
 const salvarDisc = tentar(async () => { const { pontos, lideres } = apurar(prova.r); await F.setDoc(F.doc(db, 'disc', user.uid), { cor: lideres[0], pontos, em: F.serverTimestamp() }) });
+
+// ---- Lugares: visitas e trabalho ficam só neste aparelho, separados por conta
+let lug = null, mapaLug = null, buscando = false, semBusca = 0;
+const VAZIO = () => ({ ligado: false, trabalho: null, visitas: [] });
+function meus() { if (lug?.uid != user.uid) { lug = { ...VAZIO(), uid: user.uid }; try { Object.assign(lug, JSON.parse(guarda.get('lc_lugares_' + user.uid)) || {}) } catch { } } return lug }
+const guardarLug = () => guarda.set('lc_lugares_' + user.uid, JSON.stringify(lug));
+async function procurar() {
+  if (!user || !minha || !meus().ligado || buscando) return;
+  const c = cela(minha), k = c.join();
+  if (mapaLug == null) try { mapaLug = JSON.parse(guarda.get('lc_mapa')) } catch { }
+  if (mapaLug?.k == k && Date.now() - mapaLug.t < 7 * 864e5 || Date.now() < semBusca) return;
+  buscando = true;
+  try { const l = await buscar(c); if (lug?.ligado) { mapaLug = { k, t: Date.now(), l }; guarda.set('lc_mapa', JSON.stringify(mapaLug)) } } catch (e) { console.warn(e); semBusca = Date.now() + 60000 }
+  buscando = false; pintar();
+}
+function proximos(max) {
+  if (!user || !minha) return []; const t = meus().trabalho, l = mapaLug?.k == cela(minha).join() ? mapaLug.l : [];
+  return perto([...t ? [{ id: 'trabalho', tipo: 'trabalho', nome: 'Seu trabalho', c: [t.lat, t.lng, t.lat, t.lng] }] : [], ...l], minha, dist, max);
+}
+const jaFoi = l => meus().visitas.some(v => v.id == l.id && Date.now() - v.em < 4 * 3600000);
+const palpite = () => user && minha && meus().ligado && minha.prec <= 100 ? proximos(30 + Math.min(minha.prec, 30)).filter(l => !jaFoi(l))[0] : null;
+const visitar = l => () => { const m = meus(); if (!jaFoi(l)) m.visitas = [{ id: l.id, tipo: l.tipo, nome: l.nome, em: Date.now() }, ...m.visitas].slice(0, 300); guardarLug(); pintar() };
+const ligarLug = () => { meus().ligado = true; guardarLug(); semBusca = 0; if (watch == null) gps(); procurar(); pintar() };
+const dia = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 
 // ---- Desenho
 const ir = t => {
@@ -288,9 +314,24 @@ const TELAS = {
       perfil = { ...rasc, nome: n }; guarda.set('lc_perfil', JSON.stringify(perfil)); ultExato = ultArea = null; publicar(); novo && !disc ? convidar() : ir(novo ? 'ver' : '')
     }));
     if (!novo) it.push(botao('vredes', redes ? 'Editar redes sociais' : 'Adicionar redes sociais', () => ir('redes'), 'sec'));
+    if (!novo) it.push(botao('vlug', 'Meus lugares', () => ir('lugares'), 'sec'));
     if (!novo && discLido) it.push(disc ? botao('vdisc', `Sua cor: ${TIPOS[disc.cor].nome}`, () => ir('disc'), 'sec') : botao('vdisc', 'Descobrir minha cor (teste DISC)', () => ir('disc'), 'sec'));
     for (const [u, a] of amizades) if (a.status == 'bloqueada' && a.por == user.uid) it.push(botao('de' + u, 'Desbloquear ' + nomeDe(u), apagar(u), 'sec'));
     it.push(botao('vsair', 'Sair da conta', deslogar, novo ? 'sec' : 'per')); return it;
+  },
+  lugares: () => {
+    const m = meus(), it = [cab('Onde você está?', 'Suas visitas ficam só neste celular. Ninguém mais vê.')];
+    if (!m.ligado) return [...it, p('O LiveCity procura mercados, academias, shoppings e outros lugares por perto no OpenStreetMap. Para isso, envia só a sua região, nunca o ponto exato.'), botao('lliga', 'Reconhecer lugares', ligarLug)];
+    const l = proximos(150).slice(0, 5);
+    if (!minha) it.push(p('Procurando sua localização…'), ...watch == null ? [botao('lgps', 'Ligar localização', ligarLug)] : []);
+    else if (l.length) it.push(...l.map((x, i) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome }), el('small', { textContent: `${TIPOS_LUGAR[x.tipo]}, ${x.d < 10 ? 'aqui' : 'a ' + mostraDist(x.d)}` })), jaFoi(x) ? el('small', { textContent: 'Visitado' }) : botao('l' + i, 'Estou aqui', visitar(x), i ? 'sec' : 'pri'))));
+    else it.push(p(buscando ? 'Procurando lugares por perto…' : Date.now() < semBusca ? 'A busca de lugares falhou. Tentamos de novo em 1 minuto.' : 'Nenhum lugar conhecido por perto.'));
+    if (minha && !m.trabalho) it.push(botao('ltrab', certeza == 't' ? 'Toque de novo para marcar aqui' : 'Meu trabalho é aqui', confirmar('t', () => { m.trabalho = { lat: minha.lat, lng: minha.lng }; guardarLug(); pintar() }), 'sec'));
+    const mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0); const n = {}; for (const v of m.visitas) if (v.em >= mes) n[v.tipo] = (n[v.tipo] || 0) + 1;
+    if (Object.keys(n).length) it.push(el('h3', { textContent: 'Este mês' }), p(Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, q]) => `${TIPOS_LUGAR[t]}: ${q}`).join(' · ')));
+    if (m.visitas.length) it.push(el('h3', { textContent: 'Últimas visitas' }), ...m.visitas.slice(0, 5).map(v => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: v.nome })), el('small', { textContent: dia(v.em) }))));
+    if (m.trabalho) it.push(botao('lesq', 'Esquecer meu trabalho', () => { m.trabalho = null; guardarLug(); pintar() }, 'sec'));
+    it.push(botao('lapaga', certeza == 'l' ? 'Toque de novo para apagar' : 'Desligar e apagar tudo', confirmar('l', () => { guarda.set('lc_lugares_' + user.uid, null); guarda.set('lc_mapa', null); lug = mapaLug = null; ir('') }), 'per')); return it;
   },
   gente: () => {
     const it = [cab('Pessoas')], ped = pedidos(), am = [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u), perto = pessoas().filter(x => !am.includes(x.uid) && !ped.some(([u]) => u == x.uid));
@@ -366,6 +407,7 @@ function pintar() {
   const eu = foto(euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Visível para todos' }[modo];
   $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
+  const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha || meus().ligado && !pal; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
   $('alvo').hidden = tela != 'alerta' || !(carteira?.saldo >= 1); $('alvo').style.top = ($('mapa').clientHeight - f.offsetHeight) / 2 + 'px';
   desenhar();
 }
@@ -373,7 +415,7 @@ mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bgente').onclick = () => ir('gente'); $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; mapa.on('zoomend', () => desenharPlacas());
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bgente').onclick = () => ir('gente'); $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas());
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 setInterval(() => { if (user && !document.hidden) { publicar(); pintar() } }, 30000);
 if (guarda.get('lc_gps')) gps();

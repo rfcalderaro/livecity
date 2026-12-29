@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=49';
-import * as F from './vendor/firebase.js?v=49';
+import cfg from './firebase-config.js?v=50';
+import * as F from './vendor/firebase.js?v=50';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=49';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=49';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=49';
-import { achar, existe } from './opcoes-lugar.js?v=49';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=49';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=49';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=49';
-import { cena } from './cenas.js?v=49';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=49';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=49';
-import { REDES, OK, usuario } from './redes.js?v=49';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=49';
+import { improprio, temLink } from './moderacao.js?v=50';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=50';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=50';
+import { achar, existe } from './opcoes-lugar.js?v=50';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=50';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=50';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=50';
+import { cena } from './cenas.js?v=50';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=50';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=50';
+import { REDES, OK, usuario } from './redes.js?v=50';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=50';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1033,7 +1033,7 @@ async function verMaps() {
   for (const x of l) {
     if (ficam.size >= 60) break; const p = mapa.latLngToLayerPoint([x.lat, x.lng]); if (pos.some(q => q.distanceTo(p) < longe)) continue; pos.push(p); ficam.add(x.id);
     if (!marcasM.has(x.id)) {
-      const [t, cor, d] = TIPOS_MAPA[x.tipo], e = el('div', { className: 'loja' }), i = el('i'); i.style.background = cor; i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; e.append(i, el('span', { textContent: x.nome }));
+      const [t, cor, d] = TIPOS_MAPA[x.tipo], e = el('div', { className: 'loja' + (x.raio > 80 ? ' comnome' : '') }), i = el('i'); i.style.background = cor; i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; e.append(i, el('span', { textContent: x.nome }));
       marcasM.set(x.id, L.marker([x.lat, x.lng], { icon: L.divIcon({ className: 'ploja', html: e, iconSize: [28, 28], iconAnchor: [14, 14] }), alt: `${x.nome}, ${t}`, zIndexOffset: -600 }).addTo(mapa).on('click', () => irLugar(x.nome, x.nome, x)));
     }
   }
@@ -1063,7 +1063,7 @@ function acharGente(b) {
     ...ias.map(m => iaStatus(m.id) == 'amigo' || noRaio(iaAgora(m)) ? linhaIA(m.id) : longe('bi' + m.id, m, [m.nome, seloIA()], iaStatus(m.id), iaPedir(m.id, true)))].slice(0, 20);
 }
 // Check-in direto no lugar tocado, só para quem está lá
-const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome, lat: x.lat, lng: x.lng }; return !minha || dist(x, minha) > 100 ? p(T('Chegue mais perto para fazer check-in aqui.')) : jaFoi(l) ? p(T('Você já fez check-in aqui.')) : botao('gaqui', T('Estou aqui'), visitar(l), 'sec') };
+const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome, lat: x.lat, lng: x.lng }; return !minha || dist(x, minha) > Math.max(100, x.raio || 0) ? p(T('Chegue mais perto para fazer check-in aqui.')) : jaFoi(l) ? p(T('Você já fez check-in aqui.')) : botao('gaqui', T('Estou aqui'), visitar(l), 'sec') };
 // ---- Cadastro: só maiores de 18. A data e o CPF são conferidos pelo servidor (firestore.rules) e só a própria pessoa lê.
 const so = t => String(t || '').replace(/\D/g, ''), pede = () => !user || cad === 'sem' ? '' : !cad?.nasc ? 'cadastro' : SERVIDOR && ver !== 'sem' && !ver && !depois ? 'selfie' : '';
 const SERVIDOR = String(cfg?.servidor || '').replace(/\/$/, '');
@@ -1573,7 +1573,7 @@ Object.assign(TELAS, {
   },
   lojaform: () => {
     if (!rascL) return [p(T('Carregando…'))]; const c = (id, r, k, o = {}) => el('label', {}, r, el('input', { id, className: 'txt', autocomplete: 'off', value: rascL[k], oninput: e => { rascL[k] = e.target.value }, ...o }));
-    const s = el('select', { id: 'ltipo', className: 'txt', onchange: e => { rascL.tipo = e.target.value } }, ...Object.entries(TIPOS_MAPA).map(([k, [t]]) => el('option', { value: k, textContent: t }))); s.value = rascL.tipo;
+    const s = el('select', { id: 'ltipo', className: 'txt', onchange: e => { rascL.tipo = e.target.value } }, ...Object.entries(TIPOS_MAPA).filter(([k]) => k != 'empresa').map(([k, [t]]) => el('option', { value: k, textContent: t }))); s.value = rascL.tipo;
     return [cab(minhaL ? T('Editar loja') : T('Cadastrar loja'), T('Nome, tipo, documento e lugar passam por aprovação.'), voltar(irMinhaLoja)), c('lnome', T('Nome da loja'), 'nome', { maxLength: 40 }), el('label', {}, T('Tipo'), s), c('ldoc', T('CNPJ, ou CPF se for autônomo'), 'doc', { maxLength: 18, placeholder: T('Só a administração do app vê') }),
       h3L(T('Onde fica')), botao('laquilo', rascL.lat != null ? T('✓ Lugar marcado. Marcar onde estou') : T('Estou na loja agora'), () => { if (minha) return marcarL([minha.lat, minha.lng]); erro = T('Ligue sua localização ou digite o endereço.'); pintar() }, 'sec'), c('lfim', T('Ou digite o endereço'), 'fim', { maxLength: 150, placeholder: T('Rua, número, bairro, cidade') }), botao('lachar', T('Achar no mapa'), acharFim, 'sec'),
       h3L(T('Para os clientes')), c('lcup', T('Cupom de check-in (opcional)'), 'cupom', { maxLength: 60, placeholder: T('Ex.: 10% no café') }), c('lzap', T('WhatsApp com DDD'), 'zap', { inputMode: 'tel', maxLength: 20 }), c('linsta', 'Instagram', 'insta', { maxLength: 31, autocapitalize: 'none', placeholder: '@sualoja' }), c('lhor', T('Horário'), 'horario', { maxLength: 60, placeholder: T('Seg a sáb, 8h às 18h') }), c('lsobre', T('Sobre'), 'sobre', { maxLength: 200 }),

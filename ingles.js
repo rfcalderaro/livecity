@@ -246,6 +246,7 @@ export default {
   'Ninguém com esse nome. Mande seu link para a pessoa e ela já abre no seu perfil.': 'No one with that name. Send them your link and it opens right on your profile.',
   'Aproximar': 'Zoom in',
   'Afastar': 'Zoom out',
+  'Empresa': 'Company',
   'Link copiado': 'Link copied',
   'Você já mudou o nome. Pode mudar de novo em {0}.': 'You already changed your name. You can change it again on {0}.',
   'Se mudar o nome, só poderá mudar de novo depois de 30 dias.': 'If you change your name, you can only change it again after 30 days.',

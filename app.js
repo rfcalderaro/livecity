@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=53';
-import * as F from './vendor/firebase.js?v=53';
+import cfg from './firebase-config.js?v=54';
+import * as F from './vendor/firebase.js?v=54';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=53';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=53';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=53';
-import { achar, existe } from './opcoes-lugar.js?v=53';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=53';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=53';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=53';
-import { cena } from './cenas.js?v=53';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=53';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=53';
-import { REDES, OK, usuario } from './redes.js?v=53';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=53';
+import { improprio, temLink } from './moderacao.js?v=54';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=54';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=54';
+import { achar, existe } from './opcoes-lugar.js?v=54';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=54';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=54';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=54';
+import { cena } from './cenas.js?v=54';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=54';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=54';
+import { REDES, OK, usuario } from './redes.js?v=54';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=54';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -639,7 +639,8 @@ function gps() {
   if (!navigator.geolocation) { erro = T('Este navegador não informa localização.'); return false }
   if (watch != null) navigator.geolocation.clearWatch(watch);
   watch = navigator.geolocation.watchPosition(q => chegou(q.coords), e => {
-    if (e.code == 1) { pararGps(); mudar('nada')(); erro = T('Localização bloqueada. Permita a localização para este site nos ajustes do navegador ou do celular.') } else if (!minha) erro = T('Procurando o sinal de localização.'); pintar();
+    if (e.code == 1) { const era = modo; pararGps(); mudar('nada')(); if (era != 'nada') modoAntes = era; semGps = 'bloqueada'; if (!['ver', 'todosexato', ''].includes(tela)) { erro = T('Localização bloqueada.'); return pintar() } avisouGps = pediuG = true; return ir('semgps') }
+    if (!minha) { semGps = 'sinal'; if (tela && tela != 'semgps') erro = T('Procurando o sinal de localização.') } pintar();
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
   guarda.set('lc_gps', '1'); return true;
 }
@@ -648,12 +649,17 @@ function pararGps() { if (NATIVO) parar(); else if (watch != null) navigator.geo
 let posT = 0, pediuG = false, saiuEm = 0;
 function lembrarPos() { if (Date.now() - posT > 30000) { posT = Date.now(); guarda.set('lc_pos', JSON.stringify([+minha.lat.toFixed(5), +minha.lng.toFixed(5)])) } }
 const ultimaPos = () => { try { const l = JSON.parse(guarda.get('lc_pos')); return Array.isArray(l) && l.length == 2 && l.every(Number.isFinite) ? l : null } catch { return null } };
+// Sem localização: o app explica como liberar, porque o navegador não deixa perguntar de novo depois de um "não"
+let semGps = '', modoAntes = '', avisouGps = false;
+const liguei = async () => { semGps = ''; erro = ''; ir(''); if (watch == null) { gps(); if (modoAntes) { const m = modoAntes; modoAntes = ''; await mudar(m)() } } pintar() };
 async function acharMe() { // também para quem está Invisível: a posição não sai do aparelho
   if (pediuG || NATIVO || watch != null || !user || !temNome() || tela) return; pediuG = true;
-  const q = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null); if (q?.state != 'denied' && watch == null) gps();
+  const q = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null); if (q) q.onchange = () => { if (q.state == 'granted' && !minha && user) liguei() };
+  if (q?.state == 'denied') { semGps = 'bloqueada'; if (!tela && !avisouGps) { avisouGps = true; return ir('semgps') } return pintar() }
+  if (watch == null) gps();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) saiuEm = Date.now(); else if (saiuEm && Date.now() - saiuEm > 10 * 60000 && !tela && watch != null) { livre = false; enquadrado = ''; pintar() } });
-function chegou(c) { const primeira = !minha; if (erro == T('Procurando o sinal de localização.')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; lembrarPos(); descobrir(); publicar(); passar(); procurar(); pintar(); if (primeira && tela == 'alerta') miraEmMim() }
+function chegou(c) { const primeira = !minha; if (erro == T('Procurando o sinal de localização.')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; if (semGps) { semGps = ''; if (tela == 'semgps') tela = '' } lembrarPos(); descobrir(); publicar(); passar(); procurar(); pintar(); if (primeira && tela == 'alerta') miraEmMim() }
 // O que amigos leem quando a pessoa está no trabalho, só se ela ligou isso em Lugares
 let semExtra = false;
 const fraseTrab = t => `Trabalhando ${t.prep} ${t.nome}`;
@@ -1227,6 +1233,13 @@ const TELAS = {
   lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? T('Fotos, horários e avaliações') : T('Abrir no Google Maps') }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', T('Buscar outro'), () => ir('busca'), 'sec')]],
   entrar: () => voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.')), botao('ventrar', T('Entrar com Google'), entrar), textos(T('Ao entrar, você aceita os '))],
   gpsaviso: () => [cab(T('Sua localização no LiveCity')), p(T('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.')), p(T('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.')), botao('gpsim', T('Continuar'), () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), botao('gpnao', T('Agora não'), async () => { await mudar('nada')(); ir('') }, 'sec')],
+  semgps: () => {
+    const a = navigator.userAgent, passos = semGps == 'sinal' ? [T('Ligue a localização do celular ou do computador.'), T('Se estiver em lugar fechado, chegue perto de uma janela.')]
+      : /iPhone|iPad/.test(a) ? [T('Abra os Ajustes do iPhone.'), T('Entre em Privacidade e Segurança e depois em Serviços de Localização.'), T('Toque no navegador que você usa e escolha Durante o Uso.')]
+      : /Android/.test(a) ? [T('Toque no ícone à esquerda do endereço do site, no alto da tela.'), T('Toque em Permissões e depois em Localização.'), T('Escolha Permitir. A localização do celular também precisa estar ligada.')]
+      : [T('Clique no ícone à esquerda do endereço do site.'), T('Ligue a opção Localização.')];
+    return [cab(semGps == 'sinal' ? T('Sem sinal de localização') : T('Localização bloqueada')), p(T('Sem ela, o mapa não abre onde você está e seus amigos não veem você.')), el('ol', { className: 'passos' }, ...passos.map(t => el('li', { textContent: t }))), botao('gpsde', T('Já liguei'), liguei), botao('gpsdepois', T('Agora não'), () => ir(''), 'sec')];
+  },
   gpsnegado: () => [cab(T('Localização desligada')), p(T('Nos ajustes do celular, permita a localização para o LiveCity e volte para o app.')), botao('gpajuste', T('Abrir ajustes'), ajustes)],
   ver: () => [cab(T('Quem pode ver você?')), ...[['nada', T('Invisível'), T('Ninguém vê você no mapa.')], ['amigos', T('Só amigos'), T('Amigos veem seu ponto exato.')], ['todos', T('Todos'), T('Qualquer pessoa com login vê seu ponto exato, mesmo sem ser sua amiga. Inclusive na sua casa.')]].map(([m, t, d]) => {
     const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { if (m == 'todos') guarda.set('lc_todos', user.uid); await mudar(m)(); if (!erro && tela == 'ver') ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
@@ -1673,7 +1686,7 @@ function pintar() {
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: T('Invisível'), amigos: T('Só amigos'), todos: T('Todos veem') }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = T('Escondido aqui') } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = T('Só amigos aqui'); else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? T('Todos até ') : T('Amigos até ')) + horaCurta(g.ate) }
   $('bcentro').className = watch != null ? 'on' : ''; const tapa = !f.hidden && !pc(); $('bcentro').hidden = tapa; $('acoes').hidden = tapa || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;
   if (!['lugar', 'socorro', 'achar', 'lojaform'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bmaps').hidden = $('acoes').hidden; $('bbusca').hidden = $('acoes').hidden || !f.hidden;
-  const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? T('Em casa') : pal.tipo == 'trabalho' ? T('Chegou ao trabalho?') : T`Você está em ${pal.nome}?` : 'Check-in';
+  const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden; lg.classList.toggle('liga', !minha); if (!lg.hidden) lg.lastElementChild.textContent = !minha ? semGps == 'sinal' ? T('Sem sinal de localização') : watch != null ? T('Procurando você…') : T('Ligar localização') : pal ? pal.tipo == 'casa' ? T('Em casa') : pal.tipo == 'trabalho' ? T('Chegou ao trabalho?') : T`Você está em ${pal.nome}?` : 'Check-in';
   const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += T(', tem prêmio para resgatar');
   acharMe(); abrirConvite(); abrirAmigo(); abrirToque(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
@@ -1688,7 +1701,7 @@ L.control.zoom({ position: 'bottomright', zoomInTitle: T('Aproximar'), zoomOutTi
 addEventListener('keydown', e => { if (e.key == 'Escape' && user && temNome() && tela && !pede()) ir('') });
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { if (!minha) { if (semGps) return ir('semgps'); if (watch == null) { gps(); pintar() } return } ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1550 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);

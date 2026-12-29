@@ -1,19 +1,19 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=33';
-import * as F from './vendor/firebase.js?v=33';
+import cfg from './firebase-config.js?v=34';
+import * as F from './vendor/firebase.js?v=34';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=33';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=33';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=33';
-import { achar, existe } from './opcoes-lugar.js?v=33';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=33';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=33';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=33';
-import { cena } from './cenas.js?v=33';
-import { REDES, OK, usuario } from './redes.js?v=33';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=33';
+import { improprio, temLink } from './moderacao.js?v=34';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=34';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=34';
+import { achar, existe } from './opcoes-lugar.js?v=34';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=34';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=34';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=34';
+import { cena } from './cenas.js?v=34';
+import { REDES, OK, usuario } from './redes.js?v=34';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=34';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };

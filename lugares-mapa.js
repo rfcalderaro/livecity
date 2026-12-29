@@ -1,6 +1,6 @@
 // Modo Maps: lojas, mercados, restaurantes e outros lugares da área que está na tela.
 // Campo Grande (Rio) vem de dados/lugares (Overture Maps Foundation, overturemaps.org). Fora dali, busca no OpenStreetMap a área da tela.
-import { T } from './idioma.js?v=76';
+import { T } from './idioma.js?v=77';
 const C = .01, REGIAO = { a: [-2297, -2286], b: [-4363, -4351] }, guardados = new Map();
 export const TIPOS_MAPA = {
   comida: [T('Restaurante ou bar'), '#e8710a', 'M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 3c-2 1-3 3.500-3 6.500V13h3M17 3v18'], cafe: [T('Café ou padaria'), '#a4561c', 'M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 10.500h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3'],

@@ -223,6 +223,12 @@ service cloud.firestore {
       allow delete: if google() && me() == uid;
     }
 
+    // O que a conta já viu, para o aviso sumir em todos os aparelhos dela
+    match /vistos/{uid} {
+      allow get, delete: if google() && me() == uid;
+      allow create, update: if google() && me() == uid && novo().keys().hasOnly(['d', 'em']) && novo().d is string && novo().d.size() <= 20000 && novo().em == request.time;
+    }
+
     // A lista de quem vê fica secreta: nem quem está nela consegue ler
     match /quemve/{uid} {
       allow get, delete: if google() && me() == uid;
@@ -299,7 +305,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229t'; }
+    match /versao/{v} { allow get: if v == '20261229u'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.

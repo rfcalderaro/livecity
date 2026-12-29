@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=76';
+import { T } from './idioma.js?v=77';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.();
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -42,9 +42,16 @@ export async function aparelhoAvisos(cfg) {
 }
 export const esquecerAvisos = async () => { try { NATIVO ? await FM('deleteToken') : await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe() } catch (e) { console.warn(e) } };
 // Com o app aberto, o Android entrega o aviso ao app em vez de mostrar. O app então mostra, menos se a pessoa já está vendo o assunto
+// Fecha as notificações que já estão na tela e que a pessoa já viu em outro aparelho. A etiqueta é o tipo seguido de quem causou
+const mostrados = new Map(), etiqueta = t => { const m = /^(msg|pedido|drop|membro|status|mural)(.+)$/.exec(t || ''); return m && { tipo: m[1], de: m[2] } };
+export async function fecharAvisos(visto) {
+  if (!NATIVO) { for (const n of await (await navigator.serviceWorker?.getRegistration())?.getNotifications?.() || []) if (n.data?.tipo && visto(n.data)) n.close(); return }
+  const l = (await FM('getDeliveredNotifications')).notifications.filter(n => { const d = etiqueta(n.tag) || mostrados.get(+n.id); return d && visto(d) }); if (!l.length) return;
+  const f = l.filter(n => n.tag), loc = l.filter(n => !n.tag).map(n => +n.id); if (f.length) await FM('removeDeliveredNotifications', { notifications: f }); if (loc.length) await LN('cancel', { notifications: loc.map(id => ({ id })) });
+}
 export const aoChegar = vendo => C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationReceived' }, e => {
   const n = e?.notification, d = n?.data || {}; if (!n?.title || vendo(d)) return; const h = new Date(Date.now() - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa', 'drop', 'perto', 'membro', 'status', 'mural'].includes(d.tipo); let id = 7; for (const c of d.tipo + (d.de || '')) id = (id * 31 + c.charCodeAt(0)) % 2147483647;
-  LN('schedule', { notifications: [{ id, title: n.title, body: n.body || '', channelId: d.tipo == 'sos' ? 'sos' : quieto ? 'quieto' : 'avisos', smallIcon: 'aviso', iconColor: '#2FC26F', isExactNotification: false, extra: { tipo: d.tipo, de: d.de } }] }).catch(x => console.warn(x));
+  mostrados.set(id, { tipo: d.tipo, de: d.de }); LN('schedule', { notifications: [{ id, title: n.title, body: n.body || '', channelId: d.tipo == 'sos' ? 'sos' : quieto ? 'quieto' : 'avisos', smallIcon: 'aviso', iconColor: '#2FC26F', isExactNotification: false, extra: { tipo: d.tipo, de: d.de } }] }).catch(x => console.warn(x));
 });
 // Aviso criado pelo próprio app, sem servidor
 export const avisoLocal = (title, body, extra) => LN('schedule', { notifications: [{ id: 990 + Math.floor(Math.random() * 9e6), title, body, channelId: 'quieto', smallIcon: 'aviso', iconColor: '#2FC26F', isExactNotification: false, extra }] }).catch(e => console.warn(e));

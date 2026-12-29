@@ -10,6 +10,7 @@
     "@capacitor/cli": "9.2.1",
     "@capacitor/core": "9.2.1",
     "@capacitor/ios": "9.2.1",
+    "@capacitor/local-notifications": "9.0.1",
     "@capawesome/capacitor-live-update": "9.2.0",
     "firebase": "13.5.1"
   }

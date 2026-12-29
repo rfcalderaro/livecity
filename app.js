@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=44';
-import * as F from './vendor/firebase.js?v=44';
+import cfg from './firebase-config.js?v=45';
+import * as F from './vendor/firebase.js?v=45';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=44';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=44';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=44';
-import { achar, existe } from './opcoes-lugar.js?v=44';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=44';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=44';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=44';
-import { cena } from './cenas.js?v=44';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=44';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=44';
-import { REDES, OK, usuario } from './redes.js?v=44';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=44';
+import { improprio, temLink } from './moderacao.js?v=45';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=45';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=45';
+import { achar, existe } from './opcoes-lugar.js?v=45';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=45';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=45';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=45';
+import { cena } from './cenas.js?v=45';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=45';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=45';
+import { REDES, OK, usuario } from './redes.js?v=45';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=45';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -437,7 +437,7 @@ async function testarN() {
   if (testeN == 'indo') return; testeN = 'indo'; pintar();
   try { if (!tokenN) await ligarNotif(true); if (!tokenN) throw Error(falhaN || 'sem token'); const [s, e] = await falarServidor('/teste', { token: tokenN }, true); testeN = s == 200 ? 'ok' : s == 404 ? T('O servidor ainda não tem o teste.') : s == 429 ? T('Espere 15 segundos e tente de novo.') : T('Código: ') + (e || s) } catch (e) { testeN = T('Código: ') + String(e?.message || e).slice(0, 90) } pintar();
 }
-const blocoTeste = () => [botao('nteste', testeN == 'indo' ? T('Enviando…') : T('Enviar um aviso de teste'), testarN, 'sec'), ...testeN && testeN != 'indo' ? [p(testeN == 'ok' ? T('Saia do LiveCity agora. O aviso chega em 8 segundos.') : testeN, testeN == 'ok' ? '' : 'erro')] : []];
+const blocoTeste = () => [botao('nteste', testeN == 'indo' ? T('Enviando…') : T('Enviar um aviso de teste'), testarN, 'sec'), ...testeN && testeN != 'indo' ? [p(testeN == 'ok' ? T('O aviso chega em 8 segundos, com o LiveCity aberto ou fechado.') : testeN, testeN == 'ok' ? '' : 'erro')] : []];
 const pararN = tentar(async () => { await desligarNotif(); pediuN = user.uid; guarda.set('lc_notif_web', null); pintar() });
 const erroNotif = () => falhaN ? [p(T('Não deu para ligar agora. Confira a internet e tente de novo.'), 'erro'), p(T('Código: ') + falhaN)] : [];
 // Ao abrir, pergunta uma vez se a pessoa quer os avisos. "Agora não" vale por 3 dias
@@ -1370,8 +1370,8 @@ const TELAS = {
   },
   tema: () => [cab(T('Aparência'), '', voltar(() => ir('config'))), ...[[null, T('Automático'), T('Segue o seu celular')], ['claro', T('Claro'), T('Melhor sob o sol')], ['escuro', T('Escuro'), T('Mais confortável à noite')]].map(([k, t, d]) => { const b = el('button', { id: 'tm_' + (k || 'auto'), className: 'opc', onclick: () => { guarda.set('lc_tema', k); tema(); desenharNevoa(); pintar() } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', guarda.get('lc_tema') == k); return b })],
   pedirnotif: () => [cab(T('Quer receber avisos?')), p(T('SOS da família, mensagens, pedidos de amizade e chegadas em casa, mesmo com o LiveCity fechado.')), ...erroNotif(), Object.assign(botao('pnsim', ligandoN ? T('Ligando…') : T('Ligar notificações'), aceitarN), { disabled: ligandoN }), botao('pnnao', T('Agora não'), () => { guarda.set('lc_notif_dep', String(Date.now() + 3 * 864e5)); ir('') }, 'sec')],
-  notif: () => [cab(T('Notificações'), T('O SOS da família sempre avisa.'), voltar(() => ir('config'))), ...!NATIVO && telaNotifWeb() || (permN === false ? [p(T('As notificações estão desligadas nos ajustes do celular.')), botao('najuste', T('Abrir ajustes'), ajustes)] : [...NATIVO && falhaN ? [...erroNotif(), botao('nligar', T('Tentar de novo'), () => ligarNotif(true))] : [], ...TIPOS_N.map(([k, t]) => el('label', { className: 'chave' }, t, el('input', { type: 'checkbox', id: 'n_' + k, checked: querN()[k] !== false, onchange: mudarN(k) }))),
-    p(T('Das 22h às 7h, só o SOS e as mensagens tocam. O resto chega sem som.')), ...blocoTeste(), ...NATIVO ? [p(T('Com o LiveCity aberto na tela, o celular não avisa. Se não chegar com ele fechado, em Xiaomi, Redmi e Poco, ligue "Início automático" para o LiveCity nos ajustes do celular.'))] : [p(T('No computador, o navegador precisa estar aberto.')), botao('nparar', T('Desligar neste aparelho'), pararN, 'sec')]])],
+  notif: () => [cab(T('Notificações'), T('O SOS da família sempre avisa.'), voltar(() => ir('config'))), ...!NATIVO && telaNotifWeb() || (permN === false ? [p(T('As notificações estão desligadas nos ajustes do celular.')), p(T('Toque em "Abrir ajustes", depois em Notificações, e ligue "Mostrar notificações".')), botao('najuste', T('Abrir ajustes'), ajustes)] : [...NATIVO && falhaN ? [...erroNotif(), botao('nligar', T('Tentar de novo'), () => ligarNotif(true))] : [], ...TIPOS_N.map(([k, t]) => el('label', { className: 'chave' }, t, el('input', { type: 'checkbox', id: 'n_' + k, checked: querN()[k] !== false, onchange: mudarN(k) }))),
+    p(T('Das 22h às 7h, só o SOS e as mensagens tocam. O resto chega sem som.')), ...blocoTeste(), ...NATIVO ? [p(T('Se o aviso não chegar com o LiveCity fechado, em Xiaomi, Redmi e Poco, ligue "Início automático" para o LiveCity nos ajustes do celular.'))] : [p(T('No computador, o navegador precisa estar aberto.')), botao('nparar', T('Desligar neste aparelho'), pararN, 'sec')]])],
   idioma: () => [cab(T('Idioma'), '', voltar(() => ir('config'))), ...[['pt', 'Português', 'Textos do app em português'], ['en', 'English', 'App text in English']].map(([k, t, d]) => { const on = k == LINGUA, b = el('button', { id: 'id_' + k, className: 'opc', onclick: () => { if (!on) { guarda.set('lc_lingua', k); location.reload() } } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', on); return b })],
   tutorial: () => {
     const [ic, t, d] = TUTORIAL[passo], fim = passo == TUTORIAL.length - 1;
@@ -1601,7 +1601,7 @@ setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); carr
 if (guarda.get('lc_gps')) gps();
 pintar();
 if (NATIVO) { appPronto(); setTimeout(verVersao, 4000) }
-try { aoTocar(d => { toqueN = { ...d, em: Date.now() }; abrirToque() }) } catch (e) { console.warn(e) }
+try { aoTocar(d => { toqueN = { ...d, em: Date.now() }; abrirToque() }); if (NATIVO) aoChegar(d => !document.hidden && d.tipo == 'msg' && tela == 'conversa' && convA == d.de) } catch (e) { console.warn(e) }
 if (cfg) {
   const app = F.initializeApp(cfg); auth = F.getAuth(app); db = F.getFirestore(app);
   F.onAuthStateChanged(auth, u => { user = u; modo = 'nada'; ouvir(); fechaAbertura(); const m = guarda.get('lc_modo'); if (u && temNome() && ['amigos', 'todos'].includes(m)) mudar(m)() });

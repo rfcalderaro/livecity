@@ -17,6 +17,9 @@ if (process.argv[2] == 'www') {
   // sem cópia dos dados do app na nuvem do aparelho; permissão para o aviso fixo da localização
   troca(join(main, 'AndroidManifest.xml'), 'android:allowBackup="true"', 'android:allowBackup="false"');
   troca(join(main, 'AndroidManifest.xml'), '    <uses-permission android:name="android.permission.INTERNET" />', '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />');
+  // o aviso local entra com um pedido de alarme exato que o app não usa
+  troca(join(main, 'AndroidManifest.xml'), '<manifest xmlns:android="http://schemas.android.com/apk/res/android"', '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"');
+  troca(join(main, 'AndroidManifest.xml'), '    <uses-permission android:name="android.permission.INTERNET" />', '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />');
   // ícone, abertura e aviso com a gota
   const vetor = (cor, risco, esc, x, y, lado) => `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="${lado}dp" android:height="${lado}dp" android:viewportWidth="${lado}" android:viewportHeight="${lado}">\n  <group android:scaleX="${esc}" android:scaleY="${esc}" android:translateX="${x}" android:translateY="${y}">\n    <path android:fillColor="${cor}" android:pathData="${gota}"/>${risco ? '\n    <path android:strokeColor="#2FC26F" android:strokeWidth="13" android:strokeLineCap="round" android:pathData="M71 63a39 39 0 0 1 39-39"/>' : ''}\n  </group>\n</vector>\n`;
   poe(join(res, 'drawable/gota.xml'), vetor('#FFFFFF', true, .3, 21, 29.4, 108));

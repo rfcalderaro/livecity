@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=44';
+import { T } from './idioma.js?v=45';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.();
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -29,16 +29,22 @@ export async function gravarFora(projeto, caminho, dados, ehAgora, token) {
 }
 // ---- Notificações. No navegador chegam pelo avisos-sw.js; no iPhone, só com o LiveCity na Tela de Início
 export const semAvisos = () => NATIVO || 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window ? '' : /iPhone|iPad/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? 'instalar' : 'velho';
+const LN = (m, o = {}) => C.nativePromise('LocalNotifications', m, o);
 const FM = (m, o = {}) => C.nativePromise('FirebaseMessaging', m, o);
 export const pedidoHttp = async (url, token, dados) => { const r = await C.nativePromise('CapacitorHttp', 'request', { method: 'POST', url, headers: { 'Content-Type': 'text/plain', Authorization: 'Bearer ' + token }, connectTimeout: 15000, readTimeout: 15000, data: JSON.stringify(dados) }); return r };
-export const podeAvisar = async pedir => { if (!NATIVO) return (pedir && Notification.permission == 'default' ? await Notification.requestPermission() : Notification.permission) == 'granted'; let r = (await FM('checkPermissions')).receive; if (pedir && r != 'granted' && r != 'denied') r = (await FM('requestPermissions')).receive; return r == 'granted' };
+export const podeAvisar = async pedir => { if (!NATIVO) return (pedir && Notification.permission == 'default' ? await Notification.requestPermission() : Notification.permission) == 'granted'; let r = (await FM('checkPermissions')).receive; if (pedir && r != 'granted' && r != 'denied') r = (await FM('requestPermissions')).receive; return r == 'granted' && (await LN('areEnabled')).value !== false }; // o Xiaomi pode deixar os avisos desligados mesmo com a permissão dada
 export async function aparelhoAvisos(cfg) {
   if (!NATIVO) { await navigator.serviceWorker.register('avisos-sw.js'); return (await import('./vendor/firebase-avisos.js')).pegar(cfg, await navigator.serviceWorker.ready) }
   await FM('createChannel', { id: 'sos', name: T('SOS da família'), importance: 5, vibration: true, visibility: 1 }); await FM('createChannel', { id: 'avisos', name: T('Mensagens e avisos'), importance: 4, vibration: true, visibility: 0 }); await FM('createChannel', { id: 'quieto', name: T('Avisos da noite, sem som'), importance: 2, visibility: 0 });
   return (await FM('getToken')).token;
 }
 export const esquecerAvisos = async () => { try { NATIVO ? await FM('deleteToken') : await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe() } catch (e) { console.warn(e) } };
-export const aoTocar = fn => !NATIVO ? navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.toque?.tipo) fn(e.data.toque) }) : C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationActionPerformed' }, e => { const d = e?.notification?.data; if (d?.tipo) fn(d) });
+// Com o app aberto, o Android entrega o aviso ao app em vez de mostrar. O app então mostra, menos se a pessoa já está vendo o assunto
+export const aoChegar = vendo => C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationReceived' }, e => {
+  const n = e?.notification, d = n?.data || {}; if (!n?.title || vendo(d)) return; const h = new Date(Date.now() - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa'].includes(d.tipo); let id = 7; for (const c of d.tipo + (d.de || '')) id = (id * 31 + c.charCodeAt(0)) % 2147483647;
+  LN('schedule', { notifications: [{ id, title: n.title, body: n.body || '', channelId: d.tipo == 'sos' ? 'sos' : quieto ? 'quieto' : 'avisos', smallIcon: 'aviso', iconColor: '#2FC26F', isExactNotification: false, extra: { tipo: d.tipo, de: d.de } }] }).catch(x => console.warn(x));
+});
+export const aoTocar = fn => !NATIVO ? navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.toque?.tipo) fn(e.data.toque) }) : C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationActionPerformed' }, e => { const d = e?.notification?.data; if (d?.tipo) fn(d) }) && C.nativeCallback('LocalNotifications', 'addListener', { eventName: 'localNotificationActionPerformed' }, e => { const d = e?.notification?.extra; if (d?.tipo) fn(d) });
 // ---- Atualização do app. O site novo é baixado em segundo plano, conferido pelo SHA-256 e entra na próxima abertura; se não abrir direito, o app volta sozinho para a versão que veio nele
 const LU = (m, o = {}) => C.nativePromise('LiveUpdate', m, o), RELEASES = 'https://github.com/rfcalderaro/livecity/releases/';
 export const appPronto = () => LU('ready').catch(() => { });

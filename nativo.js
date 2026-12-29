@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=58';
+import { T } from './idioma.js?v=59';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.();
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -46,6 +46,8 @@ export const aoChegar = vendo => C.nativeCallback('FirebaseMessaging', 'addListe
   const n = e?.notification, d = n?.data || {}; if (!n?.title || vendo(d)) return; const h = new Date(Date.now() - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa'].includes(d.tipo); let id = 7; for (const c of d.tipo + (d.de || '')) id = (id * 31 + c.charCodeAt(0)) % 2147483647;
   LN('schedule', { notifications: [{ id, title: n.title, body: n.body || '', channelId: d.tipo == 'sos' ? 'sos' : quieto ? 'quieto' : 'avisos', smallIcon: 'aviso', iconColor: '#2FC26F', isExactNotification: false, extra: { tipo: d.tipo, de: d.de } }] }).catch(x => console.warn(x));
 });
+// Aviso criado pelo próprio app, sem servidor
+export const avisoLocal = (title, body, extra) => LN('schedule', { notifications: [{ id: 990 + Math.floor(Math.random() * 9e6), title, body, channelId: 'quieto', smallIcon: 'aviso', iconColor: '#2FC26F', isExactNotification: false, extra }] }).catch(e => console.warn(e));
 export const aoTocar = fn => !NATIVO ? navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.toque?.tipo) fn(e.data.toque) }) : C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationActionPerformed' }, e => { const d = e?.notification?.data; if (d?.tipo) fn(d) }) && C.nativeCallback('LocalNotifications', 'addListener', { eventName: 'localNotificationActionPerformed' }, e => { const d = e?.notification?.extra; if (d?.tipo) fn(d) });
 // ---- Atualização do app. O site novo é baixado em segundo plano, conferido pelo SHA-256 e entra na próxima abertura; se não abrir direito, o app volta sozinho para a versão que veio nele
 const LU = (m, o = {}) => C.nativePromise('LiveUpdate', m, o), RELEASES = 'https://github.com/rfcalderaro/livecity/releases/';

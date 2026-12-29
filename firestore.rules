@@ -225,7 +225,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229k'; }
+    match /versao/{v} { allow get: if v == '20261229l'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
@@ -453,7 +453,9 @@ service cloud.firestore {
       allow read: if google() && ('todos' in resource.data.ve || me() in resource.data.ve || me() == resource.data.de);
       allow create: if google() && novo().de == me() && adulto() && nomeOk(novo().nome) && aparenciaOk() && novo().em == request.time
         && id.matches('^[0-9]{13}[A-Za-z0-9]{20}$') && int(id[0:13]) > 9999999999999 - request.time.toMillis() - 600000
-        && novo().keys().hasOnly(['de', 'nome', 'cor', 'foto', 'disc', 'texto', 've', 'em', 'curtidas', 'n', 'ur', 'denuncias', 'img', 'lat', 'lng', 'pt'])
+        && novo().keys().hasOnly(['de', 'nome', 'cor', 'foto', 'disc', 'texto', 've', 'em', 'curtidas', 'n', 'ur', 'denuncias', 'img', 'lat', 'lng', 'pt', 'dica', 'lug'])
+        // Dica com foto em um lugar: sempre pública e com o ponto do lugar
+        && (!novo().keys().hasAny(['dica', 'lug']) || novo().dica in ['sim', 'nao'] && textoOk(novo().lug, 1, 60) && 'pt' in novo() && novo().ve == ['todos'])
         // lat e lng: só a região (~2 km), para o mural perto. pt: lugar da foto, por escolha da pessoa
         && (!novo().keys().hasAny(['lat', 'lng']) || regiao(novo().lat) && regiao(novo().lng))
         && (!('pt' in novo()) || 'img' in novo() && novo().pt.keys().hasOnly(['lat', 'lng']) && novo().pt.lat is number && novo().pt.lng is number)

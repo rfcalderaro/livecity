@@ -185,3 +185,7 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 #bdisc{position:absolute;z-index:2;left:16px;bottom:calc(env(safe-area-inset-bottom) + 202px);display:flex;align-items:center;gap:9px;height:48px;padding:0 18px 0 13px;border-radius:24px;background:var(--bg);box-shadow:0 2px 12px #0003;font-weight:600}#bdisc[hidden]{display:none}
 #bdisc i{width:24px;height:24px;border-radius:50%;background:conic-gradient(#e5263a 0 25%,#f5b800 0 50%,#18a957 0 75%,#1f6fff 0)}#bdisc b{position:absolute;top:0;right:4px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid var(--bg)}
 @media(min-width:900px){#app:not(.z) #bdisc{left:calc(50% + var(--lado)/2);transform:translateX(-50%);bottom:148px}#bdisc:hover{box-shadow:0 4px 18px #0005}}
+/* Cartão QR e dicas */
+.qr{display:grid;justify-items:center;gap:8px;padding:8px 0}.qr>b{font-size:20px}#qrimg{width:min(260px,70vw);aspect-ratio:1;border-radius:20px;background:#fff;overflow:hidden}#qrimg svg{display:block;width:100%}
+.retrato i{position:absolute;right:-9px;top:-9px;width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center;font:normal 14px/1 system-ui;box-shadow:0 1px 4px #0005}
+.escolhe{position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}.escolhe svg{width:22px;height:22px}.escolhe input{position:absolute;inset:0;opacity:0;cursor:pointer}

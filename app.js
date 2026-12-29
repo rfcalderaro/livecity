@@ -2,18 +2,18 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=25';
+import * as F from './vendor/firebase.js?v=26';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=25';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=25';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=25';
-import { achar, existe } from './opcoes-lugar.js?v=25';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=25';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=25';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=25';
-import { cena } from './cenas.js?v=25';
-import { REDES, OK, usuario } from './redes.js?v=25';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=25';
+import { improprio, temLink } from './moderacao.js?v=26';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=26';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=26';
+import { achar, existe } from './opcoes-lugar.js?v=26';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=26';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=26';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=26';
+import { cena } from './cenas.js?v=26';
+import { REDES, OK, usuario } from './redes.js?v=26';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=26';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -918,7 +918,8 @@ el('div', { className: 'fim' }, ...!custa ? [botao('asalva', 'Usar este avatar',
   },
   ia: () => {
     const m = morador(iaA), a = iaAgora(m), hj = agenda(m, hoje()), st = iaStatus(m.id), am = st == 'amigo', it = [cab(m.nome, am ? a.faz : minha ? 'Por perto, a cerca de ' + mostraDist(dist(a, minha)) : m.oficio, foto(m, 'g'))];
-    it.push(el('p', { className: 'dito', textContent: m.bio }), p(`Personagem de IA para teste, não é uma pessoa. ${m.oficio}, ${m.idade} anos. Perfil ${TIPOS[m.disc].nome.toLowerCase()}.`));
+    it.push(el('p', { className: 'dito', textContent: m.bio }), p(`Personagem de IA para teste, não é uma pessoa. ${m.oficio}, ${m.idade} anos. Perfil ${TIPOS[m.disc].nome.toLowerCase()}. Os lugares são reais, mas não têm ligação com o personagem.`));
+    const lr = am && !a.andando && REAIS[a.onde]; if (lr?.[2]) { const [n, , tipo] = lr, [lat, lng] = PONTOS[a.onde]; it.push(botao('ialug', 'Ver ' + n, () => irLugar(n, n, { id: a.onde, nome: n, tipo, lat, lng }), 'sec')) }
     if (!am) it.push(st ? botao('iacanc', 'Pedido enviado. Cancelar?', iaPedir(m.id), 'sec') : botao('iapedir', 'Pedir amizade', iaPedir(m.id, true)), p(st && /^Dormindo/.test(a.faz) ? `${m.nome} está dormindo e responde quando acordar.` : 'Amigos aparecem em qualquer lugar do mapa e mostram a rotina.'));
     it.push(teclas([['bmural', 'mural', 'Mural', () => irMural('ia:' + m.id)], ...am ? [['irot', 'relogio', 'Rotina', 'rotina'], ['isoc', 'grupo', 'Vida social', 'social'], ['bmais', 'mais', 'Amizade', 'mais']] : []]));
     if (am && secP == 'rotina') it.push(el('h3', { textContent: 'Rotina de hoje' }), el('div', { className: 'rotina' }, ...hj.flatMap((x, i) => { const at = Date.now() >= x.t && !(Date.now() >= hj[i + 1]?.t); return [el('small', { textContent: horaDe(x.t) }), el('span', { className: at ? 'ja' : '', textContent: x.faz })] })));

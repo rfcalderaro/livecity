@@ -3,11 +3,12 @@
 import heapq, json, math, os, subprocess, pickle, collections
 import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs, shapely.wkb, shapely.geometry as sg
 AQUI = os.path.dirname(os.path.abspath(__file__)); W, S, E, N = -43.600, -22.935, -43.535, -22.880
-LUGARES = dict(casaT=(-22.8975, -43.5505), casaC=(-22.9140, -43.5665), casaL=(-22.9125, -43.5510), casaB=(-22.8930, -43.5680), padaria=(-22.9000, -43.5590), academia=(-22.9080, -43.5640),
-  escola=(-22.9075, -43.5530), biblioteca=(-22.9055, -43.5614), cafe=(-22.9035, -43.5576), faculdade=(-22.9050, -43.5540), praca=(-22.9019, -43.5490), teatro=(-22.8984, -43.5634), bar=(-22.9011, -43.5672), mercado=(-22.8990, -43.5560), campo=(-22.9016, -43.5465),
-  casaR=(-22.8965, -43.5455), casaS=(-22.9040, -43.5710), casaD=(-22.9200, -43.5650), casaI=(-22.9210, -43.5520), casaO=(-22.8950, -43.5740), clinica=(-22.8962, -43.5640), vet=(-22.9170, -43.5585), calcadao=(-22.9025, -43.5615), lanchonete=(-22.9068, -43.5590), estudio=(-22.9150, -43.5720),
+# Casas são inventadas. Os outros pontos são lugares reais (Overture Maps, places); os nomes ficam em REAIS, no moradores.js
+LUGARES = dict(casaT=(-22.8975, -43.5505), casaC=(-22.9140, -43.5665), casaL=(-22.9125, -43.5510), casaB=(-22.8930, -43.5680), padaria=(-22.89958, -43.57309), academia=(-22.90723, -43.56209),
+  escola=(-22.90126, -43.55656), biblioteca=(-22.90548, -43.56145), cafe=(-22.90355, -43.55757), faculdade=(-22.90497, -43.55712), praca=(-22.90186, -43.54905), teatro=(-22.8984, -43.5634), bar=(-22.89959, -43.56632), mercado=(-22.9035, -43.55621), campo=(-22.90156, -43.54582),
+  casaR=(-22.8965, -43.5455), casaS=(-22.9040, -43.5710), casaD=(-22.9200, -43.5650), casaI=(-22.9210, -43.5520), casaO=(-22.8950, -43.5740), clinica=(-22.9081, -43.55912), vet=(-22.91186, -43.55501), calcadao=(-22.9033, -43.5597), lanchonete=(-22.90244, -43.54861), estudio=(-22.89874, -43.56744),
   casaV=(-22.9075, -43.5475), casaK=(-22.8905, -43.5600), casaN=(-22.9175, -43.5480), casaQ=(-22.9110, -43.5760), casaM=(-22.8900, -43.5530), casaH=(-22.9055, -43.5430), casaE=(-22.9180, -43.5620), casaY=(-22.8880, -43.5720),
-  salao=(-22.9045, -43.5515), oficina=(-22.9125, -43.5605), farmacia=(-22.9015, -43.5640), loja=(-22.9030, -43.5597), petiscaria=(-22.9088, -43.5570), predio=(-22.8940, -43.5570), feira=(-22.8955, -43.5530), parque=(-22.8925, -43.5640), obra=(-22.9100, -43.5700), danca=(-22.8992, -43.5700))
+  salao=(-22.90643, -43.5572), oficina=(-22.91322, -43.55565), farmacia=(-22.90197, -43.55993), loja=(-22.90351, -43.55768), petiscaria=(-22.90506, -43.55655), predio=(-22.90404, -43.55956), feira=(-22.90131, -43.567), parque=(-22.9009, -43.56935), obra=(-22.9100, -43.5700), danca=(-22.88825, -43.56161))
 cache = '/tmp/ov/r.pkl'
 if os.path.exists(cache): R = pickle.load(open(cache, 'rb'))
 else:

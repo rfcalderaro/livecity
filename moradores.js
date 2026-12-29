@@ -1,14 +1,27 @@
 // Moradores de IA: personagens de teste, com casa, trabalho, horários e amigos. Não são pessoas nem usam o servidor:
 // a posição é calculada pela hora de Brasília, então todo mundo vê a mesma cena ao mesmo tempo.
 // Ruas em moradores-ruas.js, geradas por ferramentas/ruas.py (dados © OpenStreetMap, via Overture Maps).
-import { LUGARES, RUAS } from './moradores-ruas.js?v=25';
-import { AV, PARTES, codigo } from './avatar.js?v=25';
+import { LUGARES, RUAS } from './moradores-ruas.js?v=26';
+export { LUGARES };
+import { AV, PARTES, codigo } from './avatar.js?v=26';
 
-export const NOMES = { casaT: 'casa', casaC: 'casa', casaL: 'casa', casaB: 'casa', casaR: 'casa', casaS: 'casa', casaD: 'casa', casaI: 'casa', casaO: 'casa', clinica: 'a clínica', vet: 'a clínica veterinária', calcadao: 'o calçadão', lanchonete: 'a lanchonete', estudio: 'o estúdio de música', padaria: 'a padaria', academia: 'a academia', escola: 'a escola', biblioteca: 'a biblioteca', cafe: 'o café', faculdade: 'a faculdade', praca: 'a praça', teatro: 'o teatro', bar: 'o bar', mercado: 'o mercado', campo: 'o campo de futebol', salao: 'o salão', oficina: 'a oficina', farmacia: 'a farmácia', loja: 'a loja de roupas', petiscaria: 'a petiscaria', predio: 'o prédio', feira: 'a feira', parque: 'o parque', obra: 'a obra', danca: 'a escola de dança' };
+// Lugares reais do bairro (Overture Maps): nome, artigo, tipo no modo Maps e a palavra genérica usada nas agendas. As casas são inventadas.
+export const REAIS = {
+  padaria: ['Padaria Silber', 'a', 'cafe', 'padaria'], academia: ['Smart Fit', 'a', 'academia', 'academia'], escola: ['JM Escola Técnica', 'a', 'escola', 'escola'], biblioteca: ['Biblioteca Popular Campo Grande', 'a', 'escola', 'biblioteca'], cafe: ['Cheirin Bão', 'o', 'cafe', 'café da Nina|café'],
+  faculdade: ['UNISUAM', 'a', 'escola', 'faculdade'], praca: ['Praça Rosaria Trota', 'a', 'parque', 'praça'], teatro: ['Teatro Arthur Azevedo', 'o', 'parque', 'teatro$'], bar: ['Adega do Faustão', 'a', 'comida', 'bar'], mercado: ['Supermercado Guanabara', 'o', 'mercado', 'mercado'],
+  campo: ['Estádio Ítalo del Cima', 'o', 'academia', 'campo'], clinica: ["Hospital Oeste D'Or", 'o', 'saude', 'clínica'], vet: ['Clínica Veterinária Bicharada', 'a', 'pet', 'clínica'], calcadao: ['Calçadão de Campo Grande', 'o', 'loja', 'calçadão'], lanchonete: ['Nossa Casa da Esfiha', 'a', 'comida', 'lanchonete'],
+  estudio: ['Miluli Escola de Música e Artes', 'a', 'escola', 'estúdio'], salao: ['Hair Fashion Centro de Beleza', 'o', 'beleza', 'salão'], oficina: ['RM Mecânica', 'a', 'carro', 'oficina'], farmacia: ['Drogaria Pacheco', 'a', 'farmacia', 'farmácia'], loja: ['C&A', 'a', 'loja', 'loja'],
+  petiscaria: ['Churrascaria O Braseiro', 'a', 'comida', 'petiscaria'], predio: ['Edifício Campo Grande Trade Center', 'o', 'loja', 'portaria'], feira: ['Feira de Campo Grande', 'a', 'mercado', 'feira'], parque: ['Parque dos Girassóis', 'o', 'parque', 'parque'], obra: ['obra da Rua Luiz Barata', 'a', null, 'obra'], danca: ['Allegro Arte e Dança', 'a', 'academia', 'escola de dança'],
+};
+// "Trabalhando na padaria" vira "Trabalhando na Padaria Silber"; "Dando treino" vira "Dando treino na Smart Fit"
+function comLugar(faz, onde) {
+  const r = REAIS[onde]; if (!r) return faz; const [nome, art, , palavra] = r; if (onde == 'predio') return `Na portaria do ${nome}`;
+  const t = faz.replace(/ na Tereza$| fora$/, ''), re = new RegExp(`(^|\\s)([Nn])[ao] (?:${palavra})(?![a-zà-ú])`); return re.test(t) ? t.replace(re, (_, a, n) => `${a}${n}${art} ${nome}`) : `${t} n${art} ${nome}`;
+}
 // Cada parada: hora em que sai para lá, lugar e o que faz. d: 1 a 5 são dias úteis, 6 sábado, 0 domingo.
 const PADEIRA = [['04:35', 'padaria', 'Trabalhando na padaria'], ['13:10', 'casaT', 'Descansando em casa']];
 export const MORADORES = [
-  { id: 'tereza', nome: 'Tereza', idade: 58, cor: '#d9660f', disc: 'S', vel: 4.3, casa: 'casaT', oficio: 'Dona de padaria', bio: 'Acordo antes do sol para o pão sair quentinho. Mãe da Nina.', laços: { nina: 'Filha', bento: 'Amigo do café', caio: 'Freguês' },
+  { id: 'tereza', nome: 'Tereza', idade: 58, cor: '#d9660f', disc: 'S', vel: 4.3, casa: 'casaT', oficio: 'Padeira', bio: 'Acordo antes do sol para o pão sair quentinho. Mãe da Nina.', laços: { nina: 'Filha', bento: 'Amigo do café', caio: 'Freguês' },
     dias: { u: [...PADEIRA, ['16:40', 'mercado', 'Fazendo compras'], ['17:40', 'casaT', 'Fazendo o jantar'], ['20:50', 'casaT', 'Dormindo']], 3: [...PADEIRA, ['16:20', 'biblioteca', 'No clube de leitura com o Bento'], ['18:10', 'casaT', 'Fazendo o jantar'], ['20:50', 'casaT', 'Dormindo']], 6: [['05:05', 'padaria', 'Sábado cheio na padaria'], ['13:40', 'casaT', 'Descansando em casa'], ['16:30', 'praca', 'Conversando na praça'], ['18:45', 'casaT', 'Jantando com a Nina'], ['21:30', 'casaT', 'Dormindo']], 0: [['07:30', 'casaT', 'Cuidando das plantas'], ['10:00', 'praca', 'Passeando na praça'], ['11:40', 'casaT', 'Almoço de domingo em família'], ['21:00', 'casaT', 'Dormindo']] },
     posts: [[1, '05:50', 'Primeira fornada da semana já saiu. Bom dia, vizinhança!', 'padaria'], [3, '18:40', 'O clube de leitura de hoje rendeu. O Bento chorou no final do livro.'], [5, '12:20', 'Sexta é dia de broa de milho. Corre que acaba!'], [0, '12:30', 'Mesa cheia no domingo. Não troco por nada.', 'mesa']] },
   { id: 'nina', nome: 'Nina', idade: 22, cor: '#e0315b', disc: 'I', vel: 5.2, casa: 'casaT', oficio: 'Barista e estudante', bio: 'Café de tarde, faculdade de noite, sono nunca. Filha da Tereza.', laços: { tereza: 'Mãe', livia: 'Melhor amiga', caio: 'Amigo' },
@@ -82,7 +95,7 @@ const semana = d => (d + 4) % 7; // o dia 0 (1/1/1970) foi quinta
 // Agenda do dia d, com alguns minutos de variação para não parecer relógio
 export function agenda(m, d) {
   const w = semana(d), l = m.dias[w] || m.dias.u;
-  return l.map(([h, onde, faz], i) => ({ t: d * DIA + FUSO + (min(h) + (h == '23:59' ? 0 : Math.round(sorteio(m.id + d + '-' + i) * 8 - 4))) * 6e4, onde, faz }));
+  return l.map(([h, onde, faz], i) => ({ t: d * DIA + FUSO + (min(h) + (h == '23:59' ? 0 : Math.round(sorteio(m.id + d + '-' + i) * 8 - 4))) * 6e4, onde, faz: comLugar(faz, onde) }));
 }
 const rota = (a, b) => { const r = RUAS[a + '>' + b]; if (r) return r; const v = RUAS[b + '>' + a]; return v ? RUAS[a + '>' + b] = { m: v.m, p: [...v.p].reverse() } : null };
 const metros = (a, b) => Math.hypot((a[0] - b[0]) * 111195, (a[1] - b[1]) * 111195 * Math.cos(a[0] * Math.PI / 180));
@@ -90,7 +103,7 @@ function noCaminho(r, d) { for (let i = 1; i < r.p.length; i++) { const s = metr
 export function agora(m, t = Date.now()) {
   const d = Math.floor((t - FUSO) / DIA), l = [...agenda(m, d - 1).slice(-2), ...agenda(m, d)]; let i = l.length - 1; while (i > 0 && l[i].t > t) i--;
   const x = l[i], de = l[i - 1]?.onde ?? m.casa, prox = l[i + 1] || agenda(m, d + 1)[0]; let andando = false, p = LUGARES[x.onde], faz = x.faz;
-  if (de != x.onde) { const r = rota(de, x.onde), v = m.vel / 3.6, feito = (t - x.t) / 1000 * v; if (feito < r.m) { andando = true; p = noCaminho(r, feito); faz = x.onde == m.casa ? 'Voltando para casa' : x.onde == 'casaL' ? 'Indo para a casa da Lívia' : x.onde == 'casaI' ? 'Indo para a casa da Iara' : `Indo para ${NOMES[x.onde]}` } }
+  if (de != x.onde) { const r = rota(de, x.onde), v = m.vel / 3.6, feito = (t - x.t) / 1000 * v; if (feito < r.m) { andando = true; p = noCaminho(r, feito); faz = x.onde == m.casa ? 'Voltando para casa' : x.onde == 'casaL' ? 'Indo para a casa da Lívia' : x.onde == 'casaI' ? 'Indo para a casa da Iara' : `Indo para ${REAIS[x.onde] ? REAIS[x.onde][1] + ' ' + REAIS[x.onde][0] : 'casa'}` } }
   if (!andando) { const n = MORADORES.indexOf(m), g = n * 2.4; p = [p[0] + Math.sin(g) * .00013, p[1] + Math.cos(g) * .00013] } // quem está no mesmo lugar fica lado a lado
   return { lat: p[0], lng: p[1], andando, faz, onde: x.onde, prox };
 }

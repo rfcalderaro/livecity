@@ -1422,7 +1422,15 @@ export default {
   'Enviando…': 'Sending…',
   'Enviar um aviso de teste': 'Send a test alert',
   'O aviso chega em 8 segundos, com o LiveCity aberto ou fechado.': 'The alert arrives in 8 seconds, with LiveCity open or closed.',
-  'Toque em "Abrir ajustes", depois em Notificações, e ligue "Mostrar notificações".': 'Tap "Open settings", then Notifications, and turn on "Show notifications".',
-  'Se o aviso não chegar com o LiveCity fechado, em Xiaomi, Redmi e Poco, ligue "Início automático" para o LiveCity nos ajustes do celular.': 'If nothing arrives when LiveCity is closed, on Xiaomi, Redmi and Poco phones turn on "Autostart" for LiveCity in your phone settings.',
+  'Toque em "Abrir ajustes" e ligue "Mostrar notificações".': 'Tap "Open settings" and turn on "Show notifications".',
+  'Funcionar com a tela apagada': 'Work with the screen off',
+  'Toque e escolha Permitir': 'Tap and choose Allow',
+  'Início automático': 'Autostart',
+  'Toque e ligue o LiveCity na lista': 'Tap and turn on LiveCity in the list',
+  'Falta pouco para os avisos': 'Almost there for alerts',
+  'Tudo certo': 'All set',
+  'Seu celular pode bloquear os avisos quando o LiveCity está fechado. Toque em cada item para liberar.': 'Your phone may block alerts when LiveCity is closed. Tap each item to allow them.',
+  'Os avisos podem chegar com o LiveCity fechado.': 'Alerts can arrive when LiveCity is closed.',
+  'Com o LiveCity fechado': 'When LiveCity is closed',
   'Para saber mesmo com o app fechado': 'So you know even when the app is closed'
 };

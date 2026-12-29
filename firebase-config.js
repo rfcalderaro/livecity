@@ -7,5 +7,7 @@ export default {
   messagingSenderId: '1062121063228',
   appId: '1:1062121063228:web:d5b552f978dac375799439',
   // Selfie de idade desligada até haver crédito na Didit. Para ligar: 'https://livecity-idade.rfcalderaro.workers.dev'
-  servidor: ''
+  servidor: '',
+  // Notificações dos aplicativos
+  avisos: 'https://livecity-idade.rfcalderaro.workers.dev'
 };

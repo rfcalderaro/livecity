@@ -1352,5 +1352,15 @@ export default {
   'Está no trabalho': 'Is at work',
   'Voltando para casa': 'Heading home',
   'Indo para casa': 'Heading home',
-  'Sua localização está ligada. Desligue em "Quem pode ver você".': 'Your location is on. Turn it off under "Who can see you".'
+  'Sua localização está ligada. Desligue em "Quem pode ver você".': 'Your location is on. Turn it off under "Who can see you".',
+  'Mensagens': 'Messages',
+  'Chegadas em casa': 'Arrivals at home',
+  'Notificações': 'Notifications',
+  'Desligadas no celular': 'Turned off on this phone',
+  'O SOS da família sempre avisa.': 'Family SOS alerts always come through.',
+  'As notificações estão desligadas nos ajustes do celular.': 'Notifications are turned off in your phone settings.',
+  'Das 22h às 7h, só o SOS e as mensagens tocam. O resto chega sem som.': 'From 10 pm to 7 am (Brasília time), only SOS and messages make a sound. Everything else arrives silently.',
+  'SOS da família': 'Family SOS',
+  'Mensagens e avisos': 'Messages and alerts',
+  'Avisos da noite, sem som': 'Night alerts, no sound'
 };

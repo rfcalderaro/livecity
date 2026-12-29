@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e nada aqui é usado.
-import { T } from './idioma.js?v=40';
+import { T } from './idioma.js?v=41';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.();
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -27,3 +27,13 @@ export async function gravarFora(projeto, caminho, dados, ehAgora, token) {
   const r = await C.nativePromise('CapacitorHttp', 'request', { method: 'POST', url: `https://firestore.googleapis.com/v1/${base}:commit`, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, connectTimeout: 15000, readTimeout: 15000, data: { writes: [{ update, updateTransforms: horas.map(fieldPath => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })) }] } });
   if (r.status != 200) throw Object.assign(Error('Firestore ' + r.status), { code: r.status == 403 ? 'permission-denied' : 'unavailable' });
 }
+// ---- Notificações
+const FM = (m, o = {}) => C.nativePromise('FirebaseMessaging', m, o);
+export const pedidoHttp = async (url, token, dados) => { const r = await C.nativePromise('CapacitorHttp', 'request', { method: 'POST', url, headers: { 'Content-Type': 'text/plain', Authorization: 'Bearer ' + token }, connectTimeout: 15000, readTimeout: 15000, data: JSON.stringify(dados) }); return r.status };
+export const podeAvisar = async pedir => { let r = (await FM('checkPermissions')).receive; if (pedir && r != 'granted' && r != 'denied') r = (await FM('requestPermissions')).receive; return r == 'granted' };
+export async function aparelhoAvisos() {
+  await FM('createChannel', { id: 'sos', name: T('SOS da família'), importance: 5, vibration: true, visibility: 1 }); await FM('createChannel', { id: 'avisos', name: T('Mensagens e avisos'), importance: 4, vibration: true, visibility: 0 }); await FM('createChannel', { id: 'quieto', name: T('Avisos da noite, sem som'), importance: 2, visibility: 0 });
+  return (await FM('getToken')).token;
+}
+export const esquecerAvisos = () => FM('deleteToken').catch(() => { });
+export const aoTocar = fn => C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationActionPerformed' }, e => { const d = e?.notification?.data; if (d?.tipo) fn(d) });

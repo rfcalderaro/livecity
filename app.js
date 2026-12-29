@@ -2,18 +2,18 @@
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=29';
+import * as F from './vendor/firebase.js?v=30';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=29';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=29';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=29';
-import { achar, existe } from './opcoes-lugar.js?v=29';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=29';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=29';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=29';
-import { cena } from './cenas.js?v=29';
-import { REDES, OK, usuario } from './redes.js?v=29';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=29';
+import { improprio, temLink } from './moderacao.js?v=30';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=30';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=30';
+import { achar, existe } from './opcoes-lugar.js?v=30';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=30';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=30';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=30';
+import { cena } from './cenas.js?v=30';
+import { REDES, OK, usuario } from './redes.js?v=30';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=30';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -141,7 +141,8 @@ function ouvir() {
     if (x && Object.hasOwn(TIPOS, x.cor) && !d.metadata.hasPendingWrites) recebeDisc(x); else salvarPerfil();
     if (primeira && !x && temNome() && !tela && guarda.get('lc_disc_visto') != user.uid) return convidar(); pintar();
   }, e => console.warn(e)));
-  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'placas'), F.where('em', '>', new Date(Date.now() - HORA)), F.orderBy('em', 'desc'), F.limit(80)), s => {
+  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'placas'), F.where('em', '>', new Date(Date.now() - DIA24)), F.orderBy('em', 'desc'), F.limit(150)), s => {
+    for (const c of s.docChanges()) if (c.type == 'modified') avisarTopa(placas.get(c.doc.id), limpaPlaca(c.doc));
     placas = new Map(s.docs.map(d => [d.id, limpaPlaca(d)]).filter(d => d[1])); pintar();
   }, e => console.warn(e)));
   let criou = false; // uma tentativa só: se o servidor recusar, a escuta avisa de novo e viraria um laço
@@ -196,20 +197,28 @@ const resgatar = ([op, , valor]) => tentar(async () => {
 const HORA = 3600000, DENUNCIAS = 3;
 function limpaPlaca(d) {
   const x = d.data({ serverTimestamps: 'estimate' }), q = limpa(x);
-  return q && { ...q, id: d.id, de: String(x.de), tipo: x.tipo == 'chat' ? 'chat' : 'msg', titulo: String(x.titulo || '').slice(0, 30), texto: String(x.texto || '').slice(0, 200), denuncias: Array.isArray(x.denuncias) ? x.denuncias : [] };
+  return q && { ...q, id: d.id, de: String(x.de), tipo: ['chat', 'topa'].includes(x.tipo) ? x.tipo : 'msg', vagas: Math.min(20, Math.max(1, x.vagas | 0)), hora: x.hora?.toMillis?.() || 0, vao: Array.isArray(x.vao) ? x.vao.map(String) : [], titulo: String(x.titulo || '').slice(0, 30), texto: String(x.texto || '').slice(0, 200), denuncias: Array.isArray(x.denuncias) ? x.denuncias : [] };
 }
-const vale = a => a && Date.now() - a.em < HORA && a.denuncias.length < DENUNCIAS && !a.denuncias.includes(user?.uid) && amizades.get(a.de)?.status != 'bloqueada' && !improprio(a.titulo + ' ' + a.texto);
+// "Quem topa?": um Drop com hora e vagas, que fica no mapa até uma hora depois do horário
+const acaba = a => (a.tipo == 'topa' ? a.hora : a.em) + HORA;
+const faltam_ = a => Math.max(0, a.vagas - a.vao.length);
+const horaTopa = ms => { const d = new Date(ms); return `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}` };
+const letreiro = a => a.tipo != 'topa' ? a.titulo : `${a.titulo} · ${horaTopa(a.hora)} · ${faltam_(a) ? (faltam_(a) == 1 ? 'falta 1' : 'faltam ' + faltam_(a)) : 'fechou'}`;
+function avisarTopa(era, a) { if (!era || a?.tipo != 'topa' || a.de != user.uid) return; const u = a.vao.find(v => !era.vao.includes(v)); if (u) { verPerfil(u); mostrarCartao([{ u, em: Date.now(), txt: 'Topou: ' + a.titulo }]) } }
+const topar = a => unica(() => F.updateDoc(F.doc(db, 'placas', a.id), { vao: a.vao.includes(user.uid) ? F.arrayRemove(user.uid) : F.arrayUnion(user.uid) }));
+const proximaHora = t => { const m = /^(\d\d):(\d\d)$/.exec(t); if (!m) return 0; const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return +d };
+const vale = a => a && Date.now() < acaba(a) && a.denuncias.length < DENUNCIAS && !a.denuncias.includes(user?.uid) && amizades.get(a.de)?.status != 'bloqueada' && !improprio(a.titulo + ' ' + a.texto);
 const visiveis = () => [...placas.values()].filter(vale);
-const resta = a => `Some em ${Math.max(1, Math.ceil((a.em + HORA - Date.now()) / 60000))} min`;
+const resta = a => `Some em ${Math.max(1, Math.ceil((acaba(a) - Date.now()) / 60000))} min`;
 const reprova = t => improprio(t) ? 'Esse texto tem palavra que não é permitida aqui.' : temLink(t) ? 'Links não são permitidos aqui.' : '';
 // O Drop (no código: placa) sai sempre de onde a pessoa está, nunca de outro ponto do mapa
 const semLugar = () => !minha ? 'Ligue a localização para deixar um Drop.' : minha.prec > 300 ? 'Sua localização está pouco precisa agora. Tente pelo celular ou perto de uma janela.' : '';
 const publicarPlaca = tentar(async () => {
   if (enviando) return; const { tipo } = rascA, titulo = rascA.titulo.trim().replace(/\s+/g, ' '), texto = rascA.texto.trim().replace(/\s+/g, ' ');
-  erro = titulo.length < 2 ? 'Escreva a frase do Drop.' : reprova(titulo) || reprova(texto) || semLugar(); if (erro) return;
+  erro = titulo.length < 2 ? 'Escreva a frase do Drop.' : reprova(titulo) || reprova(texto) || semLugar(); const h = tipo == 'topa' && proximaHora(rascA.hora); if (h === 0) erro ||= 'Escolha o horário.'; if (erro) return;
   enviando = true; const r = F.doc(F.collection(db, 'placas')), b = F.writeBatch(db);
   try {
-    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() });
+    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...h ? { vagas: rascA.vagas, hora: new Date(h), vao: [] } : {}, ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() });
     b.set(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo - 1, op: 'alerta', ref: r.id }); await b.commit();
   } finally { enviando = false }
   rascA = null; ir(''); miraEmMim();
@@ -413,9 +422,9 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('posts', 'de', '==')) { if (d.data().img) await tira(F.doc(d.ref, 'midia', 'foto')); await tira(d.ref) }
   for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
-  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('passos', u)).catch(() => { }); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
+  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('passos', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
   await F.setDoc(D('perfis', u), { saindo: true }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); await tira(D('perfis', u));
-  for (const k of ['lc_perfil', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_achar', 'lc_todos', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u]) guarda.set(k, null);
+  for (const k of ['lc_perfil', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_pref', 'lc_achar', 'lc_todos', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u]) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
 });
@@ -515,6 +524,29 @@ function escondido() { const g = meuA(), m = meus(); return minha ? Math.max(0, 
 const mudarPrazo = h => () => { const g = meuA(), f = new Date(); f.setHours(23, 59, 59, 0); g.ate = h == 'dia' ? +f : h ? Date.now() + h * 36e5 : 0; g.prazo = h; guardarA(); republicar() };
 const horaCurta = ms => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const chips = (l, atual, fn, pre) => el('div', { className: 'partes' }, ...l.map(([k, t]) => { const b = botao(pre + k, t, fn(k), 'esc'); b.setAttribute('aria-pressed', atual == k); return b }));
+// ---- Prefeito do lugar: quem mais dias fez check-in ali. Só entra na disputa quem ligou; saúde, igreja, escola, casa e trabalho ficam fora
+const SEM_PREF = ['casa', 'trabalho', 'saude', 'farmacia', 'igreja', 'escola', 'estudo'], disputo = () => guarda.get('lc_pref') == user.uid;
+const chaveL = l => { const c = l.c ? [(l.c[0] + l.c[2]) / 2, (l.c[1] + l.c[3]) / 2] : [l.lat, l.lng]; return c.every(Number.isFinite) && !SEM_PREF.includes(l.tipo) && !/^m\d+$/.test(l.id) ? c.map(x => String(Math.round(x * 1e4)).replace('-', 'm')).join('-') : '' };
+const prefs = new Map();
+function prefeito(k) { if (!prefs.has(k)) { prefs.set(k, null); F.getDoc(F.doc(db, 'prefeitos', k)).then(d => { prefs.set(k, d.data() || 0); pintar() }, () => prefs.set(k, 0)) } return prefs.get(k) }
+async function contarVisita(l) {
+  const k = chaveL(l); if (!k || !disputo() || reprova(l.nome)) return; const r = F.doc(db, 'visitas', user.uid + '_' + k), d = (await F.getDoc(r)).data(), n = d ? d.dia < hoje() ? d.n + 1 : d.n : 1;
+  if (!d || d.dia < hoje()) await F.setDoc(r, { uid: user.uid, n, dia: hoje() });
+  const q = (await F.getDoc(F.doc(db, 'prefeitos', k))).data(); if (n < 2 || q && (q.uid == user.uid ? q.n >= n : q.n >= n)) return;
+  const x = { uid: user.uid, ...euPessoa(), n, lugar: l.nome.slice(0, 40), em: F.serverTimestamp() }; await F.setDoc(F.doc(db, 'prefeitos', k), x); prefs.set(k, x); minhasP = null; if (q?.uid != user.uid) mostrarCartao([{ prefeito: l.nome.slice(0, 40), em: Date.now() }]); pintar();
+}
+let minhasP = null, buscandoP = false;
+function minhasPref() { if (!minhasP && !buscandoP) { buscandoP = true; F.getDocs(F.query(F.collection(db, 'prefeitos'), F.where('uid', '==', user.uid))).then(s => { minhasP = s.docs.map(d => d.data()) }, () => { minhasP = [] }).finally(() => { buscandoP = false; pintar() }) } return minhasP || [] }
+const mudarDisputa = tentar(async () => {
+  if (!disputo()) { guarda.set('lc_pref', user.uid); return }
+  for (const c of ['prefeitos', 'visitas']) for (const d of (await F.getDocs(F.query(F.collection(db, c), F.where('uid', '==', user.uid)))).docs) await F.deleteDoc(d.ref);
+  guarda.set('lc_pref', null); minhasP = null; prefs.clear();
+});
+const chaveDisputa = () => el('label', { className: 'chave' }, 'Disputar a prefeitura dos lugares', el('input', { type: 'checkbox', id: 'lpref', checked: disputo(), onchange: mudarDisputa }));
+function blocoPref(l) {
+  const k = chaveL(l); if (!k) return []; const q = prefeito(k); if (q === null) return []; const eu = q && q.uid == user.uid;
+  return [el('h3', { textContent: 'Prefeito do lugar' }), q && !improprio(String(q.nome)) ? el('button', { id: 'gpref', className: 'linha', onclick: () => eu ? ir('eu') : abrir(q.uid) }, foto({ ...limpaPerfil(q), uid: q.uid }), el('span', {}, el('b', { textContent: eu ? 'Você' : String(q.nome).slice(0, 16) }), el('small', { textContent: conta(q.n, 'dia', 'dias') + ' de visita' }))) : p('Ninguém ainda. Faça check-in em 2 dias diferentes e o cargo é seu.'), ...disputo() ? [] : [chaveDisputa(), p('Todos veem seu nome e quantos dias você foi ao lugar.')]];
+}
 // ---- Medalhas: calculadas dos check-ins e do uso, só neste aparelho. Depois de ganha, não se perde
 const difer = f => new Set(meus().visitas.filter(f).map(v => v.id)).size, vis = f => meus().visitas.filter(f).length, horaV = v => new Date(v.em).getHours();
 const MEDALHAS = [
@@ -656,7 +688,7 @@ const marcar = nome => {
   else if (!(l = m.marcados.find(x => x.nome == nome && dist(x, minha) < 60))) { l = { id: 'm' + Date.now(), tipo: Object.keys(TIPOS_LUGAR).find(k => TIPOS_LUGAR[k] == nome) || nome, nome, ...aqui }; m.marcados = [l, ...m.marcados].slice(0, 100) }
   if (fixo != 'casa') visitar(l)(); guardarLug(); ir('lugares');
 };
-const visitar = l => () => { const m = meus(); if (!jaFoi(l)) m.visitas = [{ id: l.id, tipo: l.tipo, nome: l.nome, em: Date.now() }, ...m.visitas].slice(0, 300); contarLugar(l); guardarLug(); if (!['casa', 'trabalho'].includes(l.tipo) && !reprova(l.nome)) anotar(`Fez check-in: ${l.nome}`); pintar() };
+const visitar = l => () => { const m = meus(); if (!jaFoi(l)) m.visitas = [{ id: l.id, tipo: l.tipo, nome: l.nome, em: Date.now() }, ...m.visitas].slice(0, 300); contarLugar(l); guardarLug(); contarVisita(l).catch(e => console.warn(e)); if (!['casa', 'trabalho'].includes(l.tipo) && !reprova(l.nome)) anotar(`Fez check-in: ${l.nome}`); pintar() };
 const ligarLug = () => { meus().ligado = true; guardarLug(); semBusca = 0; if (watch == null) gps(); procurar(); pintar() };
 const dia = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 
@@ -731,8 +763,9 @@ function avisos() {
   const u = [...passosDe.keys()].find(sosDe), meuSos = meuC().sos; s.hidden = !u && !meuSos || ['sos', 'socorro'].includes(tela); s.textContent = u ? `SOS de ${nomeDe(u)}. Toque para ver` : 'Seu SOS está ligado'; s.onclick = () => u ? verSos(u) : irSos();
   if (!abriu && !carregando && !tela && !convida) { abriu = true; setTimeout(() => { if (!user || cartaoM) return; const g = movs(), re = g.filter(x => !x.ia); re.sort((a, b) => !!b.fam - !!a.fam || b.em - a.em); const l = [...re.slice(0, 3), ...g.filter(x => x.ia)].slice(0, 3); if (l.length) { mostrarCartao(l); pintar() } }, 1500) }
   if (!carregando) conferirMedalhas();
-  c.hidden = !cartaoM || !!tela; $('longe').classList.toggle('sai', !c.hidden); if (c.hidden) return; const k = cartaoM.map(x => x.medalha || (x.u || x.ia.id) + x.em).join(); if (c.dataset.k == k) return; c.dataset.k = k;
+  c.hidden = !cartaoM || !!tela; $('longe').classList.toggle('sai', !c.hidden); if (c.hidden) return; const k = cartaoM.map(x => x.medalha || x.prefeito || (x.u || x.ia.id) + x.em).join(); if (c.dataset.k == k) return; c.dataset.k = k;
   const x = el('button', { className: 'x', ariaLabel: 'Fechar', textContent: '×', onclick: () => { cartaoM = null; pintar() } });
+  if (cartaoM[0].prefeito) return c.replaceChildren(el('div', {}, el('b', { textContent: 'Você é o prefeito!' }), x), el('p', { textContent: cartaoM[0].prefeito }));
   if (cartaoM[0].medalha) return c.replaceChildren(el('div', {}, el('b', { textContent: 'Medalha nova' }), x), el('button', { className: 'mov', id: 'cmed', onclick: () => ir('medalhas') }, broche(cartaoM[0].cor, cartaoM[0].ic, 1), el('span', {}, el('b', { textContent: cartaoM[0].nome }))));
   c.replaceChildren(el('div', {}, el('b', { textContent: 'Últimos movimentos' }), el('button', { id: 'vermov', textContent: 'Ver todos', onclick: () => ir('movimentos') }), x), ...cartaoM.map(m => el('button', { className: 'mov', onclick: () => m.ia ? irIA(m.ia.id) : abrir(m.u) }, foto(m.ia || quemE(m.u)), el('span', {}, el('b', {}, quemMov(m), ...m.ia ? [seloIA()] : []), ' ' + m.txt.charAt(0).toLowerCase() + m.txt.slice(1)), el('small', { textContent: ha(m.em) }))));
 }
@@ -774,12 +807,14 @@ function desenhar() {
 
 const CORACAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.900a4.600 4.600 0 0 1 8.500 2.400c0 6.200-8.500 11-8.500 11Z"/></svg>';
 const BALAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4Z"/></svg>';
+const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M19 8v6M16 11h6"/></svg>';
 const marcas = {};
 function desenharPlacas() {
   const vivas = new Map(visiveis().map(a => [a.id, a]));
-  for (const [id, a] of vivas) if (!marcas[id]) {
-    const e = el('div', { className: 'placa' + (a.de == user?.uid ? ' minha' : '') }); if (a.tipo == 'chat') e.innerHTML = BALAO; e.append(el('span', { textContent: a.titulo }));
-    marcas[id] = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'pplaca', html: e, iconSize: [0, 0] }), alt: a.titulo, zIndexOffset: 1000 }).addTo(mapa).on('click', () => abrirPlaca(id));
+  for (const [id, a] of vivas) if (marcas[id]?.txt != letreiro(a)) {
+    marcas[id]?.remove();
+    const e = el('div', { className: 'placa' + (a.de == user?.uid ? ' minha' : '') }); if (a.tipo != 'msg') e.innerHTML = a.tipo == 'topa' ? BOLA : BALAO; if (a.tipo == 'topa') e.classList.add('topa'); e.append(el('span', { textContent: letreiro(a) }));
+    marcas[id] = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'pplaca', html: e, iconSize: [0, 0] }), alt: a.titulo, zIndexOffset: 1000 }).addTo(mapa).on('click', () => abrirPlaca(id)); marcas[id].txt = letreiro(a);
   }
   for (const id in marcas) if (!vivas.has(id)) { marcas[id].remove(); delete marcas[id] }
   $('mapa').classList.toggle('distante', mapa.getZoom() < 15);
@@ -879,14 +914,14 @@ function acharGente(b) {
     ...ias.map(m => iaStatus(m.id) == 'amigo' || noRaio(iaAgora(m)) ? linhaIA(m.id) : longe('bi' + m.id, m, [m.nome, seloIA()], iaStatus(m.id), iaPedir(m.id, true)))].slice(0, 12);
 }
 // Check-in direto no lugar tocado, só para quem está lá
-const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome }; return !minha || dist(x, minha) > 100 ? p('Chegue mais perto para fazer check-in aqui.') : jaFoi(l) ? p('Você já fez check-in aqui.') : botao('gaqui', 'Estou aqui', visitar(l), 'sec') };
+const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome, lat: x.lat, lng: x.lng }; return !minha || dist(x, minha) > 100 ? p('Chegue mais perto para fazer check-in aqui.') : jaFoi(l) ? p('Você já fez check-in aqui.') : botao('gaqui', 'Estou aqui', visitar(l), 'sec') };
 const TELAS = {
   grupo: () => [cab('Aqui juntos', conta(grupoA.length, 'pessoa', 'pessoas')), ...grupoA.map(k => k.startsWith('ia:') ? linhaIA(k.slice(3)) : linhaPessoa(k))],
   busca: () => {
     const b = junta(buscaG), g = b.length > 1 ? acharGente(b) : [], f = el('form', { onsubmit: e => { e.preventDefault(); if (junta(buscaG)) irLugar(junta(buscaG)) } }, el('input', { id: 'gbusca', className: 'txt', type: 'search', maxLength: 150, autocomplete: 'off', enterKeyHint: 'search', ariaLabel: 'Buscar pessoas ou lugares', placeholder: 'Nome, endereço ou lugar', value: buscaG, oninput: e => { buscaG = e.target.value; pintar() } }));
     return [cab('Buscar'), f, ...b ? [opcao('blug', `Buscar “${b}” no mapa`, 'Endereço, loja, restaurante…', () => irLugar(b))] : [p('Procure uma pessoa pelo nome ou digite um endereço, como no Google.')], ...g.length ? [el('h3', { textContent: 'Pessoas' }), ...g] : b.length > 1 ? [p('Nenhuma pessoa visível com esse nome.')] : []];
   },
-  lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? 'Fotos, horários e avaliações' : 'Abrir no Google Maps' }), ...lugarG.ponto ? [aquiG(lugarG.ponto)] : [botao('gnova', 'Buscar outro', () => ir('busca'), 'sec')]],
+  lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? 'Fotos, horários e avaliações' : 'Abrir no Google Maps' }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', 'Buscar outro', () => ir('busca'), 'sec')]],
   entrar: () => [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar)],
   ver: () => [cab('Quem pode ver você?'), ...[['nada', 'Invisível', 'Ninguém vê você no mapa.'], ['amigos', 'Só amigos', 'Amigos veem seu ponto exato.'], ['todos', 'Todos', 'Qualquer pessoa com login vê seu ponto exato, mesmo sem ser sua amiga. Inclusive na sua casa.']].map(([m, t, d]) => {
     const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { if (m == 'todos') guarda.set('lc_todos', user.uid); await mudar(m)(); if (!erro && tela == 'ver') ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
@@ -944,6 +979,8 @@ const TELAS = {
     const mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0); const n = Object.create(null); for (const v of m.visitas) if (v.em >= mes) n[v.tipo] = (n[v.tipo] || 0) + 1;
     if (Object.keys(n).length) it.push(el('h3', { textContent: 'Este mês' }), p(Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, q]) => `${nomeTipo(t)}: ${q}`).join(' · ')));
     if (m.visitas.length) it.push(el('h3', { textContent: 'Últimas visitas' }), ...m.visitas.slice(0, 5).map(v => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: v.nome })), el('small', { textContent: dia(v.em) }))));
+    it.push(el('h3', { textContent: 'Prefeito do lugar' }), chaveDisputa(), p('Quem vai mais dias a um lugar vira prefeito. Todos veem seu nome e quantos dias você foi. Saúde, igreja, escola, casa e trabalho não entram.'));
+    if (disputo()) it.push(...minhasPref().map(q => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: 'Prefeito: ' + q.lugar }), el('small', { textContent: conta(q.n, 'dia', 'dias') + ' de visita' })))));
     if (m.trabalho) it.push(...blocoTrab(m.trabalho));
     for (const [k, , , txt] of FIXOS) if (m[k]) it.push(botao('q' + k, txt, () => { m[k] = null; guardarLug(); pintar() }, 'sec'));
     if (m.marcados.length) it.push(el('h3', { textContent: 'Lugares que você marcou' }), ...m.marcados.map(x => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome })), botao('x' + x.id, certeza == x.id ? 'Toque de novo' : 'Esquecer', confirmar(x.id, () => { m.marcados = m.marcados.filter(y => y != x); guardarLug(); pintar() }), 'sec'))));
@@ -1118,18 +1155,27 @@ const TELAS = {
     return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? 'rubi' : 'rubis'}${DIARIA[op] ? ', todo dia' : ''}` })), f ? el('small', { textContent: DIARIA[op] ? 'Volte amanhã' : 'Feito' }) : pode ? botao('ms' + op, 'Resgatar', resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, 'Fazer', () => ir(onde), 'sec'));
   })]],
   alerta: () => {
-    const s = carteira?.saldo ?? 0, it = [cab('Deixar um Drop', `Fica 1 hora no mapa e gasta 1 rubi. Você tem ${s}.`)];
+    const s = carteira?.saldo ?? 0, it = [cab('Deixar um Drop', `${rascA?.tipo == 'topa' ? 'Fica no mapa até o encontro' : 'Fica 1 hora no mapa'} e gasta 1 rubi. Você tem ${s}.`)];
     if (s < 1) return [...it, p('Ganhe rubis cumprindo missões rápidas.'), botao('airr', 'Ganhar rubis', () => ir('rubis'))];
     if (!minha) return [...it, p('O Drop sai do lugar onde você está. Para isso, ligue a localização.'), ...watch == null ? [botao('algps', 'Ligar localização', () => { gps(); pintar() })] : [p('Procurando sua localização…')]];
-    rascA ??= { tipo: 'msg', titulo: '', texto: '' }; const campo = (id, k, max, dicaCampo) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dicaCampo, ariaLabel: dicaCampo, value: rascA[k], oninput: e => { rascA[k] = e.target.value } });
-    return [...it, campo('atit', 'titulo', 30, 'Frase curta, até 30 letras'), el('div', { className: 'dois', role: 'group' }, ...[['msg', 'Mensagem'], ['chat', 'Chat em grupo']].map(([v, t]) => { const b = botao('t' + v, t, () => { rascA.tipo = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascA.tipo == v); return b })),
-      campo('atxt', 'texto', 200, rascA.tipo == 'chat' ? 'Sobre o que é a conversa? (opcional)' : 'Mensagem ao tocar (opcional)'), p('Sai do ponto exato onde você está, e todos veem. Em casa, isso mostra onde você mora.'), botao('apub', 'Publicar por 1 rubi', publicarPlaca)];
+    rascA ??= { tipo: 'msg', titulo: '', texto: '', vagas: 2, hora: '' }; const campo = (id, k, max, dicaCampo) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dicaCampo, ariaLabel: dicaCampo, value: rascA[k], oninput: e => { rascA[k] = e.target.value } });
+    return [...it, campo('atit', 'titulo', 30, rascA.tipo == 'topa' ? 'O que vai ser? Ex.: Futebol na praça' : 'Frase curta, até 30 letras'), el('div', { className: 'partes', role: 'group' }, ...[['msg', 'Mensagem'], ['chat', 'Chat em grupo'], ['topa', 'Quem topa?']].map(([v, t]) => { const b = botao('t' + v, t, () => { rascA.tipo = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascA.tipo == v); return b })),
+      ...rascA.tipo != 'topa' ? [] : [el('label', {}, 'Que horas?', el('input', { id: 'ahora', className: 'txt', type: 'time', value: rascA.hora, onchange: e => { rascA.hora = e.target.value; pintar() } })), ...proximaHora(rascA.hora) && new Date(proximaHora(rascA.hora)).getDate() != new Date().getDate() ? [p('Vai ser amanhã.')] : [],
+        el('div', { className: 'conta' }, el('b', { textContent: rascA.vagas == 1 ? 'Falta 1 pessoa' : `Faltam ${rascA.vagas} pessoas` }), botao('amenos', '−', () => { rascA.vagas = Math.max(1, rascA.vagas - 1); pintar() }, 'sec'), botao('amais', '+', () => { rascA.vagas = Math.min(20, rascA.vagas + 1); pintar() }, 'sec'))],
+      campo('atxt', 'texto', 200, rascA.tipo == 'topa' ? 'Detalhes (opcional)' : rascA.tipo == 'chat' ? 'Sobre o que é a conversa? (opcional)' : 'Mensagem ao tocar (opcional)'), p('Sai do ponto exato onde você está, e todos veem. Em casa, isso mostra onde você mora.'), botao('apub', 'Publicar por 1 rubi', publicarPlaca)];
   },
   placa: () => {
     const a = placas.get(aberta); if (!vale(a)) return [cab('Este Drop já saiu do mapa')];
-    const meu = a.de == user.uid, it = [cab(a.titulo, resta(a)), el('div', { className: 'linha' }, foto(a), el('span', {}, el('b', { textContent: meu ? 'Você' : a.nome })), ...!meu ? [botao('pver', 'Ver perfil', () => abrir(a.de), 'sec')] : [])];
+    const meu = a.de == user.uid, it = [cab(a.titulo, a.tipo == 'topa' ? `${new Date(a.hora).getDate() == new Date().getDate() ? 'Hoje' : 'Amanhã'}, às ${horaTopa(a.hora)}. ${faltam_(a) ? `${faltam_(a) == 1 ? 'Falta' : 'Faltam'} ${faltam_(a)} de ${a.vagas}` : 'Turma fechada'}` : resta(a)), el('div', { className: 'linha' }, foto(a), el('span', {}, el('b', { textContent: meu ? 'Você' : a.nome })), ...!meu ? [botao('pver', 'Ver perfil', () => abrir(a.de), 'sec')] : [])];
     if (a.texto) it.push(el('p', { className: 'dito', textContent: a.texto }));
-    if (a.tipo == 'chat') {
+    const dentro = meu || a.vao.includes(user.uid);
+    if (a.tipo == 'topa') {
+      for (const u of a.vao) if (u != user.uid) verPerfil(u);
+      if (a.vao.length) it.push(el('h3', { textContent: 'Quem vai' }), ...a.vao.map(u => u == user.uid ? el('div', { className: 'linha' }, foto(euFoto()), el('span', {}, el('b', { textContent: 'Você' }))) : linhaPessoa(u)));
+      if (!meu && Date.now() < a.hora && (dentro || faltam_(a))) it.push(botao('ptopa', dentro ? 'Não vou mais' : 'Eu topo!', topar(a), dentro ? 'sec' : 'pri'));
+      if (!dentro) it.push(p('Encontre em lugar público e avise alguém. A conversa abre para quem topar.'));
+    }
+    if (a.tipo == 'chat' || a.tipo == 'topa' && dentro) {
       const f = el('form', { className: 'fala' }, el('input', { id: 'ftxt', className: 'txt', maxLength: 200, autocomplete: 'off', placeholder: 'Escreva para o grupo', ariaLabel: 'Escreva para o grupo', value: rascF, oninput: e => { rascF = e.target.value } }), el('button', { className: 'pri', textContent: 'Enviar' }));
       f.onsubmit = e => { e.preventDefault(); falar() }; const vs = falas.filter(x => amizades.get(x.de)?.status != 'bloqueada' && !improprio(x.texto));
       it.push(el('div', { className: 'falas', id: 'falas' }, ...vs.length ? vs.map(x => el('div', { className: x.de == user.uid ? 'eu' : '' }, ...x.de == user.uid ? [] : [el('small', { textContent: String(x.nome) })], el('span', { textContent: String(x.texto) }))) : [p('Ninguém falou ainda. Comece a conversa.')]), f);
@@ -1214,7 +1260,7 @@ function trocar(f, it) {
 }
 function pintar() {
   if (tela == 'pessoa' && !sel) tela = '';
-  ouvirFalas(user && tela == 'placa' && placas.get(aberta)?.tipo == 'chat' ? aberta : null);
+  ouvirFalas(user && tela == 'placa' && (q => q && (q.tipo == 'chat' || q.tipo == 'topa' && (q.de == user.uid || q.vao.includes(user.uid))))(placas.get(aberta)) ? aberta : null);
   verRedes(user && tela == 'pessoa' ? sel : null); ouvirTelas();
   const pronto = !carregando, f = $('folha'), it = pronto && TELAS[tela] ? TELAS[tela]() : [];
   if (erro) it.push(p(erro, 'erro'));
@@ -1242,11 +1288,11 @@ mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1000 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);
-setInterval(() => { if (user && !document.hidden) { publicar(); pintar() } }, 30000);
+setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); pintar() } }, 30000);
 if (guarda.get('lc_gps')) gps();
 pintar();
 if (cfg) {

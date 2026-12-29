@@ -49,3 +49,5 @@ A foto é reduzida no aparelho, passa pelo filtro `vendor/nsfw` (NSFWJS, licenç
 Status (`st`), prazo (`ate`), e quantidade de mapa descoberto (`q`) vão junto com a posição. O servidor deixa de entregar `exato` depois de `ate`. Esconder casa ou trabalho é feito no aparelho: a até 200 m do lugar, a posição é apagada e não é enviada.
 
 Mural: publicação para "Todos" pode guardar a região (~2 km, `lat`/`lng`) e aparece em "Perto de mim" (filtro no aparelho sobre as 40 mais recentes; com muita gente, trocar por consulta por região). Foto no mapa: `pt`, ponto exato, por 24 horas; depois o app do autor apaga o campo. Medalhas e dias seguidos ficam só no aparelho.
+
+"Quem topa?": `placas` do tipo `topa`, com `hora` (até 24 h), `vagas` e `vao` (cada um só entra ou sai por si). A conversa abre para quem topou. Prefeito: `visitas/{uid}_{lugar}` conta no máximo um dia por dia, privada; `prefeitos/{lugar}` é público, e só muda de dono com mais dias. É opcional; desligar apaga tudo. Saúde, igreja, escola, casa e trabalho não entram.

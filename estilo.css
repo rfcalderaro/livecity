@@ -130,3 +130,4 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 .oferta,.cupom{display:grid;gap:4px;padding:14px 16px;border-radius:14px}.oferta{background:#ffb800;color:#101113}.oferta b{font-size:18px}.cupom{justify-items:center;text-align:center;border:2px dashed var(--ink)}.cupom b{font-size:40px;line-height:1.1;letter-spacing:.12em;font-variant-numeric:tabular-nums}.cupom small{color:var(--mut)}
 .bt.clara{background:var(--soft);color:var(--ink)}select.txt{appearance:auto;color:var(--ink)}.numl{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.numl>div{display:grid}
 #bconf{position:relative}#bconf.tem::after{content:'';position:absolute;top:0;right:4px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid var(--bg)}
+.dica a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}

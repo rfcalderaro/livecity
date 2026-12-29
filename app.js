@@ -1,19 +1,19 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=34';
-import * as F from './vendor/firebase.js?v=34';
+import cfg from './firebase-config.js?v=35';
+import * as F from './vendor/firebase.js?v=35';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=34';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=34';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=34';
-import { achar, existe } from './opcoes-lugar.js?v=34';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=34';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=34';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=34';
-import { cena } from './cenas.js?v=34';
-import { REDES, OK, usuario } from './redes.js?v=34';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=34';
+import { improprio, temLink } from './moderacao.js?v=35';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=35';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=35';
+import { achar, existe } from './opcoes-lugar.js?v=35';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=35';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=35';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=35';
+import { cena } from './cenas.js?v=35';
+import { REDES, OK, usuario } from './redes.js?v=35';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=35';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -27,7 +27,7 @@ let todosP = null, meP = null, meusP = null, coments = null, postA = null, rascP
 let rascC = null, rascT = null, busca = '', comA = null, topA = null, com = null, tops = null, resps = null, membros = null, coms = null, minhasC = null, delasC = null;
 let auth, db, user = null, carregando = !!cfg, erro = '', minha = null, watch = null, trava = null, mapa = null, pinos = {}, enquadrado = '', livre = false;
 const voltouS = /[?&](selfie|verificationSessionId)=/.test(location.search); if (voltouS) history.replaceState(null, '', location.pathname + location.hash);
-let ver, exige = false, depois = false, conferiu = false, selfieR = null, cad, rascCad = { nasc: '', cpf: '' }, lojas = new Map(), lojasEm = 0, lojaA = null, minhaL, rascL = null, rascO = '', numerosL = null, cuponsL = null, todasL = null, todasEm = 0; const marcasL = new Map(), cupons = new Map(), docsL = new Map();
+let cadSalvo = '', ver, exige = false, depois = false, conferiu = false, selfieR = null, cad, rascCad = { nasc: '', cpf: '' }, lojas = new Map(), lojasEm = 0, lojaA = null, minhaL, rascL = null, rascO = '', numerosL = null, cuponsL = null, todasL = null, todasEm = 0; const marcasL = new Map(), cupons = new Map(), docsL = new Map();
 let disc = null, discLido = false, prova = null, redes = null, rascR = null, carteira = null, placas = new Map(), falas = [], ouvFalas = null, aberta = null, rascA = null, rascF = '', convida = false, enviando = false, dela = null, ouvDela = null; // disc: resultado salvo; prova: respostas em andamento
 let modo = 'nada', tela = 'entrar', sel = null, certeza = null, rasc = null, ultExato = null, ultArea = null, pintado = '';
 let publico = new Map(), exatos = new Map(), amizades = new Map(), ouvintes = [], ouvExato = new Map();
@@ -820,7 +820,16 @@ function desenharPlacas() {
     marcas[id] = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'pplaca', html: e, iconSize: [0, 0] }), alt: a.titulo, zIndexOffset: 1000 }).addTo(mapa).on('click', () => abrirPlaca(id)); marcas[id].txt = letreiro(a);
   }
   for (const id in marcas) if (!vivas.has(id)) { marcas[id].remove(); delete marcas[id] }
-  $('mapa').classList.toggle('distante', mapa.getZoom() < 15);
+  $('mapa').classList.toggle('distante', mapa.getZoom() < 15); erguer();
+}
+// O Drop de quem está no mesmo ponto sobe para não cobrir a foto, a estrela nem o status
+function erguer() {
+  const px = m => mapa.latLngToLayerPoint(m.getLatLng()), gente = [...Object.values(pinos), ...Object.values(pinosIA), ...Object.values(grupos)].map(m => [px(m), m.getElement()]).filter(([, e]) => e && !e.classList.contains('junto'));
+  for (const id in marcas) {
+    const e = marcas[id].getElement()?.querySelector('.placa'); if (!e) continue; const a = px(marcas[id]); let sobe = 8;
+    for (const [g, x] of gente) { const topo = x.querySelector('em') ? 66 : 42, d = a.y - g.y; if (Math.abs(a.x - g.x) < 70 && d - 8 > -topo && d - 38 < 24) sobe = Math.max(sobe, d + topo) }
+    e.style.marginTop = -sobe + 'px';
+  }
 }
 // Quem está junto na tela vira um grupo só, em qualquer zoom; ninguém some por ficar atrás de outro
 const grupos = {}; let grupoA = [];
@@ -845,7 +854,7 @@ function agrupar() {
 }
 const pedidos = () => [...amizades].filter(([, a]) => a.status == 'pendente' && a.de != user.uid);
 const quemE = u => ({ ...pessoa(u) || perfis.get(u) || { nome: nomeDe(u), cor: CORES[3] }, uid: u }), euFoto = () => ({ ...euPessoa(), uid: user?.uid });
-const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), ...extra ? [extra] : [], el('button', { id: 'fechar', className: 'x', ariaLabel: 'Fechar', textContent: '×', onclick: () => { const v = volta; ir(''); if (v) { [tela, comA, topA, postA, convA] = v; pintar() } } }));
+const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), ...extra ? [extra] : [], el('button', { id: 'fechar', className: 'x', ariaLabel: 'Fechar', textContent: '×', onclick: () => { const v = volta || (tela == 'minhaloja' ? ['config', comA, topA, postA, convA] : null); ir(''); if (v) { [tela, comA, topA, postA, convA] = v; pintar() } } }));
 const situacao = x => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? 'Fora do mapa agora' : x.exato ? [x.st, x.faz, d && 'a ' + d, 'atualizado ' + ha(x.em)].filter(Boolean).join(', ') : d ? `por perto, a cerca de ${d}` : 'área aproximada' };
 const maiusc = t => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -925,13 +934,15 @@ function cpfOk(c) { if (!/^\d{11}$/.test(c) || /^(\d)\1+$/.test(c)) return false
 // O CNPJ novo pode ter letras nas 12 primeiras posições; cada uma vale o código dela menos 48
 function cnpjOk(c) { if (!/^[A-Z0-9]{12}\d{2}$/.test(c) || /^(.)\1+$/.test(c)) return false; const d = n => { const r = [...c.slice(0, n)].reduce((s, x, i) => s + (x.charCodeAt(0) - 48) * ((n - 1 - i) % 8 + 2), 0) % 11; return r < 2 ? 0 : 11 - r }; return d(12) == c[12] && d(13) == c[13] }
 const mostraDoc = d => d.length == 11 ? d.replace(/(...)(...)(...)(..)/, '$1.$2.$3-$4') : d.replace(/(..)(...)(...)(....)(..)/, '$1.$2.$3/$4-$5');
-const nasceu = t => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(t || ''); return m && +m[1] >= 1900 && t <= new Date(Date.now() - 108e5).toISOString().slice(0, 10) ? +(m[1] + m[2] + m[3]) : 0 };
+const nasceu = t => { const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(t || ''); if (!m) return 0; const iso = `${m[3]}-${m[2]}-${m[1]}`, d = new Date(iso + 'T00:00Z'); return +m[3] >= 1900 && !isNaN(d) && d.toISOString().slice(0, 10) == iso && iso <= new Date(Date.now() - 108e5).toISOString().slice(0, 10) ? +iso.replace(/-/g, '') : 0 };
+const mascData = t => { const i = /^(\d{4})-(\d\d)-(\d\d)$/.exec(t); return i ? `${i[3]}/${i[2]}/${i[1]}` : so(t).slice(0, 8).replace(/^(\d\d)(\d)/, '$1/$2').replace(/^(\d\d\/\d\d)(\d)/, '$1/$2') }; // o preenchimento automático manda ano-mês-dia
+const textos = antes => el('p', { className: 'dica' }, antes, el('a', { href: 'termos.html', textContent: 'Termos de uso' }), ' e a ', el('a', { href: 'privacidade.html', textContent: 'Política de privacidade' }), '.');
 const anos = n => Math.floor((+new Date(Date.now() - 108e5).toISOString().slice(0, 10).replaceAll('-', '') - n) / 10000);
 const enviarCad = unica(async () => {
   const n = nasceu(rascCad.nasc), c = so(rascCad.cpf), u = user.uid; if (!n) { certeza = null; erro = 'Confira a data de nascimento.'; return } if (!cpfOk(c)) { certeza = null; erro = 'Esse CPF não é válido. Confira os números.'; return }
   if (certeza != 'cad') { certeza = 'cad'; return } certeza = null;
   const menor = anos(n) < 18; await F.setDoc(F.doc(db, 'cadastro', u), menor ? { menor: true, em: F.serverTimestamp() } : { nasc: n, cpf: c, em: F.serverTimestamp() });
-  rascCad = { nasc: '', cpf: '' }; cad = menor ? { menor: true } : { nasc: n }; if (menor) return; guarda.set('lc_cad', u); ir(temNome() ? '' : 'eu'); salvarPerfil(); publicar(); carregarLojas(true);
+  cadSalvo = u; rascCad = { nasc: '', cpf: '' }; cad = menor ? { menor: true } : { nasc: n }; if (menor) return; guarda.set('lc_cad', u); ir(temNome() ? '' : 'eu'); salvarPerfil(); publicar(); carregarLojas(true);
 });
 // ---- Selfie: o servidor abre a verificação na Didit e grava o resultado. Aqui só se lê se a pessoa já foi verificada.
 async function servidor(rota) { const r = await fetch(SERVIDOR + rota, { method: 'POST', headers: { authorization: 'Bearer ' + await user.getIdToken() }, signal: AbortSignal.timeout?.(20000) }), d = await r.json(); if (!r.ok) throw Object.assign(new Error('servidor: ' + d.erro), { code: 'servidor', motivo: d.erro }); return d }
@@ -948,7 +959,7 @@ function ouvirCad() {
   ouvirSelfie();
   cad = guarda.get('lc_cad') == user.uid ? { nasc: 1 } : undefined;
   ouvintes.push(F.onSnapshot(F.doc(db, 'cadastro', user.uid), { includeMetadataChanges: true }, d => {
-    if (!d.exists() && d.metadata.fromCache || d.metadata.hasPendingWrites || apagando) return; cad = d.data() || null; guarda.set('lc_cad', cad?.nasc ? user.uid : null);
+    if (!d.exists() && d.metadata.fromCache || d.metadata.hasPendingWrites || apagando) return; if (!d.exists() && cadSalvo == user.uid) return; cad = d.data() || null; guarda.set('lc_cad', cad?.nasc ? user.uid : null);
     if (cad?.menor && modo != 'nada') mudar('nada')(); if (cad?.nasc) carregarLojas(); pintar();
   }, e => { console.warn(e); if (e.code == 'permission-denied') cad = 'sem'; pintar() }));
   ouvintes.push(F.onSnapshot(F.doc(db, 'lojas', user.uid), d => { minhaL = d.exists() ? limpaLoja(d) : null; pintar() }, e => { console.warn(e); minhaL = undefined }));
@@ -1036,7 +1047,7 @@ const TELAS = {
     return [cab('Buscar'), f, ...b ? [opcao('blug', `Buscar “${b}” no mapa`, 'Endereço, loja, restaurante…', () => irLugar(b))] : [p('Procure uma pessoa pelo nome ou digite um endereço, como no Google.')], ...g.length ? [el('h3', { textContent: 'Pessoas' }), ...g] : b.length > 1 ? [p('Nenhuma pessoa visível com esse nome.')] : []];
   },
   lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? 'Fotos, horários e avaliações' : 'Abrir no Google Maps' }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', 'Buscar outro', () => ir('busca'), 'sec')]],
-  entrar: () => voltouS ? [h('Pronto'), p('Agora volte para o LiveCity no seu celular. O resultado aparece lá.'), botao('ventrar', 'Entrar por aqui', entrar, 'sec')] : [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar)],
+  entrar: () => voltouS ? [h('Pronto'), p('Agora volte para o LiveCity no seu celular. O resultado aparece lá.'), botao('ventrar', 'Entrar por aqui', entrar, 'sec')] : [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar), textos('Ao entrar, você aceita os ')],
   ver: () => [cab('Quem pode ver você?'), ...[['nada', 'Invisível', 'Ninguém vê você no mapa.'], ['amigos', 'Só amigos', 'Amigos veem seu ponto exato.'], ['todos', 'Todos', 'Qualquer pessoa com login vê seu ponto exato, mesmo sem ser sua amiga. Inclusive na sua casa.']].map(([m, t, d]) => {
     const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { if (m == 'todos') guarda.set('lc_todos', user.uid); await mudar(m)(); if (!erro && tela == 'ver') ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
   }), ...modo == 'nada' ? [] : [el('h3', { textContent: 'Por quanto tempo?' }), chips([[0, 'Sem prazo'], [1, '1 hora'], ['dia', 'Até o fim do dia']], meuA().ate ? meuA().prazo : 0, mudarPrazo, 'pz'), ...meuA().ate ? [p(`Às ${horaCurta(meuA().ate)} você fica Invisível.`)] : []],
@@ -1236,9 +1247,10 @@ const TELAS = {
   },
   todosexato: () => [cab('"Todos" agora mostra o ponto exato'), p('Antes, desconhecidos viam só uma área. Agora, qualquer pessoa com login vê exatamente onde você está, inclusive na sua casa.'), botao('texsim', 'Mostrar meu ponto exato a todos', async () => { guarda.set('lc_todos', user.uid); await mudar('todos')(); if (!erro && tela == 'todosexato') ir('') }), botao('texam', 'Mostrar só para amigos', async () => { await mudar('amigos')(); if (!erro && tela == 'todosexato') ir('') }, 'sec'), p('Até você escolher, continua a área aproximada.')],
   config: () => {
-    const it = [cab('Configurações'), el('h3', { textContent: 'Conta' }), opcao('oeu', 'Editar perfil', perfil.nome, () => ir('eu')), opcao('over', 'Quem pode ver você', { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos' }[modo], () => ir('ver')), opcao('omov', 'Meus movimentos', meuC().para == 'nada' ? 'Ninguém vê' : `Para ${QUEM[meuC().para]}`, () => ir('movimentos')), opcao('olug', 'Meus lugares', 'Guardados só neste aparelho', () => ir('lugares')), opcao('oachar', 'Achar meu celular', apLigado() ? 'Ligado neste aparelho' : 'Desligado neste aparelho', irAchar), opcao('osos', 'SOS', 'Pedir ajuda à família', () => irSos()), ...minhaL === undefined ? [] : [opcao('oloja', 'Minha loja', minhaL ? minhaL.nome : 'Coloque seu comércio no mapa', irMinhaLoja)], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', 'Lojas do bairro', todasL ? `${pendentes().length} para aprovar` : 'Aprovar e renovar', irAprovar)] : [],
+    const deC = fn => () => { fn(); volta = ['config', comA, topA, postA, convA] }; // fechar volta para cá
+    const it = [cab('Configurações'), el('h3', { textContent: 'Conta' }), opcao('oeu', 'Editar perfil', perfil.nome, () => ir('eu')), opcao('over', 'Quem pode ver você', { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos' }[modo], deC(() => ir('ver'))), opcao('omov', 'Meus movimentos', meuC().para == 'nada' ? 'Ninguém vê' : `Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos'))), opcao('olug', 'Meus lugares', 'Guardados só neste aparelho', deC(() => ir('lugares'))), opcao('oachar', 'Achar meu celular', apLigado() ? 'Ligado neste aparelho' : 'Desligado neste aparelho', deC(irAchar)), opcao('osos', 'SOS', 'Pedir ajuda à família', deC(() => irSos())), ...minhaL === undefined ? [] : [opcao('oloja', 'Minha loja', minhaL ? minhaL.nome : 'Coloque seu comércio no mapa', deC(irMinhaLoja))], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', 'Lojas do bairro', todasL ? `${pendentes().length} para aprovar` : 'Aprovar e renovar', irAprovar)] : [],
       el('h3', { textContent: 'Aplicativo' }), opcao('oidioma', 'Idioma', 'Português', () => ir('idioma')), el('label', { className: 'chave' }, 'Mostrar moradores de IA', el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } })),
-      el('h3', { textContent: 'Ajuda' }), opcao('otuto', 'Tutorial', 'Como usar em 6 passos', () => { passo = 0; ir('tutorial') }), opcao('oajuda', 'Perguntas frequentes', '', () => ir('ajuda')), opcao('osup', 'Falar com o suporte', '', () => { enviado = false; ir('suporte') })];
+      el('h3', { textContent: 'Ajuda' }), opcao('otuto', 'Tutorial', 'Como usar em 6 passos', () => { passo = 0; ir('tutorial') }), opcao('oajuda', 'Perguntas frequentes', '', () => ir('ajuda')), opcao('osup', 'Falar com o suporte', '', () => { enviado = false; ir('suporte') }), opcao('opriv', 'Política de privacidade', '', () => { location.href = 'privacidade.html' }), opcao('oterm', 'Termos de uso', '', () => { location.href = 'termos.html' })];
     const bl = [...amizades].filter(([, a]) => a.status == 'bloqueada' && a.por == user.uid); if (bl.length) it.push(el('h3', { textContent: 'Pessoas bloqueadas' }), ...bl.map(([u]) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: nomeDe(u) })), botao('de' + u, 'Desbloquear', apagar(u), 'sec'))));
     it.push(botao('vsair', 'Sair da conta', deslogar, 'per'), botao('vconta', 'Apagar minha conta', () => ir('conta'), 'per neutro')); return it;
   },
@@ -1363,10 +1375,10 @@ Object.assign(TELAS, {
     if (cad?.menor) return [h('O LiveCity é só para maiores de 18 anos'), p('Pela data informada, você ainda não pode usar o app. Sua posição não aparece para ninguém.'), botao('vsair', 'Sair da conta', deslogar, 'sec'), botao('vconta', 'Apagar minha conta', () => ir('conta'), 'per neutro')];
     const n = nasceu(rascCad.nasc), m = f => e => { f(e); if (certeza == 'cad') { certeza = null; pintar() } };
     return [h('Confirme que você tem 18 anos'), p('O LiveCity mostra pessoas no mapa, por isso é só para maiores de idade.'),
-      el('label', {}, 'Data de nascimento', el('input', { id: 'cnasc', className: 'txt', type: 'date', min: '1900-01-01', max: new Date().toISOString().slice(0, 10), autocomplete: 'bday', value: rascCad.nasc, oninput: m(e => { rascCad.nasc = e.target.value }) })),
+      el('label', {}, 'Data de nascimento', el('input', { id: 'cnasc', className: 'txt', inputMode: 'numeric', autocomplete: 'bday', maxLength: 10, placeholder: 'dd/mm/aaaa', value: rascCad.nasc, oninput: m(e => { rascCad.nasc = e.target.value = mascData(e.target.value) }) })),
       el('label', {}, 'CPF', el('input', { id: 'ccpf', className: 'txt', inputMode: 'numeric', autocomplete: 'off', maxLength: 14, placeholder: '000.000.000-00', value: rascCad.cpf, oninput: m(e => { rascCad.cpf = e.target.value = so(e.target.value).slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})(\d{1,2})$/, (t, a, b, i) => i == 8 ? a + '-' + b : t) }) })),
-      p('Usamos só para confirmar sua idade. Outras pessoas não veem; só você e a administração do app têm acesso.', 'dica'),
-      botao('cadok', certeza == 'cad' ? `Confirmar: nasci em ${rascCad.nasc.split('-').reverse().join('/')}` : 'Continuar', enviarCad, enviando ? 'pri espera' : 'pri'), botao('vsair', 'Sair da conta', deslogar, 'sec')];
+      p('Usamos só para confirmar sua idade. Outras pessoas não veem; só você e a administração do app têm acesso.', 'dica'), textos('Ao continuar, você aceita os '),
+      botao('cadok', certeza == 'cad' ? `Confirmar: nasci em ${rascCad.nasc}` : 'Continuar', enviarCad, enviando ? 'pri espera' : 'pri'), botao('vsair', 'Sair da conta', deslogar, 'sec')];
   },
   selfie: () => {
     if (ver === undefined) return [p('Carregando…')]; const r = selfieR?.r, sair = botao('vsair', 'Sair da conta', deslogar, 'sec');

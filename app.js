@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=57';
-import * as F from './vendor/firebase.js?v=57';
+import cfg from './firebase-config.js?v=58';
+import * as F from './vendor/firebase.js?v=58';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=57';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=57';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=57';
-import { achar, existe } from './opcoes-lugar.js?v=57';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=57';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=57';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=57';
-import { cena } from './cenas.js?v=57';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=57';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=57';
-import { REDES, OK, usuario } from './redes.js?v=57';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=57';
+import { improprio, temLink } from './moderacao.js?v=58';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=58';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=58';
+import { achar, existe } from './opcoes-lugar.js?v=58';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=58';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=58';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=58';
+import { cena } from './cenas.js?v=58';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=58';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=58';
+import { REDES, OK, usuario } from './redes.js?v=58';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=58';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1118,7 +1118,7 @@ function acharGente(b) {
 }
 // Check-in direto no lugar tocado, só para quem está lá
 const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome, lat: x.lat, lng: x.lng }; return !minha || dist(x, minha) > Math.max(100, x.raio || 0) ? p(T('Chegue mais perto para fazer check-in aqui.')) : jaFoi(l) ? p(T('Você já fez check-in aqui.')) : botao('gaqui', T('Estou aqui'), visitar(l), 'sec') };
-// ---- Cadastro: só maiores de 18. A data e o CPF são conferidos pelo servidor (firestore.rules) e só a própria pessoa lê.
+// ---- Cadastro: só maiores de 18. A data é conferida pelo servidor (firestore.rules) e só a própria pessoa lê.
 const so = t => String(t || '').replace(/\D/g, ''), pede = () => !user || cad === 'sem' ? '' : !cad?.nasc ? 'cadastro' : SERVIDOR && ver !== 'sem' && !ver && !depois ? 'selfie' : '';
 const SERVIDOR = String(cfg?.servidor || '').replace(/\/$/, '');
 function cpfOk(c) { if (!/^\d{11}$/.test(c) || /^(\d)\1+$/.test(c)) return false; const d = n => [...c.slice(0, n)].reduce((s, x, i) => s + x * (n + 1 - i), 0) * 10 % 11 % 10; return d(9) == c[9] && d(10) == c[10] }
@@ -1129,10 +1129,11 @@ const nasceu = t => { const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(t || ''); if (!
 const mascData = t => { const i = /^(\d{4})-(\d\d)-(\d\d)$/.exec(t); return i ? `${i[3]}/${i[2]}/${i[1]}` : so(t).slice(0, 8).replace(/^(\d\d)(\d)/, '$1/$2').replace(/^(\d\d\/\d\d)(\d)/, '$1/$2') }; // o preenchimento automático manda ano-mês-dia
 const textos = antes => el('p', { className: 'dica' }, antes, el('a', { href: EN ? 'terms.html' : 'termos.html', textContent: T('Termos de uso') }), T(' e a '), el('a', { href: EN ? 'privacy.html' : 'privacidade.html', textContent: T('Política de privacidade') }), '.');
 const anos = n => Math.floor((+new Date(Date.now() - 108e5).toISOString().slice(0, 10).replaceAll('-', '') - n) / 10000);
+let exigeCpf = false; // as regras antigas do banco ainda recusam o cadastro sem CPF; só nesse caso o campo aparece
 const enviarCad = unica(async () => {
-  const n = nasceu(rascCad.nasc), c = so(rascCad.cpf), u = user.uid; if (!n) { certeza = null; erro = T('Confira a data de nascimento.'); return } if (!cpfOk(c)) { certeza = null; erro = T('Esse CPF não é válido. Confira os números.'); return }
+  const n = nasceu(rascCad.nasc), c = so(rascCad.cpf), u = user.uid; if (!n) { certeza = null; erro = T('Confira a data de nascimento.'); return } if (exigeCpf && !cpfOk(c)) { certeza = null; erro = T('Esse CPF não é válido. Confira os números.'); return }
   if (certeza != 'cad') { certeza = 'cad'; return } certeza = null;
-  const menor = anos(n) < 18; await F.setDoc(F.doc(db, 'cadastro', u), menor ? { menor: true, em: F.serverTimestamp() } : { nasc: n, cpf: c, em: F.serverTimestamp() });
+  const menor = anos(n) < 18; try { await F.setDoc(F.doc(db, 'cadastro', u), menor ? { menor: true, em: F.serverTimestamp() } : { nasc: n, ...exigeCpf ? { cpf: c } : {}, em: F.serverTimestamp() }) } catch (e) { if (e.code != 'permission-denied' || menor || exigeCpf) throw e; exigeCpf = true; erro = T('Por enquanto, o servidor ainda pede o CPF.'); return }
   cadSalvo = u; rascCad = { nasc: '', cpf: '' }; cad = menor ? { menor: true } : { nasc: n }; if (menor) return; guarda.set('lc_cad', u); ir(temNome() ? '' : 'eu'); salvarPerfil(); publicar(); carregarLojas(true);
 });
 // ---- Selfie: o servidor abre a verificação na Didit e grava o resultado. Aqui só se lê se a pessoa já foi verificada.
@@ -1613,7 +1614,7 @@ Object.assign(TELAS, {
     const n = nasceu(rascCad.nasc), m = f => e => { f(e); if (certeza == 'cad') { certeza = null; pintar() } };
     return [h(T('Confirme que você tem 18 anos')), p(T('O LiveCity mostra pessoas no mapa, por isso é só para maiores de idade.')),
       el('label', {}, T('Data de nascimento'), el('input', { id: 'cnasc', className: 'txt', inputMode: 'numeric', autocomplete: 'bday', maxLength: 10, placeholder: T('dd/mm/aaaa'), value: rascCad.nasc, oninput: m(e => { rascCad.nasc = e.target.value = mascData(e.target.value) }) })),
-      el('label', {}, 'CPF', el('input', { id: 'ccpf', className: 'txt', inputMode: 'numeric', autocomplete: 'off', maxLength: 14, placeholder: '000.000.000-00', value: rascCad.cpf, oninput: m(e => { rascCad.cpf = e.target.value = so(e.target.value).slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})(\d{1,2})$/, (t, a, b, i) => i == 8 ? a + '-' + b : t) }) })),
+      ...exigeCpf ? [el('label', {}, 'CPF', el('input', { id: 'ccpf', className: 'txt', inputMode: 'numeric', autocomplete: 'off', maxLength: 14, placeholder: '000.000.000-00', value: rascCad.cpf, oninput: m(e => { rascCad.cpf = e.target.value = so(e.target.value).slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})(\d{1,2})$/, (t, a, b, i) => i == 8 ? a + '-' + b : t) }) }))] : [],
       p(T('Usamos só para confirmar sua idade. Outras pessoas não veem; só você e a administração do app têm acesso.'), 'dica'), textos(T('Ao continuar, você aceita os ')),
       botao('cadok', certeza == 'cad' ? T`Confirmar: nasci em ${rascCad.nasc}` : T('Continuar'), enviarCad, enviando ? 'pri espera' : 'pri'), botao('vsair', T('Sair da conta'), deslogar, 'sec')];
   },

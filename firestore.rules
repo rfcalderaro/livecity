@@ -35,7 +35,7 @@ service cloud.firestore {
     // Conta sendo apagada: o perfil é marcado antes, e o app apaga o login em seguida.
     function saindo(uid) { return google() && me() == uid && get(/databases/$(db)/documents/perfis/$(uid)).data.get('saindo', false) == true; }
 
-    // Só maiores de 18: a data de nascimento e o CPF são conferidos aqui e só a própria pessoa lê. Quem é menor fica marcado, sem data nem CPF.
+    // Só maiores de 18: a data de nascimento é conferida aqui e só a própria pessoa lê. O CPF não é mais pedido (29/12); quem manda, tem que ser válido. Quem é menor fica marcado, sem data.
     // Depois da primeira selfie aprovada, o servidor cria config/idade e a selfie passa a ser obrigatória
     function adulto() { return get(/databases/$(db)/documents/cadastro/$(me())).data.get('nasc', 0) > 0 && (exists(/databases/$(db)/documents/verificado/$(me())) || !exists(/databases/$(db)/documents/config/idade)); }
     // Só o servidor (servidor/idade.js) grava nestes três
@@ -54,7 +54,8 @@ service cloud.firestore {
       allow create: if google() && me() == uid && novo().em == request.time && (
         novo().keys().hasOnly(['menor', 'em']) && novo().menor == true
         || novo().keys().hasOnly(['nasc', 'cpf', 'em']) && novo().nasc is int && novo().nasc >= 19000101 && hoje8() - novo().nasc >= 180000
-          && novo().nasc % 10000 >= 101 && novo().nasc % 10000 <= 1231 && novo().nasc % 100 >= 1 && novo().nasc % 100 <= 31 && novo().cpf is string && cpfOk(novo().cpf));
+          && novo().nasc % 10000 >= 101 && novo().nasc % 10000 <= 1231 && novo().nasc % 100 >= 1 && novo().nasc % 100 <= 31
+          && (!('cpf' in novo()) || novo().cpf is string && cpfOk(novo().cpf)));
       allow delete: if saindo(uid) && !('menor' in resource.data);
     }
 
@@ -224,7 +225,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229j'; }
+    match /versao/{v} { allow get: if v == '20261229k'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.

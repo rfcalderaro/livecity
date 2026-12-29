@@ -211,6 +211,7 @@ export default {
   'Termos de uso': 'Terms of Use',
   'Política de privacidade': 'Privacy Policy',
   'Confira a data de nascimento.': 'Check your date of birth.',
+  'Por enquanto, o servidor ainda pede o CPF.': 'For now, the server still asks for the CPF.',
   'Esse CPF não é válido. Confira os números.': 'That CPF isn\'t valid. Check the numbers.',
   'A verificação não abriu agora. Tente de novo em alguns minutos.': 'Verification couldn\'t open. Try again in a few minutes.',
   'loja parceira': 'partner shop',

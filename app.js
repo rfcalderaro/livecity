@@ -2,15 +2,15 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=16';
+import * as F from './vendor/firebase.js?v=18';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=16';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=16';
-import { achar, existe } from './opcoes-lugar.js?v=16';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=16';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=16';
-import { REDES, OK, usuario } from './redes.js?v=16';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=16';
+import { improprio, temLink } from './moderacao.js?v=18';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=18';
+import { achar, existe } from './opcoes-lugar.js?v=18';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=18';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=18';
+import { REDES, OK, usuario } from './redes.js?v=18';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=18';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -172,15 +172,17 @@ const vale = a => a && Date.now() - a.em < HORA && a.denuncias.length < DENUNCIA
 const visiveis = () => [...placas.values()].filter(vale);
 const resta = a => `Some em ${Math.max(1, Math.ceil((a.em + HORA - Date.now()) / 60000))} min`;
 const reprova = t => improprio(t) ? 'Esse texto tem palavra que não é permitida aqui.' : temLink(t) ? 'Links não são permitidos aqui.' : '';
+// O Drop (no código: placa) sai sempre de onde a pessoa está, nunca de outro ponto do mapa
+const semLugar = () => !minha ? 'Ligue a localização para deixar um Drop.' : minha.prec > 300 ? 'Sua localização está pouco precisa agora. Tente pelo celular ou perto de uma janela.' : '';
 const publicarPlaca = tentar(async () => {
   if (enviando) return; const { tipo } = rascA, titulo = rascA.titulo.trim().replace(/\s+/g, ' '), texto = rascA.texto.trim().replace(/\s+/g, ' ');
-  erro = titulo.length < 2 ? 'Escreva a frase da plaquinha.' : reprova(titulo) || reprova(texto); if (erro) return;
+  erro = titulo.length < 2 ? 'Escreva a frase do Drop.' : reprova(titulo) || reprova(texto) || semLugar(); if (erro) return;
   enviando = true; const r = F.doc(F.collection(db, 'placas')), b = F.writeBatch(db);
   try {
-    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...euPessoa(), ...mira(), em: F.serverTimestamp() });
+    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() });
     b.set(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo - 1, op: 'alerta', ref: r.id }); await b.commit();
   } finally { enviando = false }
-  rascA = null; ir('');
+  rascA = null; ir(''); miraEmMim();
 });
 const denunciar = id => tentar(async () => { const a = placas.get(id); await F.updateDoc(F.doc(db, 'placas', id), { denuncias: [...a.denuncias, user.uid] }); ir('') });
 const apagarPlaca = id => tentar(async () => { await F.deleteDoc(F.doc(db, 'placas', id)); ir('') });
@@ -384,7 +386,10 @@ const linhaCom = (id, nome, cor, sub) => el('button', { id: 'co' + id, className
 
 const abrirPlaca = id => { livre = true; ir('placa'); aberta = id; const a = placas.get(id); pintar(); if (a) { mapa.setView([a.lat, a.lng], Math.max(mapa.getZoom(), 16), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) } };
 function novaPlaca() {
-  ir('alerta'); if (!$('alvo').hidden) { livre = true; const c = minha || mapa.getCenter(); mapa.setView([c.lat, c.lng], 17, { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2], { animate: false }) }
+  ir('alerta'); miraEmMim();
+}
+function miraEmMim() { // mostra o ponto da pessoa na área livre acima da folha
+  if (!minha) return; livre = true; mapa.setView([minha.lat, minha.lng], 17, { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2], { animate: false });
 }
 function convidar() { convida = true; guarda.set('lc_disc_visto', user.uid); ir('disc') }
 
@@ -398,7 +403,7 @@ function gps() {
   guarda.set('lc_gps', '1'); return true;
 }
 function pararGps() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; minha = null; guarda.set('lc_gps', null) }
-function chegou(c) { if (erro.startsWith('Procurando')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; publicar(); procurar(); pintar() }
+function chegou(c) { const primeira = !minha; if (erro.startsWith('Procurando')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; publicar(); procurar(); pintar(); if (primeira && tela == 'alerta') miraEmMim() }
 function publicar() {
   if (!user || !minha || modo == 'nada' || !temNome()) return;
   const t = Date.now(), base = { ...euPessoa(), em: F.serverTimestamp() };
@@ -604,7 +609,7 @@ const TELAS = {
     it.push(el('div', { className: 'falas', id: 'falas' }, ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id; return el('div', { className: meu ? 'eu' : '' }, el('span', { textContent: m.texto }), el('small', { textContent: hora(quando(m.em)) + (m == ult && viu >= quando(m.em) ? ' · vista' : '') }), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: 'Apagar mensagem', onclick: apagarEm(['conversas', idPar(u), 'msgs', m.id]) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (e.target.tagName != 'BUTTON') { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
     if (msgs && !msgs.length) it.push(p('Comece a conversa.')); if (amizades.get(u)?.status == 'aceita') it.push(escrever('Mensagem', 500, enviarMsg)); else it.push(p('Vocês não são mais amigos por aqui.')); return it;
   },
-  conta: () => [cab('Apagar minha conta', '', voltar(() => ir('eu'))), p('Apaga seu perfil, posição, amizades, publicações, alertas, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.'), p('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.'), botao('xconta', certeza == 'x' ? 'Toque de novo para apagar tudo' : 'Apagar minha conta', confirmar('x', apagarConta), 'per')],
+  conta: () => [cab('Apagar minha conta', '', voltar(() => ir('eu'))), p('Apaga seu perfil, posição, amizades, publicações, Drops, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.'), p('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.'), botao('xconta', certeza == 'x' ? 'Toque de novo para apagar tudo' : 'Apagar minha conta', confirmar('x', apagarConta), 'per')],
   comunidades: () => {
     const it = [cab('Comunidades', 'Todos podem ler. Quem entra participa.', null, botao('cnova', 'Criar', () => ir('novacom'), 'sec'))];
     if (!coms) return erro ? it : [...it, p('Carregando…')];
@@ -667,19 +672,20 @@ const TELAS = {
     it.push(el('h3', { textContent: 'Moradores de IA (teste)' }), ...iaLigada() ? MORADORES.filter(m => !m.perto || iaStatus(m.id) || noRaio(iaAgora(m))).map(m => linhaIA(m.id)) : [], botao('iavale', iaLigada() ? 'Esconder moradores de IA' : 'Mostrar moradores de IA', () => { guarda.set('lc_ia', iaLigada() ? 'nao' : null); moverIA(); pintar() }, 'sec'));
     if (navigator.share) it.push(botao('gchama', 'Chamar pessoas para o LiveCity', () => navigator.share({ title: 'LiveCity', text: 'Vem para o LiveCity!', url: location.origin + location.pathname }).catch(() => { }), 'sec')); return it;
   },
-  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? 'rubi' : 'rubis'}`, 'Cumpra missões para ganhar. Gaste em alertas no mapa e no seu avatar.', el('i', { className: 'gema' })), ...!carteira ? [p('Carregando seus rubis…')] : MISSOES.map(m => {
+  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? 'rubi' : 'rubis'}`, 'Cumpra missões para ganhar. Gaste em Drops no mapa e no seu avatar.', el('i', { className: 'gema' })), ...!carteira ? [p('Carregando seus rubis…')] : MISSOES.map(m => {
     const [op, t, v, ok, onde] = m, f = feita(op), pode = !f && ok();
     return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? 'rubi' : 'rubis'}${DIARIA[op] ? ', todo dia' : ''}` })), f ? el('small', { textContent: DIARIA[op] ? 'Volte amanhã' : 'Feito' }) : pode ? botao('ms' + op, 'Resgatar', resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, 'Fazer', () => ir(onde), 'sec'));
   })],
   alerta: () => {
-    const s = carteira?.saldo ?? 0, it = [cab('Deixar um alerta', `Fica 1 hora no mapa e gasta 1 rubi. Você tem ${s}.`)];
+    const s = carteira?.saldo ?? 0, it = [cab('Deixar um Drop', `Fica 1 hora no mapa e gasta 1 rubi. Você tem ${s}.`)];
     if (s < 1) return [...it, p('Ganhe rubis cumprindo missões rápidas.'), botao('airr', 'Ganhar rubis', () => ir('rubis'))];
+    if (!minha) return [...it, p('O Drop sai do lugar onde você está. Para isso, ligue a localização.'), ...watch == null ? [botao('algps', 'Ligar localização', () => { gps(); pintar() })] : [p('Procurando sua localização…')]];
     rascA ??= { tipo: 'msg', titulo: '', texto: '' }; const campo = (id, k, max, dicaCampo) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dicaCampo, ariaLabel: dicaCampo, value: rascA[k], oninput: e => { rascA[k] = e.target.value } });
     return [...it, campo('atit', 'titulo', 30, 'Frase curta, até 30 letras'), el('div', { className: 'dois', role: 'group' }, ...[['msg', 'Mensagem'], ['chat', 'Chat em grupo']].map(([v, t]) => { const b = botao('t' + v, t, () => { rascA.tipo = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascA.tipo == v); return b })),
-      campo('atxt', 'texto', 200, rascA.tipo == 'chat' ? 'Sobre o que é a conversa? (opcional)' : 'Mensagem ao tocar (opcional)'), p('Arraste o mapa para escolher o ponto. Todos veem o lugar marcado, então evite sua casa.'), botao('apub', 'Publicar por 1 rubi', publicarPlaca)];
+      campo('atxt', 'texto', 200, rascA.tipo == 'chat' ? 'Sobre o que é a conversa? (opcional)' : 'Mensagem ao tocar (opcional)'), p('Sai do ponto exato onde você está, e todos veem. Em casa, isso mostra onde você mora.'), botao('apub', 'Publicar por 1 rubi', publicarPlaca)];
   },
   placa: () => {
-    const a = placas.get(aberta); if (!vale(a)) return [cab('Este alerta já saiu do mapa')];
+    const a = placas.get(aberta); if (!vale(a)) return [cab('Este Drop já saiu do mapa')];
     const meu = a.de == user.uid, it = [cab(a.titulo, resta(a)), el('div', { className: 'linha' }, foto(a), el('span', {}, el('b', { textContent: meu ? 'Você' : a.nome })), ...!meu ? [botao('pver', 'Ver perfil', () => abrir(a.de), 'sec')] : [])];
     if (a.texto) it.push(el('p', { className: 'dito', textContent: a.texto }));
     if (a.tipo == 'chat') {
@@ -687,7 +693,7 @@ const TELAS = {
       f.onsubmit = e => { e.preventDefault(); falar() }; const vs = falas.filter(x => amizades.get(x.de)?.status != 'bloqueada' && !improprio(x.texto));
       it.push(el('div', { className: 'falas', id: 'falas' }, ...vs.length ? vs.map(x => el('div', { className: x.de == user.uid ? 'eu' : '' }, ...x.de == user.uid ? [] : [el('small', { textContent: String(x.nome) })], el('span', { textContent: String(x.texto) }))) : [p('Ninguém falou ainda. Comece a conversa.')]), f);
     }
-    it.push(meu ? botao('papg', certeza == 'p' ? 'Toque de novo para apagar' : 'Apagar alerta', confirmar('p', apagarPlaca(a.id)), 'per') : botao('pden', certeza == 'p' ? 'Toque de novo para denunciar' : 'Denunciar', confirmar('p', denunciar(a.id)), 'per')); return it;
+    it.push(meu ? botao('papg', certeza == 'p' ? 'Toque de novo para apagar' : 'Apagar Drop', confirmar('p', apagarPlaca(a.id)), 'per') : botao('pden', certeza == 'p' ? 'Toque de novo para denunciar' : 'Denunciar', confirmar('p', denunciar(a.id)), 'per')); return it;
   },
   avatar: () => {
     avEd ??= sortear(tenho); const falta = faltam(), custa = falta.reduce((n, [k, i]) => n + preco(k, i), 0), saldo = carteira?.saldo ?? 0; const cod = o => AV + codigo({ ...avEd, ...o }), [k, tit, ops] = PARTES.find(x => x[0] == avParte), cor = ops[0][0] == '#', sai = () => { avEd = null; erro = ''; certeza = null; tela = 'eu'; pintar() }, gema = n => el('span', { className: 'preco' }, el('i', { className: 'gema' }), String(n));
@@ -755,8 +761,6 @@ function recado(r, dono, cam) {
   return el('div', { className: meu ? 'eu' : '' }, ...meu ? [] : [el('small', { textContent: r.nome })], el('span', { textContent: r.texto }), el('button', { id: k, className: 'mini', textContent: certeza == k ? 'Toque de novo' : ap ? 'Apagar' : 'Denunciar', onclick: confirmar(k, ap ? apagarEm(cam) : denunciarEm(cam, r)) }));
 }
 let anterior = '';
-// Ponto do mapa sob o alvo, que fica no meio da área livre acima da folha
-function mira() { const c = mapa.containerPointToLatLng([$('mapa').clientWidth / 2, ($('mapa').clientHeight - $('folha').offsetHeight) / 2]); return { lat: c.lat, lng: c.lng } }
 // Troca o conteúdo sem tirar do lugar o campo em que a pessoa está digitando (no iPhone isso fecharia o teclado)
 function trocar(f, it) {
   const id = document.activeElement?.id, a = id && [...f.children].find(e => e.contains(document.activeElement)), n = a && it.find(e => e.id == id || e.querySelector('#' + CSS.escape(id)));
@@ -785,7 +789,6 @@ function pintar() {
   $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? 'Em casa' : pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
   const premio = !!carteira && MISSOES.some(([op, , , ok]) => !feita(op) && ok()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += ', tem prêmio para resgatar';
-  $('alvo').hidden = tela != 'alerta' || !(carteira?.saldo >= 1); $('alvo').style.top = ($('mapa').clientHeight - f.offsetHeight) / 2 + 'px';
   desenhar();
 }
 mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);

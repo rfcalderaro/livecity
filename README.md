@@ -9,9 +9,9 @@ Rede social no mapa: veja quem está por perto e peça amizade com um toque.
 - `firestore.rules`: regras de acesso. Ao mudar, é preciso colar no console do Firebase.
 - `vendor/`: Leaflet 1.9.4, Firebase 13.5.1 (empacotado com esbuild só com as funções usadas) e a fonte Figtree.
 
-Rubis: saldo em `carteiras/{uid}`. As regras conferem cada missão e cada gasto, sem servidor próprio. Um alerta só é criado junto com o gasto de 1 rubi.
+Rubis: saldo em `carteiras/{uid}`. As regras conferem cada missão e cada gasto, sem servidor próprio. Um Drop só é criado junto com o gasto de 1 rubi.
 
-Alertas (`placas/{id}`): frase de até 30 letras no mapa por 1 hora, com mensagem ou chat em grupo. Três denúncias escondem o alerta. A lista de palavras proibidas fica em `moderacao.js`; ao mudar, rode `node ferramentas/regras.mjs` e cole as regras de novo no console.
+Drops (`placas/{id}`): frase de até 30 letras no mapa por 1 hora, com mensagem ou chat em grupo. Três denúncias escondem o Drop. A lista de palavras proibidas fica em `moderacao.js`; ao mudar, rode `node ferramentas/regras.mjs` e cole as regras de novo no console.
 
 Lugares (`lugares.js`): sugere check-in em mercado, academia, shopping etc. com dados do OpenStreetMap (Overpass). Só a região vai na busca; visitas, casa e trabalho ficam no aparelho.
 

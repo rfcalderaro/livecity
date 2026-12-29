@@ -17,7 +17,7 @@ Lugares (`lugares.js`): sugere check-in em mercado, academia, shopping etc. com 
 
 Rede social: `perfis` (nome, foto, frase), `posts` (mural; `ve` lista quem pode ler, e o id começa com o tempo invertido para os novos virem primeiro sem índice), `conversas` (só entre amigos), `comunidades` e `participa`. O laço entre amigos fica em `amizades/{par}.laco` e só vale com o aceite dos dois. Mensagens não têm criptografia de ponta a ponta: quem administra o projeto no Firebase consegue ler.
 
-Moradores de IA (`moradores.js`): dez personagens de teste, sempre com selo. Quem não é amigo só aparece a até 1 km do centro do mapa, como qualquer desconhecido. A posição sai da hora e da agenda, no próprio aparelho, sem servidor. `ferramentas/ruas.py` gera os caminhos (dados © OpenStreetMap, via Overture Maps).
+Moradores de IA (`moradores.js`): vinte personagens de teste, sempre com selo. Quem não é amigo só aparece a até 1 km do centro do mapa, como qualquer desconhecido. A posição sai da hora e da agenda, no próprio aparelho, sem servidor. `ferramentas/ruas.py` gera os caminhos (dados © OpenStreetMap, via Overture Maps).
 
 Privacidade: a pessoa começa invisível. Em "Só amigos", amigos veem o ponto exato. Em "Todos", quem fez login vê a área aproximada (cerca de 500 m), e amigos veem o ponto exato. Ao voltar para invisível, a posição é apagada.
 

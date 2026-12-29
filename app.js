@@ -2,15 +2,15 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=14';
+import * as F from './vendor/firebase.js?v=15';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=14';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=14';
-import { achar, existe } from './opcoes-lugar.js?v=14';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=14';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=14';
-import { REDES, OK, usuario } from './redes.js?v=14';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=14';
+import { improprio, temLink } from './moderacao.js?v=15';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=15';
+import { achar, existe } from './opcoes-lugar.js?v=15';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=15';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=15';
+import { REDES, OK, usuario } from './redes.js?v=15';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=15';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -311,7 +311,7 @@ function moverIA() {
   if (txt != iaTxt) { iaTxt = txt; if (['ia', 'gente'].includes(tela)) pintar() }
 }
 const horaDe = ms => new Date(ms - 10800000).toISOString().slice(11, 16);
-const linhaIA = (id, sub) => { const m = morador(id); return el('button', { id: 'ia' + id, className: 'linha', onclick: () => irIA(id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: sub || (iaStatus(id) == 'amigo' ? iaAgora(m).faz : iaStatus(id) == 'pedido' ? 'Pedido enviado' : m.oficio) }))) };
+const linhaIA = (id, sub) => { const m = morador(id); return el('button', { id: 'ia' + id, className: 'linha' + (iaStatus(id) == 'amigo' ? ' am' : ''), onclick: () => irIA(id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: sub || (iaStatus(id) == 'amigo' ? iaAgora(m).faz : iaStatus(id) == 'pedido' ? 'Pedido enviado' : m.oficio) }))) };
 
 // ---- Conversas entre amigos
 const convDe = u => convs?.find(c => c.id == idPar(u));
@@ -660,7 +660,7 @@ const TELAS = {
     const it = [cab('Pessoas')], ped = pedidos(), am = [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u), perto = pessoas().filter(x => !am.includes(x.uid) && !ped.some(([u]) => u == x.uid));
     if (ped.length) it.push(el('h3', { textContent: 'Pedidos de amizade' }), ...ped.map(([u]) => el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) })), botao('ac' + u, 'Aceitar', aceitar(u)), botao('re' + u, 'Recusar', apagar(u), 'sec'))));
     const pr = propostas(); if (pr.length) it.push(el('h3', { textContent: 'Pedidos de laço' }), ...pr.map(u => { const l = lacoDe(u); return el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: LACOS[l.tipo] })), botao('la' + u, 'Aceitar', laco(u, { ...l, ok: true })), botao('lr' + u, 'Recusar', laco(u), 'sec')) }));
-    const linha = u => el('button', { id: 'ab' + u, className: 'linha', onclick: () => abrir(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: (lacoDe(u)?.ok ? LACOS[lacoDe(u).tipo] + ' · ' : '') + maiusc(situacao(pessoa(u))) })));
+    const linha = u => el('button', { id: 'ab' + u, className: 'linha' + (amizades.get(u)?.status == 'aceita' ? ' am' : ''), onclick: () => abrir(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: (lacoDe(u)?.ok ? LACOS[lacoDe(u).tipo] + ' · ' : '') + maiusc(situacao(pessoa(u))) })));
     if (am.length) it.push(el('h3', { textContent: 'Amigos' }), ...am.map(linha));
     if (perto.length) it.push(el('h3', { textContent: 'No mapa agora' }), ...perto.map(x => linha(x.uid)));
     if (it.length == 1) it.push(p('Ninguém por aqui ainda. Quem escolher "Todos" aparece no mapa, e você pode pedir amizade com um toque.'));

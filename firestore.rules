@@ -224,7 +224,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229g'; }
+    match /versao/{v} { allow get: if v == '20261229h'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
@@ -384,6 +384,17 @@ service cloud.firestore {
         && (exists(com(novo().com)) ? getAfter(com(novo().com)).data.total == get(com(novo().com)).data.total + 1 : getAfter(com(novo().com)).data.dono == me());
       allow delete: if google() && me() == resource.data.uid
         && getAfter(com(resource.data.com)).data.total == get(com(resource.data.com)).data.total - 1;
+    }
+
+    // Busca por nome: só nome, cor e foto, nunca a posição. Quem não quer ser achado grava só 'off'.
+    match /nomes/{uid} {
+      allow get: if google() && me() == uid;
+      allow list: if google() && request.query.limit <= 20;
+      allow create, update: if google() && me() == uid && (novo().keys().hasOnly(['off']) && novo().off == true
+        || adulto() && nomeOk(novo().nome) && novo().em == request.time && novo().keys().hasOnly(['nome', 'cor', 'foto', 'p', 'em'])
+          && novo().p is list && novo().p.size() <= 40 && novo().cor is string && novo().cor.size() == 7
+          && (novo().foto == '' || novo().foto.size() < 400 && novo().foto.matches('https://lh3[.]googleusercontent[.]com/.*')));
+      allow delete: if google() && me() == uid;
     }
 
     // Perfil público: nome, foto, cor e frase. Só dá para abrir um de cada vez, não listar todo mundo.

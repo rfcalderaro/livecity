@@ -224,7 +224,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229h'; }
+    match /versao/{v} { allow get: if v == '20261229i'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
@@ -391,7 +391,8 @@ service cloud.firestore {
       allow get: if google() && me() == uid;
       allow list: if google() && request.query.limit <= 20;
       allow create, update: if google() && me() == uid && (novo().keys().hasOnly(['off']) && novo().off == true
-        || adulto() && nomeOk(novo().nome) && novo().em == request.time && novo().keys().hasOnly(['nome', 'cor', 'foto', 'p', 'em'])
+        || adulto() && nomeOk(novo().nome) && novo().nome == get(/databases/$(db)/documents/perfis/$(me())).data.nome
+          && novo().em == request.time && novo().keys().hasOnly(['nome', 'cor', 'foto', 'p', 'em'])
           && novo().p is list && novo().p.size() <= 40 && novo().cor is string && novo().cor.size() == 7
           && (novo().foto == '' || novo().foto.size() < 400 && novo().foto.matches('https://lh3[.]googleusercontent[.]com/.*')));
       allow delete: if google() && me() == uid;
@@ -401,9 +402,15 @@ service cloud.firestore {
     match /perfis/{uid} {
       allow get: if google();
       allow create, update: if google() && me() == uid && adulto() && nomeOk(novo().nome) && novo().em == request.time
-        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'frase', 'em']) && textoOk(novo().frase, 0, 100) && aparenciaOk()
+        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'frase', 'em', 'nomeEm']) && nomeLivre() && textoOk(novo().frase, 0, 100) && aparenciaOk()
         || google() && me() == uid && novo().keys().hasOnly(['saindo']) && novo().saindo == true;
       allow delete: if google() && me() == uid;
+    }
+    // O nome muda uma vez; depois, só 30 dias após a última mudança.
+    function nomeLivre() {
+      return resource == null || !('nome' in resource.data) ? !('nomeEm' in novo())
+        : novo().nome == resource.data.nome ? novo().get('nomeEm', null) == resource.data.get('nomeEm', null)
+        : novo().get('nomeEm', null) == request.time && (!('nomeEm' in resource.data) || request.time > resource.data.nomeEm + duration.value(30, 'd'));
     }
     function aparenciaOk() {
       return novo().cor is string && novo().cor.size() == 7

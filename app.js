@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=47';
-import * as F from './vendor/firebase.js?v=47';
+import cfg from './firebase-config.js?v=48';
+import * as F from './vendor/firebase.js?v=48';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=47';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=47';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=47';
-import { achar, existe } from './opcoes-lugar.js?v=47';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=47';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=47';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=47';
-import { cena } from './cenas.js?v=47';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=47';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=47';
-import { REDES, OK, usuario } from './redes.js?v=47';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=47';
+import { improprio, temLink } from './moderacao.js?v=48';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=48';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=48';
+import { achar, existe } from './opcoes-lugar.js?v=48';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=48';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=48';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=48';
+import { cena } from './cenas.js?v=48';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=48';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=48';
+import { REDES, OK, usuario } from './redes.js?v=48';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=48';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -285,11 +285,11 @@ let perfilEnviado = '', apagando = false;
 let nomePub, nomeEnviado = '', achadoQ = '', achadoT = 0; const achadosN = new Map();
 const partesNome = n => { const t = semAcento(junta(n)), l = new Set(); for (const x of [t, ...t.split(' ')]) for (let i = 2; i <= x.length; i++) l.add(x.slice(0, i)); return [...l].slice(0, 40) };
 function salvarNome() {
-  if (apagando || !user || !temNome() || nomePub === undefined || nomePub?.off) return; const { nome, cor, foto } = euPessoa(), d = { nome, cor, foto, p: partesNome(nome) }, k = user.uid + JSON.stringify(d);
+  if (apagando || !user || !temNome() || nomePub === undefined || nomePub?.off || !perfilPub?.nome) return; const { cor, foto } = euPessoa(), nome = perfilPub.nome, d = { nome, cor, foto, p: partesNome(nome) }, k = user.uid + JSON.stringify(d);
   if (nomePub && ['nome', 'cor', 'foto'].every(c => nomePub[c] === d[c]) || nomeEnviado == k) return;
   nomeEnviado = k; F.setDoc(F.doc(db, 'nomes', user.uid), { ...d, em: F.serverTimestamp() }).catch(e => console.warn(e));
 }
-const mudarBusca = liga => tentar(async () => { const { nome, cor, foto } = euPessoa(); nomeEnviado = ''; await F.setDoc(F.doc(db, 'nomes', user.uid), liga ? { nome, cor, foto, p: partesNome(nome), em: F.serverTimestamp() } : { off: true }) });
+const mudarBusca = liga => tentar(async () => { const { cor, foto } = euPessoa(), nome = perfilPub?.nome || perfil.nome; nomeEnviado = ''; await F.setDoc(F.doc(db, 'nomes', user.uid), liga ? { nome, cor, foto, p: partesNome(nome), em: F.serverTimestamp() } : { off: true }) });
 function procurarNome(b) { // espera a pessoa parar de digitar e guarda a resposta
   const q = semAcento(b).slice(0, 16); if (q == achadoQ) return; achadoQ = q; clearTimeout(achadoT); if (q.length < 2 || !user || achadosN.has(q)) return;
   achadoT = setTimeout(async () => {
@@ -299,10 +299,14 @@ function procurarNome(b) { // espera a pessoa parar de digitar e guarda a respos
 }
 const procurandoN = b => { const q = semAcento(b).slice(0, 16); return q.length > 1 && !!user && !achadosN.has(q) };
 function salvarPerfil() { salvarNome(); // grava só quando algo mudou; discLido evita apagar a cor antes de ela chegar
-  if (apagando || !user || !temNome() || perfilPub === undefined || !discLido) return; const d = { ...euPessoa(), frase: perfil.frase ?? perfilPub?.frase ?? '' }, k = user.uid + JSON.stringify(d);
+  if (apagando || !user || !temNome() || perfilPub === undefined || !discLido || perfilPub?.nomeEm === null) return; const d = { ...euPessoa(), frase: perfil.frase ?? perfilPub?.frase ?? '' }, k = user.uid + JSON.stringify(d);
   if (perfilPub && !perfilPub.saindo && Object.keys(d).every(c => perfilPub[c] === d[c]) || perfilEnviado == k) return;
-  perfilEnviado = k; F.setDoc(F.doc(db, 'perfis', user.uid), { ...d, em: F.serverTimestamp() }).catch(e => console.warn(e));
+  const troca = !!perfilPub?.nome && perfilPub.nome !== d.nome, env = x => F.setDoc(F.doc(db, 'perfis', user.uid), { ...d, ...x, em: F.serverTimestamp() });
+  perfilEnviado = k; env(troca ? { nomeEm: F.serverTimestamp() } : perfilPub?.nomeEm ? { nomeEm: perfilPub.nomeEm } : {}).catch(e => { if (e.code != 'permission-denied' || !troca) throw e; return env({}) }) // regras antigas não têm nomeEm
+    .catch(e => { console.warn(e); if (troca && e.code == 'permission-denied' && user) { delete perfil.sujo; daNuvem(); pintar() } }); // recusado: volta ao nome do servidor
 }
+// O nome muda uma vez; depois, só 30 dias após a última mudança. O servidor confere.
+const nomePreso = () => { const a = perfilPub?.nome && 'nomeEm' in perfilPub ? (perfilPub.nomeEm?.toMillis?.() ?? Date.now()) + 30 * 864e5 : 0; return a > Date.now() ? a : 0 };
 // O mesmo perfil em todos os aparelhos: vale o do servidor, menos quando há mudança feita aqui e ainda não enviada (sujo)
 function daNuvem() {
   const x = perfilPub?.nome && limpaPerfil(perfilPub), eu = { ...euPessoa(), frase: minhaFrase() }; if (!x || apagando) return;
@@ -1203,19 +1207,21 @@ const TELAS = {
       p(T('Os lugares ficam só neste aparelho. Amigos veem apenas a quantidade.'))];
   },
   eu: () => {
-    const novo = !temNome(); rasc ??= { ...perfil, frase: minhaFrase(), nome: perfil.nome || (user.displayName || '').split(' ')[0].slice(0, 16) };
+    const novo = !temNome(), preso = !novo && nomePreso(); rasc ??= { ...perfil, frase: minhaFrase(), nome: perfil.nome || (user.displayName || '').split(' ')[0].slice(0, 16) };
     const q = { nome: rasc.nome, cor: rasc.cor, foto: minhaFoto(rasc), disc: disc?.cor, uid: user.uid }, temFoto = FOTO.test(user.photoURL || '');
     const chave = el('input', { type: 'checkbox', id: 'usafoto', checked: rasc.foto && !rasc.usaAv, onchange: e => { rasc.foto = e.target.checked; if (rasc.foto) rasc.usaAv = false; pintar() } });
     const it = [novo ? el('div', { className: 'cab' }, foto(q, 'g'), el('div', {}, h(T('Crie seu perfil')), p(T('É assim que as pessoas vão ver você.')))) : cab(perfil.nome, minhaFrase() || T('Seu perfil'), foto(q, 'g'), engrenagem()),
-      el('label', {}, T('Nome ou apelido'), el('input', { id: 'nome', maxLength: 16, autocomplete: 'off', value: rasc.nome, oninput: e => { rasc.nome = e.target.value } }))];
+      el('label', {}, T('Nome ou apelido'), el('input', { id: 'nome', maxLength: 16, autocomplete: 'off', value: preso ? perfil.nome : rasc.nome, disabled: !!preso, oninput: e => { rasc.nome = e.target.value; if (certeza == 'nome') { certeza = null; pintar() } } }))];
+    if (!novo) it.push(p(preso ? T`Você já mudou o nome. Pode mudar de novo em ${new Date(preso).toLocaleDateString(LOC)}.` : perfilPub?.nomeEm ? T('Se mudar o nome, só poderá mudar de novo depois de 30 dias.') : T('Você pode mudar o nome 1 vez. Depois, só a cada 30 dias.'), 'dica'));
     if (!novo) it.push(el('label', {}, T('Sua frase'), el('input', { id: 'frase', className: 'txt', maxLength: 100, autocomplete: 'off', placeholder: T('Ex.: Sempre por aí'), value: rasc.frase, oninput: e => { rasc.frase = e.target.value } })));
     if (!novo) it.push(opcao('ostatus', T('Meu status'), statusAgora() || T('Diga o que está fazendo'), () => { rascSt = null; ir('status') }), opcao('odesc', T('Mapa descoberto'), conta(descobertos().size, T('pedaço'), T('pedaços')), () => ir('descoberto')), opcao('omed', T('Medalhas'), T`${Object.keys(ganhas()).length} de ${MEDALHAS.length}, ${conta(seq().n, T('dia seguido'), T('dias seguidos'))}`, () => ir('medalhas')));
     const temAv = !!ler(rasc.avatar); it.push(botao('bavatar', temAv ? T('Mudar avatar') : T('Criar meu avatar'), () => { avEd ??= ler(rasc.avatar) || sortear(tenho); avParte = 'pele'; tela = 'avatar'; pintar() }, 'sec'));
     if (temAv) it.push(el('label', { className: 'chave' }, T('Usar meu avatar'), el('input', { type: 'checkbox', id: 'usaav', checked: !!rasc.usaAv, onchange: e => { rasc.usaAv = e.target.checked; pintar() } })));
     if (temFoto) it.push(el('label', { className: 'chave' }, T('Usar minha foto do Google'), chave));
     if (!q.foto) it.push(el('div', { className: 'cores', role: 'group', ariaLabel: T('Cor') }, ...CORES.map((c, i) => { const b = el('button', { id: 'cor' + i, ariaLabel: T('Cor ') + (i + 1), onclick: () => { rasc.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rasc.cor); return b })));
-    it.push(botao('salvar', novo ? T('Continuar') : T('Salvar'), () => {
-      const n = rasc.nome.trim().slice(0, 16); const fr = junta(rasc.frase || ''); erro = n ? reprova(n) || reprova(fr) : T('Escreva um nome ou apelido.'); if (erro) return pintar();
+    it.push(botao('salvar', novo ? T('Continuar') : certeza == 'nome' ? T('Toque de novo para mudar o nome') : T('Salvar'), () => {
+      const n = preso ? perfil.nome : rasc.nome.trim().slice(0, 16); const fr = junta(rasc.frase || ''); erro = n ? reprova(n) || reprova(fr) : T('Escreva um nome ou apelido.'); if (erro) return pintar();
+      if (!novo && n != perfil.nome && certeza != 'nome') { certeza = 'nome'; return pintar() } certeza = null;
       guardaPerfil({ ...rasc, nome: n, frase: novo ? perfil.frase : fr }); novo && !disc ? convidar() : ir(novo ? 'ver' : '')
     }));
     if (!novo) it.push(el('div', { className: 'numeros' }, ...[['namigos', amigos().length, T('amigo'), T('amigos'), 'amigos'], ['ncoms', (minhasC || []).length, T('comunidade'), T('comunidades'), 'comunidades'], ['nposts', (meusP || []).length, T('publicação'), T('publicações'), 'mural']].map(([id, n, a, b, t]) => el('button', { id, onclick: () => ir(t) }, el('b', { textContent: n }), el('small', { textContent: n == 1 ? a : b })))));

@@ -22,6 +22,9 @@ service cloud.firestore {
     function par(uid) { return me() < uid ? me() + '_' + uid : uid + '_' + me(); }
     function amigo(uid) { return get(/databases/$(db)/documents/amizades/$(par(uid))).data.status == 'aceita'; }
 
+    // Conta sendo apagada: o perfil é marcado antes, e o app apaga o login em seguida.
+    function saindo(uid) { return google() && me() == uid && get(/databases/$(db)/documents/perfis/$(uid)).data.get('saindo', false) == true; }
+
     // Redes sociais: só nomes de usuário (o app monta o link). A própria pessoa escolhe quem vê.
     match /redes/{uid} {
       function redeOk(k) { return !(k in novo()) || novo()[k] is string && novo()[k].matches('^[A-Za-z0-9._-]{1,60}$'); }
@@ -60,12 +63,20 @@ service cloud.firestore {
         && pt().D is int && pt().I is int && pt().S is int && pt().C is int
         && pt().D >= 0 && pt().I >= 0 && pt().S >= 0 && pt().C >= 0
         && pt().D + pt().I + pt().S + pt().C in [20, 21] && maior(pt()[novo().cor]);
+      allow delete: if saindo(uid);
     }
 
     // Amizade: um pede, só o outro aceita. Quem bloqueia é o único que desbloqueia.
     match /amizades/{id} {
       function velho() { return resource.data; }
       function mudou() { return novo().diff(velho()).affectedKeys(); }
+      // Laço (namoro, família...): um propõe, só o outro confirma, qualquer um desfaz.
+      function lacoOk() {
+        return !('laco' in novo())
+          || !velho().get('laco', {'ok': false}).ok && novo().laco.tipo in ['namoro', 'casamento', 'familia', 'melhor']
+            && (novo().laco == {'tipo': novo().laco.tipo, 'de': me(), 'ok': false}
+              || 'laco' in velho() && velho().laco.de != me() && novo().laco == {'tipo': velho().laco.tipo, 'de': velho().laco.de, 'ok': true});
+      }
       allow read: if google() && me() in velho().membros;
       allow create: if google()
         && novo().membros is list && novo().membros.size() == 2
@@ -79,7 +90,8 @@ service cloud.firestore {
         && (velho().status == 'pendente' && me() != velho().de && novo().status == 'aceita'
             && mudou().hasOnly(['status', 'nomes'])
             && novo().nomes.diff(velho().nomes).affectedKeys().hasOnly([me()]) && nomeOk(novo().nomes[me()])
-          || novo().status == 'bloqueada' && novo().por == me() && mudou().hasOnly(['status', 'por']));
+          || novo().status == 'bloqueada' && novo().por == me() && mudou().hasOnly(['status', 'por'])
+          || velho().status == 'aceita' && mudou().hasOnly(['laco']) && lacoOk());
       allow delete: if google() && me() in velho().membros && (velho().status != 'bloqueada' || velho().por == me());
     }
 
@@ -99,13 +111,18 @@ service cloud.firestore {
       }
       allow get: if google() && me() == uid;
       allow create: if google() && me() == uid && novo() == {'saldo': 0, 'feitas': [], 'dia': 0, 'op': 'inicio', 'ref': ''};
-      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'op', 'ref']) && (
+      function diav(d) { return d.get('diav', 0); }
+      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'op', 'ref'])
+        && (novo().op == 'visita' || diav(novo()) == diav(era())) && (
         novo().op == 'dia' && novo().dia == hoje() && hoje() > era().dia && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas
         || novo().op == 'disc' && missao('disc', 3) && existe('disc')
         || novo().op == 'redes' && missao('redes', 1) && existe('redes')
         || novo().op == 'mapa' && missao('mapa', 1) && existe('exato')
+        || novo().op == 'visita' && diav(novo()) == hoje() && hoje() > diav(era()) && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas && novo().dia == era().dia
+        || novo().op == 'comunidade' && missao('comunidade', 1) && novo().ref is string && exists(/databases/$(db)/documents/participa/$(novo().ref + '_' + me()))
         || novo().op == 'amigo' && missao('amigo', 2) && novo().ref is string && amigo(novo().ref)
         || novo().op == 'alerta' && gasto());
+      allow delete: if saindo(uid);
     }
 
     // Plaquinhas: todos veem por 1 hora. Criar exige gastar 1 rubi na mesma gravação.
@@ -133,6 +150,132 @@ service cloud.firestore {
           && novo().keys().hasOnly(['de', 'nome', 'texto', 'em']) && nomeOk(novo().nome)
           && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 200 && limpo(novo().texto);
         allow delete: if google() && (me() == resource.data.de || me() == placa().de);
+      }
+    }
+
+    // Comunidades: até 20 por pessoa (o id termina em 0 a 19). O total só muda junto com a entrada ou saída de alguém.
+    function textoOk(t, a, b) { return t is string && t.size() >= a && t.size() <= b && limpo(t); }
+    function denuncia() {
+      return !(me() in resource.data.denuncias) && resource.data.denuncias.size() < 20
+        && novo().diff(resource.data).affectedKeys().hasOnly(['denuncias']) && novo().denuncias == resource.data.denuncias.concat([me()]);
+    }
+    function membro(c) { return exists(/databases/$(db)/documents/participa/$(c + '_' + me())); }
+    function donoDe(c) { return get(/databases/$(db)/documents/comunidades/$(c)).data.dono == me(); }
+    match /comunidades/{c} {
+      function eu() { return /databases/$(db)/documents/participa/$(c + '_' + me()); }
+      allow read: if google();
+      allow create: if google() && novo().dono == me() && c.matches('^[A-Za-z0-9]+_1?[0-9]$') && c.split('_')[0] == me()
+        && novo().keys().hasOnly(['nome', 'sobre', 'cor', 'dono', 'total', 'denuncias', 'fechada', 'em']) && novo().em == request.time
+        && textoOk(novo().nome, 3, 40) && textoOk(novo().sobre, 0, 200) && novo().cor is string && novo().cor.size() == 7
+        && novo().total == 1 && novo().fechada == false && novo().denuncias == [] && existsAfter(eu());
+      allow update: if google() && (me() != resource.data.dono && denuncia()
+        || me() == resource.data.dono && novo().diff(resource.data).affectedKeys().hasOnly(['fechada']) && novo().fechada == true
+        || novo().diff(resource.data).affectedKeys().hasOnly(['total'])
+          && (novo().total == resource.data.total + 1 && !resource.data.fechada && !exists(eu()) && existsAfter(eu())
+            || novo().total == resource.data.total - 1 && exists(eu()) && !existsAfter(eu())));
+
+      match /topicos/{t} {
+        function resp(id) { return /databases/$(db)/documents/comunidades/$(c)/topicos/$(t)/respostas/$(id); }
+        allow read: if google();
+        allow create: if google() && membro(c) && novo().de == me() && nomeOk(novo().nome)
+          && novo().keys().hasOnly(['de', 'nome', 'titulo', 'texto', 'em', 'ult', 'n', 'ur', 'denuncias'])
+          && textoOk(novo().titulo, 3, 60) && textoOk(novo().texto, 0, 500)
+          && novo().em == request.time && novo().ult == request.time && novo().n == 0 && novo().ur == '' && novo().denuncias == [];
+        allow update: if google() && (me() != resource.data.de && denuncia()
+          || membro(c) && novo().diff(resource.data).affectedKeys().hasOnly(['ult', 'n', 'ur']) && novo().ult == request.time
+            && novo().n == resource.data.n + 1 && novo().ur is string && novo().ur.size() == 20 && !exists(resp(novo().ur)) && existsAfter(resp(novo().ur)));
+        allow delete: if google() && (me() == resource.data.de || donoDe(c));
+
+        match /respostas/{r} {
+          allow read: if google();
+          allow create: if google() && membro(c) && novo().de == me() && nomeOk(novo().nome)
+            && novo().keys().hasOnly(['de', 'nome', 'texto', 'em', 'denuncias']) && textoOk(novo().texto, 1, 300)
+            && novo().em == request.time && novo().denuncias == []
+            && getAfter(/databases/$(db)/documents/comunidades/$(c)/topicos/$(t)).data.ur == r;
+          allow update: if google() && me() != resource.data.de && denuncia();
+          allow delete: if google() && (me() == resource.data.de || donoDe(c));
+        }
+      }
+    }
+    // Quem participa de quê (aparece na comunidade e no perfil)
+    match /participa/{id} {
+      function com(c) { return /databases/$(db)/documents/comunidades/$(c); }
+      allow read: if google();
+      allow create: if google() && novo().uid == me() && id == novo().com + '_' + me()
+        && novo().keys().hasOnly(['uid', 'com', 'titulo', 'tom', 'nome', 'cor', 'foto', 'em']) && nomeOk(novo().nome)
+        && novo().cor is string && novo().cor.size() == 7 && novo().em == request.time
+        && (novo().foto == '' || novo().foto.size() < 400 && novo().foto.matches('https://lh3[.]googleusercontent[.]com/.*'))
+        && getAfter(com(novo().com)).data.nome == novo().titulo && getAfter(com(novo().com)).data.cor == novo().tom
+        && (exists(com(novo().com)) ? getAfter(com(novo().com)).data.total == get(com(novo().com)).data.total + 1 : getAfter(com(novo().com)).data.dono == me());
+      allow delete: if google() && me() == resource.data.uid
+        && getAfter(com(resource.data.com)).data.total == get(com(resource.data.com)).data.total - 1;
+    }
+
+    // Perfil público: nome, foto, cor e frase. Só dá para abrir um de cada vez, não listar todo mundo.
+    match /perfis/{uid} {
+      allow get: if google();
+      allow create, update: if google() && me() == uid && nomeOk(novo().nome) && novo().em == request.time
+        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'frase', 'em']) && textoOk(novo().frase, 0, 100) && aparenciaOk()
+        || google() && me() == uid && novo().keys().hasOnly(['saindo']) && novo().saindo == true;
+      allow delete: if google() && me() == uid;
+    }
+    function aparenciaOk() {
+      return novo().cor is string && novo().cor.size() == 7
+        && (novo().foto == '' || novo().foto.size() < 400 && novo().foto.matches('https://lh3[.]googleusercontent[.]com/.*'))
+        && (novo().disc == '' || novo().disc == get(/databases/$(db)/documents/disc/$(me())).data.cor);
+    }
+
+    // Mural: 've' diz quem pode ler ('todos' ou a lista de amigos). O id começa com o tempo invertido, para os novos virem primeiro.
+    match /posts/{id} {
+      function era() { return resource.data; }
+      function com(c) { return /databases/$(db)/documents/posts/$(id)/comentarios/$(c); }
+      function le(d) { return 'todos' in d.ve || me() in d.ve || me() == d.de; }
+      function mudou() { return novo().diff(era()).affectedKeys(); }
+      allow read: if google() && ('todos' in resource.data.ve || me() in resource.data.ve || me() == resource.data.de);
+      allow create: if google() && novo().de == me() && nomeOk(novo().nome) && aparenciaOk() && novo().em == request.time
+        && id.matches('^[0-9]{13}[A-Za-z0-9]{20}$') && int(id[0:13]) > 9999999999999 - request.time.toMillis() - 600000
+        && novo().keys().hasOnly(['de', 'nome', 'cor', 'foto', 'disc', 'texto', 've', 'em', 'curtidas', 'n', 'ur', 'denuncias'])
+        && textoOk(novo().texto, 1, 300) && novo().ve is list && novo().ve.size() >= 1 && novo().ve.size() <= 500
+        && novo().curtidas == [] && novo().n == 0 && novo().ur == '' && novo().denuncias == [];
+      allow update: if google() && le(era()) && (me() != era().de && denuncia()
+        || me() == era().de && mudou().hasOnly(['ve']) && era().ve.hasAll(novo().ve)
+        || mudou().hasOnly(['curtidas']) && era().curtidas.size() < 1000
+          && (!(me() in era().curtidas) && novo().curtidas == era().curtidas.concat([me()]) || me() in era().curtidas && novo().curtidas == era().curtidas.removeAll([me()]))
+        || mudou().hasOnly(['n', 'ur']) && novo().n == era().n + 1 && novo().ur is string && novo().ur.size() == 20 && !exists(com(novo().ur)) && existsAfter(com(novo().ur)));
+      allow delete: if google() && me() == era().de;
+
+      match /comentarios/{c} {
+        function post() { return get(/databases/$(db)/documents/posts/$(id)).data; }
+        allow read: if google() && le(post());
+        allow create: if google() && le(post()) && novo().de == me() && nomeOk(novo().nome)
+          && novo().keys().hasOnly(['de', 'nome', 'texto', 'em', 'denuncias']) && textoOk(novo().texto, 1, 300)
+          && novo().em == request.time && novo().denuncias == [] && getAfter(/databases/$(db)/documents/posts/$(id)).data.ur == c;
+        allow update: if google() && le(post()) && me() != resource.data.de && denuncia();
+        allow delete: if google() && (me() == resource.data.de || me() == post().de);
+      }
+    }
+
+    // Conversas: só entre amigos. O id é o mesmo da amizade.
+    match /conversas/{id} {
+      function era() { return resource.data; }
+      function dupla() { return id.split('_'); }
+      function amigos() { return get(/databases/$(db)/documents/amizades/$(id)).data.status == 'aceita'; }
+      function msg(m) { return /databases/$(db)/documents/conversas/$(id)/msgs/$(m); }
+      function nova() { return novo().de == me() && novo().ult == request.time && novo().ur is string && novo().ur.size() == 20 && amigos() && !exists(msg(novo().ur)) && existsAfter(msg(novo().ur)); }
+      allow read: if google() && me() in resource.data.membros;
+      allow create: if google() && me() in dupla() && novo().membros == dupla() && nova()
+        && novo().keys().hasOnly(['membros', 'de', 'ult', 'ur', 'lida']) && novo().lida.keys().hasOnly([me()]) && novo().lida[me()] == request.time;
+      allow update: if google() && me() in era().membros
+        && novo().diff(era()).affectedKeys().hasOnly(['de', 'ult', 'ur', 'lida'])
+        && novo().lida.diff(era().lida).affectedKeys().hasOnly([me()]) && novo().lida[me()] == request.time
+        && (novo().diff(era()).affectedKeys().hasOnly(['lida']) || nova());
+
+      match /msgs/{m} {
+        allow read: if google() && me() in dupla();
+        allow create: if google() && me() in dupla() && novo().de == me() && novo().em == request.time && amigos()
+          && novo().keys().hasOnly(['de', 'texto', 'em']) && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 500
+          && getAfter(/databases/$(db)/documents/conversas/$(id)).data.ur == m;
+        allow delete: if google() && me() == resource.data.de;
       }
     }
 

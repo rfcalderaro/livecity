@@ -15,6 +15,8 @@ Alertas (`placas/{id}`): frase de até 30 letras no mapa por 1 hora, com mensage
 
 Lugares (`lugares.js`): sugere check-in em mercado, academia, shopping etc. com dados do OpenStreetMap (Overpass). Só a região vai na busca; visitas, casa e trabalho ficam no aparelho.
 
+Rede social: `perfis` (nome, foto, frase), `posts` (mural; `ve` lista quem pode ler, e o id começa com o tempo invertido para os novos virem primeiro sem índice), `conversas` (só entre amigos), `comunidades` e `participa`. O laço entre amigos fica em `amizades/{par}.laco` e só vale com o aceite dos dois. Mensagens não têm criptografia de ponta a ponta: quem administra o projeto no Firebase consegue ler.
+
 Privacidade: a pessoa começa invisível. Em "Só amigos", amigos veem o ponto exato. Em "Todos", quem fez login vê a área aproximada (cerca de 500 m), e amigos veem o ponto exato. Ao voltar para invisível, a posição é apagada.
 
 O primeiro protótipo, em forma de jogo, está no histórico do git.

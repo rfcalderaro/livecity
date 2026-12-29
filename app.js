@@ -2,12 +2,12 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=6';
+import * as F from './vendor/firebase.js?v=7';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=6';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=6';
-import { REDES, OK, usuario } from './redes.js?v=6';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=6';
+import { improprio, temLink } from './moderacao.js?v=7';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=7';
+import { REDES, OK, usuario } from './redes.js?v=7';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=7';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -17,6 +17,8 @@ const FOTO = /^https:\/\/lh3\.googleusercontent\.com\/[\w\-./=]+$/;
 const FRESCO = 10 * 60000, AMIGO_ATE = 12 * 3600000, GRADE = 200;
 const guarda = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { } } };
 
+let todosP = null, meP = null, meusP = null, coments = null, postA = null, rascP = null, convs = null, msgs = null, convA = null, perfis = new Map(), perfilPub = undefined, volta = null;
+let rascC = null, rascT = null, busca = '', comA = null, topA = null, com = null, tops = null, resps = null, membros = null, coms = null, minhasC = null, delasC = null;
 let auth, db, user = null, carregando = !!cfg, erro = '', minha = null, watch = null, trava = null, mapa = null, pinos = {}, enquadrado = '', livre = false;
 let disc = null, discLido = false, prova = null, redes = null, rascR = null, carteira = null, placas = new Map(), falas = [], ouvFalas = null, aberta = null, rascA = null, rascF = '', convida = false, enviando = false, dela = null, ouvDela = null; // disc: resultado salvo; prova: respostas em andamento
 let modo = 'nada', tela = 'entrar', sel = null, certeza = null, rasc = null, ultExato = null, ultArea = null, pintado = '';
@@ -37,10 +39,12 @@ const MSG = {
 addEventListener('input', () => { const e = $('folha').querySelector('.erro'); if (e) { erro = ''; pintado = pintado.replace(e.outerHTML, ''); e.remove() } });
 const falha = e => { console.warn(e); erro = MSG[e.code] ?? 'Não deu certo. Confira a internet e tente de novo.' };
 const tentar = fn => async () => { erro = ''; try { await fn() } catch (e) { falha(e) } pintar() };
+const junta = t => t.trim().replace(/\s+/g, ' ');
+const unica = fn => tentar(async () => { if (enviando) return; enviando = true; try { await fn() } finally { enviando = false } });
 
 export function dist(a, b) { const r = Math.PI / 180, s = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(s)) }
 const mostraDist = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`;
-const ha = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)} h` };
+const ha = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `há ${Math.floor(m / 1440)} d` };
 const arred = x => Math.round(x * GRADE) / GRADE;
 const temNome = () => !!perfil.nome;
 const minhaFoto = p => p.foto && FOTO.test(user?.photoURL || '') ? user.photoURL : '';
@@ -64,25 +68,26 @@ function pessoa(u) {
   return null;
 }
 const pessoas = () => [...new Set([...publico.keys(), ...exatos.keys()])].filter(u => u != user?.uid).map(pessoa).filter(Boolean);
-const nomeDe = u => pessoa(u)?.nome || String(amizades.get(u)?.nomes?.[u] || publico.get(u)?.nome || 'pessoa').slice(0, 16);
+const nomeDe = u => pessoa(u)?.nome || perfis.get(u)?.nome || String(amizades.get(u)?.nomes?.[u] || publico.get(u)?.nome || membros?.find(m => m.uid == u)?.nome || 'pessoa').slice(0, 16);
 
 const pedir = u => tentar(async () => {
   if (!temNome()) return ir('eu')
   await F.setDoc(F.doc(db, 'amizades', idPar(u)), { membros: [user.uid, u].sort(), de: user.uid, status: 'pendente', nomes: { [user.uid]: perfil.nome }, em: F.serverTimestamp() });
 });
 const aceitar = u => tentar(() => F.updateDoc(F.doc(db, 'amizades', idPar(u)), { status: 'aceita', ['nomes.' + user.uid]: perfil.nome || 'Amizade' }));
-const apagar = u => tentar(() => F.deleteDoc(F.doc(db, 'amizades', idPar(u))));
+const tirarDoMural = async u => { for (const x of (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('de', '==', user.uid)))).docs) if (x.data().ve.includes(u)) await F.updateDoc(x.ref, { ve: F.arrayRemove(u) }) };
+const apagar = u => tentar(async () => { const era = amizades.get(u)?.status == 'aceita'; await F.deleteDoc(F.doc(db, 'amizades', idPar(u))); if (era) await tirarDoMural(u) });
 const confirmar = (chave, fn) => () => { if (certeza != chave) { certeza = chave; return pintar() } certeza = null; fn() };
 const bloquear = u => tentar(async () => {
   const r = F.doc(db, 'amizades', idPar(u));
-  if (amizades.has(u)) await F.updateDoc(r, { status: 'bloqueada', por: user.uid });
+  if (amizades.has(u)) { const era = amizades.get(u).status == 'aceita'; await F.updateDoc(r, { status: 'bloqueada', por: user.uid }); if (era) tirarDoMural(u).catch(e => console.warn(e)) }
   else await F.setDoc(r, { membros: [user.uid, u].sort(), de: user.uid, status: 'bloqueada', por: user.uid, nomes: { [user.uid]: perfil.nome || 'Alguém' }, em: F.serverTimestamp() });
   sel = null; tela = '';
 });
 
 function ouvir() {
   for (const f of ouvintes) f(); for (const f of ouvExato.values()) f();
-  ouvintes = []; ouvExato.clear(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; placas.clear(); aberta = null; ouvirFalas(null); convida = false;
+  ouvintes = []; ouvExato.clear(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; placas.clear(); aberta = null; ouvirFalas(null); convida = false;
   tela = !user ? 'entrar' : temNome() ? '' : 'eu'; rasc = null; carregando = !!user; pintar(); if (!user) return;
   const ruim = e => { carregando = false; falha(e); pintar() };
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'publico'), F.orderBy('em', 'desc'), F.limit(100)), s => {
@@ -98,8 +103,8 @@ function ouvir() {
     pintar();
   }, ruim));
   ouvintes.push(F.onSnapshot(F.doc(db, 'disc', user.uid), { includeMetadataChanges: true }, d => {
-    const primeira = !discLido; discLido = true; const x = d.data(); disc = x && Object.hasOwn(TIPOS, x.cor) && !d.metadata.hasPendingWrites ? x : null;
-    if (disc) { prova = null; guarda.set('lc_prova', null); ultExato = ultArea = null; publicar() }
+    const primeira = !discLido; discLido = true; const x = d.data();
+    if (x && Object.hasOwn(TIPOS, x.cor) && !d.metadata.hasPendingWrites) recebeDisc(x); else salvarPerfil();
     if (primeira && !x && temNome() && !tela && guarda.get('lc_disc_visto') != user.uid) return convidar(); pintar();
   }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'placas'), F.where('em', '>', new Date(Date.now() - HORA)), F.orderBy('em', 'desc'), F.limit(80)), s => {
@@ -107,10 +112,14 @@ function ouvir() {
   }, e => console.warn(e)));
   let criou = false; // uma tentativa só: se o servidor recusar, a escuta avisa de novo e viraria um laço
   ouvintes.push(F.onSnapshot(F.doc(db, 'carteiras', user.uid), d => {
-    if (!d.exists()) { if (!d.metadata.fromCache && !criou) criou = true, F.setDoc(d.ref, { saldo: 0, feitas: [], dia: 0, op: 'inicio', ref: '' }).catch(e => console.warn(e)); return }
+    if (!d.exists()) { if (!d.metadata.fromCache && !criou) criou = true, F.setDoc(d.ref, { saldo: 0, feitas: [], dia: 0, op: 'inicio', ref: '' }).then(() => { if (user && !carteira) { carteira = { saldo: 0, feitas: [], dia: 0, op: 'inicio', ref: '' }; pintar() } }, e => console.warn(e)); return }
     carteira = d.data(); pintar();
   }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.doc(db, 'redes', user.uid), d => { redes = d.data() || null; pintar() }, e => console.warn(e)));
+  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'participa'), F.where('uid', '==', user.uid)), s => { minhasC = s.docs.map(d => d.data()); pintar() }, e => console.warn(e)));
+  ouvintes.push(F.onSnapshot(F.doc(db, 'perfis', user.uid), d => { perfilPub = d.data() || null; salvarPerfil(); pintar() }, e => console.warn(e)));
+  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'posts'), F.where('de', '==', user.uid), F.limit(30)), s => { meusP = dados(s); pintar() }, e => console.warn(e)));
+  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'conversas'), F.where('membros', 'array-contains', user.uid)), s => { convs = dados(s).sort((a, b) => quando(b.ult) - quando(a.ult)); pintar() }, e => console.warn(e)));
   limparAntigo();
 }
 // Redes da pessoa aberta na tela; se ela mostra só para amigos, o servidor recusa e nada aparece
@@ -132,13 +141,14 @@ function limparAntigo() {
 }
 
 // ---- Rubis e alertas (o servidor confere cada ganho e cada gasto)
-const hoje = () => Math.floor((Date.now() - 10800000) / 86400000);
+const diaDe = ms => Math.floor((ms - 10800000) / 86400000), hoje = () => diaDe(Date.now());
 const amigos = () => [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u);
-const MISSOES = [['dia', 'Entrar hoje', 1, () => true], ['disc', 'Descobrir sua cor no teste DISC', 3, () => !!disc, 'disc'], ['amigo', 'Fazer o primeiro amigo', 2, () => amigos().length > 0, 'gente'], ['mapa', 'Aparecer no mapa', 1, () => modo != 'nada' && !!ultExato, 'ver'], ['redes', 'Adicionar uma rede social', 1, () => !!redes, 'redes']];
-const feita = op => op == 'dia' ? carteira.dia >= hoje() : carteira.feitas.includes(op);
+const MISSOES = [['dia', 'Entrar hoje', 1, () => true], ['disc', 'Descobrir sua cor no teste DISC', 3, () => !!disc, 'disc'], ['amigo', 'Fazer o primeiro amigo', 2, () => amigos().length > 0, 'gente'], ['mapa', 'Aparecer no mapa', 1, () => modo != 'nada' && !!ultExato, 'ver'], ['redes', 'Adicionar uma rede social', 1, () => !!redes, 'redes'], ['comunidade', 'Entrar em uma comunidade', 1, () => !!minhasC?.length, 'comunidades'], ['visita', 'Visitar um lugar', 1, () => meus().visitas.some(v => v.tipo != 'casa' && diaDe(v.em) == hoje()), 'lugares']];
+const DIARIA = { dia: 'dia', visita: 'diav' };
+const feita = op => DIARIA[op] ? (carteira[DIARIA[op]] || 0) >= hoje() : carteira.feitas.includes(op);
 const resgatar = ([op, , valor]) => tentar(async () => {
   if (enviando) return; enviando = true; pintar();
-  try { await F.setDoc(F.doc(db, 'carteiras', user.uid), { saldo: carteira.saldo + valor, feitas: op == 'dia' ? carteira.feitas : [...carteira.feitas, op], dia: op == 'dia' ? hoje() : carteira.dia, op, ref: op == 'amigo' ? amigos()[0] : '' }) } finally { enviando = false }
+  try { await F.setDoc(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo + valor, ...DIARIA[op] ? { [DIARIA[op]]: hoje() } : { feitas: [...carteira.feitas, op] }, op, ref: op == 'amigo' ? amigos()[0] : op == 'comunidade' ? minhasC[0].com : '' }) } finally { enviando = false }
 });
 // ---- Plaquinhas no mapa: 1 hora, 1 rubi, com mensagem ou conversa em grupo
 const HORA = 3600000, DENUNCIAS = 3;
@@ -170,6 +180,147 @@ function ouvirFalas(id) {
   if (ouvFalas?.id == id) return; ouvFalas?.f(); ouvFalas = null; falas = []; if (!id) return;
   const o = ouvFalas = { id, f: () => { } }; o.f = F.onSnapshot(F.query(F.collection(db, 'placas', id, 'falas'), F.orderBy('em', 'desc'), F.limit(50)), s => { if (ouvFalas != o) return; falas = s.docs.map(d => ({ id: d.id, ...d.data() })).reverse(); pintar() }, e => console.warn(e));
 }
+// ---- Laços entre amigos: um propõe, o outro confirma
+const LACOS = { namoro: 'Namoro', casamento: 'Casamento', familia: 'Família', melhor: 'Melhor amizade' };
+const lacoDe = u => { const a = amizades.get(u); return a?.status == 'aceita' && a.laco && Object.hasOwn(LACOS, a.laco.tipo) ? a.laco : null };
+const propostas = () => [...amizades.keys()].filter(u => { const l = lacoDe(u); return l && !l.ok && l.de != user.uid });
+const laco = (u, v) => tentar(() => F.updateDoc(F.doc(db, 'amizades', idPar(u)), { laco: v || F.deleteField() }));
+
+// ---- Comunidades
+// Uma escuta por assunto; troca só quando a chave muda e fecha quando a tela sai
+const canais = {};
+function canal(nome, chave, q, cb) {
+  if ((canais[nome]?.chave || null) == (chave || null)) return; canais[nome]?.f(); delete canais[nome]; cb(null); if (!chave) return;
+  const o = canais[nome] = { chave, f: () => { } }; o.f = F.onSnapshot(q(), s => { if (canais[nome] == o) { cb(s); pintar() } }, e => { if (canais[nome] == o) { falha(e); pintar() } });
+}
+const dados = s => s && s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
+const quando = t => t?.toMillis?.() || Date.now();
+const some = x => (x.denuncias || []).length >= DENUNCIAS || (x.denuncias || []).includes(user?.uid) || amizades.get(x.de || x.dono)?.status == 'bloqueada' || improprio([x.nome, x.titulo, x.sobre, x.texto].filter(Boolean).join(' '));
+function ouvirTelas() {
+  const u = user?.uid, t = tela, c = u && comA && ['com', 'membros', 'topico', 'novotopico'].includes(t) ? comA : null, col = (...k) => F.collection(db, 'comunidades', ...k);
+  canal('lista', u && t == 'comunidades' && u, () => F.query(col(), F.orderBy('total', 'desc'), F.limit(100)), s => { coms = dados(s) });
+  canal('com', c, () => F.doc(db, 'comunidades', c), d => { com = d && (d.exists() ? { id: d.id, ...d.data() } : { sumiu: true }) });
+  canal('tops', c, () => F.query(col(c, 'topicos'), F.orderBy('ult', 'desc'), F.limit(40)), s => { tops = dados(s) });
+  canal('membros', c && t == 'membros' && c, () => F.query(F.collection(db, 'participa'), F.where('com', '==', c), F.limit(100)), s => { membros = dados(s) });
+  canal('resps', c && t == 'topico' && topA, () => F.query(col(c, 'topicos', topA, 'respostas'), F.orderBy('em', 'desc'), F.limit(50)), s => { resps = dados(s)?.reverse() ?? null });
+  const mural = u && ['mural', 'post'].includes(t);
+  canal('todosP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', 'todos'), F.limit(40)), s => { todosP = dados(s) });
+  canal('meP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', u), F.limit(40)), s => { meP = dados(s) });
+  canal('coments', u && t == 'post' && postA, () => F.query(F.collection(db, 'posts', postA, 'comentarios'), F.orderBy('em', 'desc'), F.limit(50)), s => { coments = dados(s)?.reverse() ?? null });
+  canal('msgs', u && t == 'conversa' && convA && idPar(convA), () => F.query(F.collection(db, 'conversas', idPar(convA), 'msgs'), F.orderBy('em', 'desc'), F.limit(80)), s => { msgs = dados(s)?.reverse() ?? null });
+  const p1 = u && (t == 'pessoa' ? sel : t == 'conversa' ? convA : null);
+  canal('perfil', p1, () => F.doc(db, 'perfis', p1), d => { if (d) guardarPerfil(d.id, d.data()) });
+  if (u && t == 'conversas') for (const a of amigos()) verPerfil(a);
+  canal('delas', u && t == 'pessoa' && sel, () => F.query(F.collection(db, 'participa'), F.where('uid', '==', sel), F.limit(30)), s => { delasC = dados(s) });
+}
+// ---- Perfil público (nome, foto, cor e frase)
+const limpaPerfil = d => d && !d.saindo ? { nome: String(d.nome || 'Alguém').slice(0, 16), cor: /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : CORES[3], foto: FOTO.test(d.foto || '') ? d.foto : '', disc: Object.hasOwn(TIPOS, d.disc) ? d.disc : '', frase: improprio(d.frase || '') ? '' : String(d.frase || '').slice(0, 100) } : null;
+const guardarPerfil = (u, d) => perfis.set(u, limpaPerfil(d));
+const verPerfil = u => { if (perfis.has(u)) return; perfis.set(u, null); F.getDoc(F.doc(db, 'perfis', u)).then(d => { guardarPerfil(u, d.data()); pintar() }, e => console.warn(e)) };
+let perfilEnviado = '';
+function salvarPerfil() { // grava só quando algo mudou; discLido evita apagar a cor antes de ela chegar
+  if (!user || !temNome() || perfilPub === undefined || !discLido) return; const d = { ...euPessoa(), frase: perfil.frase ?? perfilPub?.frase ?? '' }, k = user.uid + JSON.stringify(d);
+  if (perfilPub && !perfilPub.saindo && Object.keys(d).every(c => perfilPub[c] === d[c]) || perfilEnviado == k) return;
+  perfilEnviado = k; F.setDoc(F.doc(db, 'perfis', user.uid), { ...d, em: F.serverTimestamp() }).catch(e => console.warn(e));
+}
+const minhaFrase = () => perfil.frase ?? perfilPub?.frase ?? '';
+
+// ---- Mural
+const topoId = () => String(9999999999999 - Date.now()) + F.doc(F.collection(db, 'posts')).id; // tempo invertido: os novos vêm primeiro
+const doMural = () => {
+  const m = new Map(); for (const x of [...todosP || [], ...meP || [], ...meusP || []]) if (x.de == user.uid || !some(x) && (x.ve?.includes('todos') || amizades.get(x.de)?.status == 'aceita')) m.set(x.id, x);
+  return [...m.values()].sort((a, b) => a.id < b.id ? -1 : 1);
+};
+const publicarPost = unica(async () => {
+  const texto = junta(rascP.texto); erro = texto ? reprova(texto) : 'Escreva alguma coisa.'; if (erro) return;
+  await F.setDoc(F.doc(db, 'posts', topoId()), { de: user.uid, ...euPessoa(), texto, ve: rascP.para == 'todos' ? ['todos'] : [user.uid, ...amigos()].slice(0, 500), em: F.serverTimestamp(), curtidas: [], n: 0, ur: '', denuncias: [] }); rascP.texto = ''; const c = $('ptxt'); if (c) c.value = '';
+});
+const curtir = x => tentar(() => F.updateDoc(F.doc(db, 'posts', x.id), { curtidas: x.curtidas.includes(user.uid) ? F.arrayRemove(user.uid) : F.arrayUnion(user.uid) }));
+const comentar = tentar(async () => {
+  const texto = junta(rascF); if (!texto) return; erro = reprova(texto); if (erro) return;
+  const t = F.doc(db, 'posts', postA), r = F.doc(F.collection(t, 'comentarios')), b = F.writeBatch(db); rascF = '';
+  b.set(r, { de: user.uid, nome: perfil.nome, texto, em: F.serverTimestamp(), denuncias: [] }); b.update(t, { n: F.increment(1), ur: r.id });
+  try { await b.commit() } catch (e) { rascF = texto; throw e }
+});
+const irPost = id => { ir('post'); postA = id; pintar() };
+const autor = x => ({ nome: x.nome, cor: /^#[0-9a-f]{6}$/i.test(x.cor) ? x.cor : CORES[3], foto: FOTO.test(x.foto || '') ? x.foto : '', disc: x.disc });
+// Novidades nas minhas publicações: compara com o que já vi neste aparelho
+let vistos = null;
+const lerVistos = () => { if (vistos?.uid != user.uid) { vistos = { uid: user.uid, p: {} }; try { vistos.p = JSON.parse(guarda.get('lc_vistos_' + user.uid)) || {} } catch { } } return vistos.p };
+const novasEm = x => { const [c, n] = lerVistos()[x.id] || [0, 0], cs = x.curtidas.filter(u => u != user.uid).length; return [Math.max(0, cs - c), Math.max(0, x.n - n)] };
+const novidades = () => (meusP || []).map(x => [x, ...novasEm(x)]).filter(([, a, b]) => a || b);
+function verPost(x) { if (x?.de != user.uid) return; const v = lerVistos(), a = [x.curtidas.filter(u => u != user.uid).length, x.n]; if (v[x.id]?.join() != a.join()) { v[x.id] = a; const vivos = new Set((meusP || []).map(p => p.id)); for (const k in v) if (!vivos.has(k)) delete v[k]; guarda.set('lc_vistos_' + user.uid, JSON.stringify(v)) } }
+function cartao(x, inteiro) {
+  const meu = x.de == user.uid, curti = x.curtidas.includes(user.uid), so = !x.ve.includes('todos');
+  const c = botao('cu' + x.id, '', curtir(x), 'acao' + (curti ? ' curti' : '')); c.innerHTML = CORACAO; c.append(String(x.curtidas.length || '')); c.ariaLabel = `${curti ? 'Descurtir' : 'Curtir'}, ${conta(x.curtidas.length, 'curtida', 'curtidas')}`; c.setAttribute('aria-pressed', curti);
+  const m = botao('cm' + x.id, '', () => irPost(x.id), 'acao'); m.innerHTML = BALAO; m.append(String(x.n || '')); m.ariaLabel = conta(x.n, 'comentário', 'comentários');
+  return el('article', { className: 'post' }, el('button', { id: 'pa' + x.id, className: 'linha', onclick: () => meu ? ir('eu') : abrir(x.de) }, foto(autor(x)), el('span', {}, el('b', { textContent: meu ? 'Você' : x.nome }), el('small', { textContent: ha(quando(x.em)) + (so ? ' · só amigos' : '') }))),
+    inteiro ? el('p', { className: 'dito', textContent: x.texto }) : el('button', { id: 'pt' + x.id, className: 'dito', textContent: x.texto, onclick: () => irPost(x.id) }), el('div', { className: 'acoes' }, c, m));
+}
+
+// ---- Conversas entre amigos
+const convDe = u => convs?.find(c => c.id == idPar(u));
+const naoLida = c => c && c.de != user.uid && quando(c.ult) > (c.lida?.[user.uid] ? quando(c.lida[user.uid]) : 0) && amizades.get(c.membros.find(m => m != user.uid))?.status == 'aceita';
+const naoLidas = () => (convs || []).filter(naoLida).length;
+const irConv = u => { ir('conversa'); convA = u; pintar() };
+const enviarMsg = tentar(async () => {
+  const texto = rascF.trim().slice(0, 500), id = idPar(convA); if (!texto) return; rascF = '';
+  const c = F.doc(db, 'conversas', id), m = F.doc(F.collection(c, 'msgs')), b = F.writeBatch(db), t = F.serverTimestamp(); b.set(m, { de: user.uid, texto, em: t });
+  convDe(convA) ? b.update(c, { de: user.uid, ult: t, ur: m.id, ['lida.' + user.uid]: t }) : b.set(c, { membros: id.split('_'), de: user.uid, ult: t, ur: m.id, lida: { [user.uid]: t } });
+  try { await b.commit() } catch (e) { rascF = texto; throw e }
+});
+let marcando = '';
+function marcarLida() { const c = tela == 'conversa' && !document.hidden && convDe(convA), k = c && c.id + c.ur; if (!c || !naoLida(c) || marcando == k) return; marcando = k; F.updateDoc(F.doc(db, 'conversas', c.id), { ['lida.' + user.uid]: F.serverTimestamp() }).catch(e => console.warn(e)) }
+
+// ---- Apagar a conta e o que é da pessoa
+const apagarConta = tentar(async () => {
+  await F.reauthenticateWithPopup(user, new F.GoogleAuthProvider()); const u = user.uid, D = (...k) => F.doc(db, ...k), tira = r => F.deleteDoc(r), lista = async (col, campo, op) => (await F.getDocs(F.query(F.collection(db, col), F.where(campo, op, u)))).docs;
+  modo = 'nada'; guarda.set('lc_modo', null); pararGps(); ultExato = ultArea = null;
+  for (const d of await lista('placas', 'de', '==')) await tira(d.ref);
+  for (const d of await lista('posts', 'de', '==')) await tira(d.ref);
+  for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
+  for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
+  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u));
+  await F.setDoc(D('perfis', u), { saindo: true }); await tira(D('carteiras', u)); await tira(D('disc', u)); await tira(D('perfis', u));
+  for (const k of ['lc_perfil', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u]) guarda.set(k, null);
+  perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
+});
+const irCom = (t, c, top) => { ir(t); comA = c; topA = top || null; pintar() };
+const sou = c => !!minhasC?.some(m => m.com == c);
+const ficha = (c, titulo, tom) => { const { nome, cor, foto } = euPessoa(); return { uid: user.uid, com: c, titulo, tom, nome, cor, foto, em: F.serverTimestamp() } };
+const criarCom = unica(async () => {
+  const nome = junta(rascC.nome), sobre = junta(rascC.sobre); erro = nome.length < 3 ? 'O nome precisa de pelo menos 3 letras.' : reprova(nome) || reprova(sobre); if (erro) return;
+  const usados = new Set((minhasC || []).map(m => m.com)); let n = +guarda.get('lc_ncom_' + user.uid) || 0;
+  for (; n < 20; n++) {
+    const id = user.uid + '_' + n; if (usados.has(id) || (await F.getDoc(F.doc(db, 'comunidades', id))).exists()) continue;
+    const b = F.writeBatch(db); b.set(F.doc(db, 'comunidades', id), { nome, sobre, cor: rascC.cor, dono: user.uid, total: 1, denuncias: [], fechada: false, em: F.serverTimestamp() });
+    b.set(F.doc(db, 'participa', id + '_' + user.uid), ficha(id, nome, rascC.cor)); await b.commit();
+    guarda.set('lc_ncom_' + user.uid, n + 1); rascC = null; return irCom('com', id);
+  }
+  erro = 'Você já criou o máximo de 20 comunidades.';
+});
+const entrarSair = c => unica(async () => {
+  const dentro = sou(c.id), b = F.writeBatch(db), m = F.doc(db, 'participa', c.id + '_' + user.uid);
+  b.update(F.doc(db, 'comunidades', c.id), { total: F.increment(dentro ? -1 : 1) }); dentro ? b.delete(m) : b.set(m, ficha(c.id, c.nome, c.cor)); await b.commit();
+});
+const criarTop = unica(async () => {
+  const titulo = junta(rascT.titulo), texto = junta(rascT.texto); erro = titulo.length < 3 ? 'Escreva o assunto do tópico.' : reprova(titulo) || reprova(texto); if (erro) return;
+  const t = F.serverTimestamp(), r = await F.addDoc(F.collection(db, 'comunidades', comA, 'topicos'), { de: user.uid, nome: perfil.nome, titulo, texto, em: t, ult: t, n: 0, ur: '', denuncias: [] }); rascT = null; irCom('topico', comA, r.id);
+});
+const responderTop = tentar(async () => {
+  const texto = junta(rascF); if (!texto) return; erro = reprova(texto); if (erro) return;
+  const t = F.doc(db, 'comunidades', comA, 'topicos', topA), r = F.doc(F.collection(t, 'respostas')), b = F.writeBatch(db); rascF = '';
+  b.set(r, { de: user.uid, nome: perfil.nome, texto, em: F.serverTimestamp(), denuncias: [] }); b.update(t, { ult: F.serverTimestamp(), n: F.increment(1), ur: r.id });
+  try { await b.commit() } catch (e) { rascF = texto; throw e }
+});
+const denunciarEm = (cam, x, volta) => tentar(async () => { await F.updateDoc(F.doc(db, ...cam), { denuncias: [...x.denuncias, user.uid] }); volta?.() });
+const apagarEm = (cam, volta) => tentar(async () => { await F.deleteDoc(F.doc(db, ...cam)); volta?.() });
+const encerrar = c => tentar(async () => { await F.updateDoc(F.doc(db, 'comunidades', c), { fechada: true }); ir('comunidades') });
+const selo = (nome, cor, cls = '') => { const f = el('div', { className: 'foto selo ' + cls, textContent: String(nome || '?').trim().charAt(0).toUpperCase() }); f.style.backgroundColor = /^#[0-9a-f]{6}$/i.test(cor) ? cor : CORES[3]; return f };
+const voltar = fn => el('button', { id: 'volta', className: 'x', ariaLabel: 'Voltar', textContent: '‹', onclick: fn });
+const conta = (n, um, varios) => `${n} ${n == 1 ? um : varios}`;
+const linhaCom = (id, nome, cor, sub) => el('button', { id: 'co' + id, className: 'linha', onclick: () => irCom('com', id) }, selo(nome, cor), el('span', {}, el('b', { textContent: nome }), ...sub ? [el('small', { textContent: sub })] : []));
+
 const abrirPlaca = id => { livre = true; ir('placa'); aberta = id; const a = placas.get(id); pintar(); if (a) { mapa.setView([a.lat, a.lng], Math.max(mapa.getZoom(), 16), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) } };
 function novaPlaca() {
   ir('alerta'); if (!$('alvo').hidden) { livre = true; const c = minha || mapa.getCenter(); mapa.setView([c.lat, c.lng], 17, { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2], { animate: false }) }
@@ -225,7 +376,9 @@ function proxima() {
 }
 const guardarProva = () => guarda.set('lc_prova', JSON.stringify({ uid: user.uid, r: prova.r }));
 function responder(t) { prova.r.push(t); if (prova.r.length <= 20) guardarProva(); proxima() }
-const salvarDisc = tentar(async () => { const { pontos, lideres } = apurar(prova.r); await F.setDoc(F.doc(db, 'disc', user.uid), { cor: lideres[0], pontos, em: F.serverTimestamp() }) });
+const salvarDisc = tentar(async () => { const { pontos, lideres } = apurar(prova.r); const u = user.uid; await F.setDoc(F.doc(db, 'disc', u), { cor: lideres[0], pontos, em: F.serverTimestamp() }); if (user?.uid == u && !disc) recebeDisc({ cor: lideres[0], pontos }) });
+// O servidor já confirmou: mostra o resultado mesmo se a escuta atrasar
+function recebeDisc(x) { disc = x; prova = null; guarda.set('lc_prova', null); ultExato = ultArea = null; salvarPerfil(); publicar() }
 
 // ---- Lugares: visitas e trabalho ficam só neste aparelho, separados por conta
 let lug = null, mapaLug = null, buscando = false, semBusca = 0;
@@ -256,10 +409,12 @@ const ligarLug = () => { meus().ligado = true; guardarLug(); semBusca = 0; if (w
 const dia = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 
 // ---- Desenho
+const ABAS = { mural: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', eu: 'eu', conta: 'eu' }; // telas cheias e a aba de cada uma
 const ir = t => {
+  volta = null;
   if (t != 'disc' && convida) { convida = false; if (!t && modo == 'nada') t = 'ver' }
   aberta = null; rascF = ''; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
-const abrir = u => { sel = u; livre = true; ir('pessoa'); const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) } };
+const abrir = u => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'pessoa' ? volta : null; sel = u; livre = true; ir('pessoa'); volta = v; const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) } };
 function pino(k, q, nome, raio, classe) {
   const caixa = el('div', { className: classe }, foto(q), el('span', { textContent: nome }));
   const icon = L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), chave = [q.cor, q.foto, q.disc, nome, classe].join();
@@ -283,6 +438,7 @@ function desenhar() {
   desenharPlacas(); const quem = [...vivos].sort().join(); if (quem && !livre && quem != enquadrado) { enquadrar(); enquadrado = quem }
 }
 
+const CORACAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.900a4.600 4.600 0 0 1 8.500 2.400c0 6.200-8.500 11-8.500 11Z"/></svg>';
 const BALAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4Z"/></svg>';
 const marcas = {};
 function desenharPlacas() {
@@ -295,8 +451,8 @@ function desenharPlacas() {
   $('mapa').classList.toggle('distante', mapa.getZoom() < 15);
 }
 const pedidos = () => [...amizades].filter(([, a]) => a.status == 'pendente' && a.de != user.uid);
-const quemE = u => pessoa(u) || { nome: nomeDe(u), cor: CORES[3] };
-const cab = (titulo, sub, img) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), el('button', { id: 'fechar', className: 'x', ariaLabel: 'Fechar', textContent: '×', onclick: () => ir('') }));
+const quemE = u => pessoa(u) || perfis.get(u) || { nome: nomeDe(u), cor: CORES[3] };
+const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), ...extra ? [extra] : [], el('button', { id: 'fechar', className: 'x', ariaLabel: 'Fechar', textContent: '×', onclick: () => { const v = volta; ir(''); if (v) { [tela, comA, topA, postA, convA] = v; pintar() } } }));
 const situacao = x => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? 'Fora do mapa agora' : x.exato ? [d && 'a ' + d, 'atualizado ' + ha(x.em)].filter(Boolean).join(', ') : d ? `por perto, a cerca de ${d}` : 'área aproximada' };
 const maiusc = t => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -306,22 +462,24 @@ const TELAS = {
     const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { await mudar(m)(); if (!erro) ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
   }), p('Sua posição só atualiza com o LiveCity aberto na tela.')],
   eu: () => {
-    const novo = !temNome(); rasc ??= { ...perfil, nome: perfil.nome || (user.displayName || '').split(' ')[0].slice(0, 16) };
+    const novo = !temNome(); rasc ??= { ...perfil, frase: minhaFrase(), nome: perfil.nome || (user.displayName || '').split(' ')[0].slice(0, 16) };
     const q = { nome: rasc.nome, cor: rasc.cor, foto: minhaFoto(rasc), disc: disc?.cor }, temFoto = FOTO.test(user.photoURL || '');
     const chave = el('input', { type: 'checkbox', id: 'usafoto', checked: rasc.foto, onchange: e => { rasc.foto = e.target.checked; pintar() } });
-    const it = [novo ? el('div', { className: 'cab' }, foto(q, 'g'), el('div', {}, h('Crie seu perfil'), p('É assim que as pessoas vão ver você.'))) : cab(perfil.nome, 'Seu perfil', foto(q, 'g')),
+    const it = [novo ? el('div', { className: 'cab' }, foto(q, 'g'), el('div', {}, h('Crie seu perfil'), p('É assim que as pessoas vão ver você.'))) : cab(perfil.nome, minhaFrase() || 'Seu perfil', foto(q, 'g')),
       el('label', {}, 'Nome ou apelido', el('input', { id: 'nome', maxLength: 16, autocomplete: 'off', value: rasc.nome, oninput: e => { rasc.nome = e.target.value } }))];
+    if (!novo) it.push(el('label', {}, 'Sua frase', el('input', { id: 'frase', className: 'txt', maxLength: 100, autocomplete: 'off', placeholder: 'Ex.: Sempre por aí', value: rasc.frase, oninput: e => { rasc.frase = e.target.value } })));
     if (temFoto) it.push(el('label', { className: 'chave' }, 'Usar minha foto do Google', chave));
     if (!q.foto) it.push(el('div', { className: 'cores', role: 'group', ariaLabel: 'Cor' }, ...CORES.map((c, i) => { const b = el('button', { id: 'cor' + i, ariaLabel: 'Cor ' + (i + 1), onclick: () => { rasc.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rasc.cor); return b })));
     it.push(botao('salvar', novo ? 'Continuar' : 'Salvar', () => {
-      const n = rasc.nome.trim().slice(0, 16); erro = n ? reprova(n) : 'Escreva um nome ou apelido.'; if (erro) return pintar();
-      perfil = { ...rasc, nome: n }; guarda.set('lc_perfil', JSON.stringify(perfil)); ultExato = ultArea = null; publicar(); novo && !disc ? convidar() : ir(novo ? 'ver' : '')
+      const n = rasc.nome.trim().slice(0, 16); const fr = junta(rasc.frase || ''); erro = n ? reprova(n) || reprova(fr) : 'Escreva um nome ou apelido.'; if (erro) return pintar();
+      perfil = { ...rasc, nome: n, frase: novo ? perfil.frase : fr }; guarda.set('lc_perfil', JSON.stringify(perfil)); ultExato = ultArea = null; publicar(); salvarPerfil(); novo && !disc ? convidar() : ir(novo ? 'ver' : '')
     }));
+    if (!novo) it.push(el('div', { className: 'numeros' }, ...[['namigos', amigos().length, 'amigo', 'amigos', 'gente'], ['ncoms', (minhasC || []).length, 'comunidade', 'comunidades', 'comunidades'], ['nposts', (meusP || []).length, 'publicação', 'publicações', 'mural']].map(([id, n, a, b, t]) => el('button', { id, onclick: () => ir(t) }, el('b', { textContent: n }), el('small', { textContent: n == 1 ? a : b })))));
     if (!novo) it.push(botao('vredes', redes ? 'Editar redes sociais' : 'Adicionar redes sociais', () => ir('redes'), 'sec'));
     if (!novo) it.push(botao('vlug', 'Meus lugares', () => ir('lugares'), 'sec'));
     if (!novo && discLido) it.push(disc ? botao('vdisc', `Sua cor: ${TIPOS[disc.cor].nome}`, () => ir('disc'), 'sec') : botao('vdisc', 'Descobrir minha cor (teste DISC)', () => ir('disc'), 'sec'));
     for (const [u, a] of amizades) if (a.status == 'bloqueada' && a.por == user.uid) it.push(botao('de' + u, 'Desbloquear ' + nomeDe(u), apagar(u), 'sec'));
-    it.push(botao('vsair', 'Sair da conta', deslogar, novo ? 'sec' : 'per')); return it;
+    it.push(botao('vsair', 'Sair da conta', deslogar, novo ? 'sec' : 'per')); if (!novo) it.push(botao('vconta', 'Apagar minha conta', () => ir('conta'), 'per neutro')); return it;
   },
   lugares: () => {
     const m = meus(), it = [cab('Onde você está?', 'Suas visitas ficam só neste celular. Ninguém mais vê.')];
@@ -337,17 +495,88 @@ const TELAS = {
     for (const [k, , , txt] of FIXOS) if (m[k]) it.push(botao('q' + k, txt, () => { m[k] = null; guardarLug(); pintar() }, 'sec'));
     it.push(botao('lapaga', certeza == 'l' ? 'Toque de novo para apagar' : 'Desligar e apagar tudo', confirmar('l', () => { guarda.set('lc_lugares_' + user.uid, null); guarda.set('lc_mapa', null); lug = mapaLug = null; ir('') }), 'per')); return it;
   },
+  mural: () => {
+    rascP ??= { texto: '', para: 'amigos' }; const it = [cab('Mural')], nv = novidades();
+    it.push(el('div', { className: 'compor' }, el('textarea', { id: 'ptxt', className: 'txt', maxLength: 300, rows: 2, placeholder: `O que está rolando, ${perfil.nome}?`, ariaLabel: 'Escrever publicação', value: rascP.texto, oninput: e => { rascP.texto = e.target.value } }),
+      el('div', { className: 'para' }, ...[['amigos', 'Amigos'], ['todos', 'Todos']].map(([v, t]) => { const b = botao('pp' + v, t, () => { rascP.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascP.para == v); return b }), botao('ppub', 'Publicar', publicarPost))));
+    for (const [x, c, n] of nv) it.push(el('button', { id: 'nv' + x.id, className: 'nova', textContent: `${[c && conta(c, 'curtida nova', 'curtidas novas'), n && conta(n, 'comentário novo', 'comentários novos')].filter(Boolean).join(' e ')} em "${x.texto.slice(0, 30)}${x.texto.length > 30 ? '…' : ''}"`, onclick: () => irPost(x.id) }));
+    const l = doMural(); if (l.length) it.push(...l.map(x => cartao(x))); else if (todosP && meP) it.push(p('Nada por aqui ainda. Que tal publicar a primeira?')); else if (!erro) it.push(p('Carregando…')); return it;
+  },
+  post: () => {
+    const v = voltar(() => ir('mural')), x = doMural().find(q => q.id == postA); if (!x) return [cab(todosP && meP ? 'Esta publicação saiu do ar' : 'Publicação', '', v)]; verPost(x);
+    const meu = x.de == user.uid, it = [cab('Publicação', '', v), cartao(x, true)], cs = (coments || []).filter(c => !some(c));
+    it.push(el('div', { className: 'falas', id: 'falas' }, ...cs.map(c => recado(c, meu, ['posts', postA, 'comentarios', c.id]))));
+    if (coments && !cs.length) it.push(p('Ninguém comentou ainda.')); it.push(escrever('Comentar', 300, comentar));
+    it.push(botao('pfim', certeza == 't' ? 'Toque de novo' : meu ? 'Apagar publicação' : 'Denunciar publicação', confirmar('t', meu ? apagarEm(['posts', postA], () => ir('mural')) : denunciarEm(['posts', postA], x, () => ir('mural'))), 'per')); return it;
+  },
+  conversas: () => {
+    const am = amigos().sort((a, b) => quandoConv(b) - quandoConv(a)), it = [cab('Conversas', am.length ? 'Só você e seu amigo leem no app.' : '')];
+    if (!am.length) return [...it, p('Aqui você conversa com seus amigos. Toque em alguém no mapa e peça amizade para começar.'), botao('vgente', 'Ver pessoas', () => ir('gente'))];
+    return [...it, ...am.map(u => { const c = convDe(u), nl = naoLida(c); return el('button', { id: 'cv' + u, className: 'linha' + (nl ? ' nl' : ''), onclick: () => irConv(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: !c ? 'Diga oi' : nl ? 'Mensagem nova, ' + ha(quando(c.ult)) : (c.de == user.uid ? 'Você escreveu ' : 'Última mensagem ') + ha(quando(c.ult)) })), ...nl ? [el('i', { className: 'bola' })] : []) })];
+  },
+  conversa: () => {
+    const u = convA, c = convDe(u), viu = c?.lida?.[u] ? quando(c.lida[u]) : 0, it = [cab(nomeDe(u), LACOS[lacoDe(u)?.ok && lacoDe(u).tipo] || '', voltar(() => ir('conversas')), botao('cper', 'Perfil', () => abrir(u), 'sec'))]; marcarLida();
+    const ult = [...msgs || []].reverse().find(m => m.de == user.uid);
+    it.push(el('div', { className: 'falas', id: 'falas' }, ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id; return el('div', { className: meu ? 'eu' : '' }, el('span', { textContent: m.texto }), el('small', { textContent: hora(quando(m.em)) + (m == ult && viu >= quando(m.em) ? ' · vista' : '') }), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: 'Apagar mensagem', onclick: apagarEm(['conversas', idPar(u), 'msgs', m.id]) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (e.target.tagName != 'BUTTON') { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
+    if (msgs && !msgs.length) it.push(p('Comece a conversa.')); if (amizades.get(u)?.status == 'aceita') it.push(escrever('Mensagem', 500, enviarMsg)); else it.push(p('Vocês não são mais amigos por aqui.')); return it;
+  },
+  conta: () => [cab('Apagar minha conta', '', voltar(() => ir('eu'))), p('Apaga seu perfil, posição, amizades, publicações, alertas, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.'), p('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.'), botao('xconta', certeza == 'x' ? 'Toque de novo para apagar tudo' : 'Apagar minha conta', confirmar('x', apagarConta), 'per')],
+  comunidades: () => {
+    const it = [cab('Comunidades', 'Grupos sobre o que você curte. Todos podem ler; quem entra participa.'), botao('cnova', 'Criar comunidade', () => ir('novacom'), 'sec')];
+    if (!coms) return erro ? it : [...it, p('Carregando…')];
+    const vivas = coms.filter(c => !c.fechada && !some(c)), chave = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = chave(busca.trim());
+    if (vivas.length > 5 || q) it.push(el('input', { id: 'cbusca', className: 'txt', type: 'search', autocomplete: 'off', placeholder: 'Procurar comunidade', ariaLabel: 'Procurar comunidade', value: busca, oninput: e => { busca = e.target.value; pintar() } }));
+    const l = vivas.filter(c => !q || chave(c.nome + ' ' + c.sobre).includes(q)), ln = c => linhaCom(c.id, c.nome, c.cor, conta(c.total, 'membro', 'membros')), a = l.filter(c => sou(c.id)), b = l.filter(c => !sou(c.id));
+    if (a.length) it.push(el('h3', { textContent: 'Suas comunidades' }), ...a.map(ln)); if (b.length) it.push(el('h3', { textContent: 'Descobrir' }), ...b.map(ln));
+    if (!l.length) it.push(p(q ? 'Nenhuma comunidade com esse nome.' : 'Ainda não há comunidades. Crie a primeira!')); return it;
+  },
+  novacom: () => {
+    rascC ??= { nome: '', sobre: '', cor: CORES[3] }; const campo = (id, k, max, d) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: d, ariaLabel: d, value: rascC[k], oninput: e => { rascC[k] = e.target.value } });
+    return [cab('Criar comunidade', 'Ex.: Eu odeio acordar cedo', voltar(() => ir('comunidades'))), campo('cnome', 'nome', 40, 'Nome da comunidade'), campo('csobre', 'sobre', 200, 'Sobre o que é? (opcional)'),
+      el('div', { className: 'cores', role: 'group', ariaLabel: 'Cor' }, ...CORES.map((c, i) => { const b = el('button', { id: 'cc' + i, ariaLabel: 'Cor ' + (i + 1), onclick: () => { rascC.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rascC.cor); return b })), botao('ccria', 'Criar', criarCom)];
+  },
+  com: () => {
+    const v = voltar(() => ir('comunidades')); if (!com) return [cab('Comunidade', '', v), ...erro ? [] : [p('Carregando…')]];
+    if (com.sumiu || com.fechada || some(com)) return [cab('Esta comunidade foi encerrada', '', v), ...sou(comA) && !com.sumiu ? [botao('csai', 'Sair da comunidade', entrarSair(com), 'sec')] : []];
+    const dentro = sou(com.id), dono = com.dono == user.uid, it = [cab(com.nome, conta(com.total, 'membro', 'membros'), v)]; if (com.sobre) it.push(el('p', { className: 'dito', textContent: com.sobre }));
+    it.push(el('div', { className: 'dois' }, dentro ? botao('ctop', 'Novo tópico', () => irCom('novotopico', com.id)) : botao('centra', 'Participar', entrarSair(com)), botao('cmemb', 'Ver membros', () => irCom('membros', com.id), 'sec')));
+    if (!dentro) it.push(p('Quem participa aparece na lista de membros, e a comunidade aparece no seu perfil.'));
+    const l = (tops || []).filter(x => !some(x)); it.push(el('h3', { textContent: 'Tópicos' }), ...l.length ? l.map(x => el('button', { id: 'to' + x.id, className: 'linha', onclick: () => irCom('topico', com.id, x.id) }, el('span', {}, el('b', { textContent: x.titulo }), el('small', { textContent: `${x.nome}, ${conta(x.n, 'resposta', 'respostas')}, ${ha(quando(x.ult))}` })))) : [p(tops ? 'Nenhum tópico ainda.' : 'Carregando…')]);
+    if (dono) it.push(botao('cfim', certeza == 'c' ? 'Toque de novo para encerrar para todos' : 'Encerrar comunidade', confirmar('c', encerrar(com.id)), 'per'));
+    else it.push(...dentro ? [botao('csai', certeza == 's' ? 'Toque de novo para sair' : 'Sair da comunidade', confirmar('s', entrarSair(com)), 'sec')] : [], botao('cden', certeza == 'c' ? 'Toque de novo para denunciar' : 'Denunciar', confirmar('c', denunciarEm(['comunidades', com.id], com, () => ir('comunidades'))), 'per'));
+    return it;
+  },
+  membros: () => [cab('Membros', com?.nome || '', voltar(() => irCom('com', comA))), ...(membros || []).filter(m => amizades.get(m.uid)?.status != 'bloqueada' && !improprio(m.nome)).map(m => {
+    const q = { nome: m.nome, cor: /^#[0-9a-f]{6}$/i.test(m.cor) ? m.cor : CORES[3], foto: FOTO.test(m.foto) ? m.foto : '' }, eu = m.uid == user.uid;
+    return el('button', { id: 'me' + m.uid, className: 'linha', onclick: () => eu ? ir('eu') : abrir(m.uid) }, foto(q), el('span', {}, el('b', { textContent: eu ? 'Você' : m.nome }), ...com?.dono == m.uid ? [el('small', { textContent: 'Quem criou' })] : []));
+  })],
+  novotopico: () => {
+    rascT ??= { titulo: '', texto: '' };
+    return [cab('Novo tópico', com?.nome || '', voltar(() => irCom('com', comA))), el('input', { id: 'ttit', className: 'txt', maxLength: 60, autocomplete: 'off', placeholder: 'Assunto', ariaLabel: 'Assunto', value: rascT.titulo, oninput: e => { rascT.titulo = e.target.value } }),
+      el('textarea', { id: 'ttxt', className: 'txt', maxLength: 500, rows: 4, placeholder: 'Escreva aqui (opcional)', ariaLabel: 'Texto do tópico', value: rascT.texto, oninput: e => { rascT.texto = e.target.value } }), botao('tcria', 'Publicar', criarTop)];
+  },
+  topico: () => {
+    const v = voltar(() => irCom('com', comA)), x = (tops || []).find(t => t.id == topA); if (!x || some(x)) return [cab(tops ? 'Este tópico saiu do ar' : 'Tópico', '', v)];
+    const dono = com?.dono == user.uid, it = [cab(x.titulo, `${x.nome}, ${ha(quando(x.em))}`, v)]; if (x.texto) it.push(el('p', { className: 'dito', textContent: x.texto }));
+    it.push(el('div', { className: 'falas', id: 'falas' }, ...(resps || []).filter(r => !some(r)).map(r => recado(r, dono, ['comunidades', comA, 'topicos', topA, 'respostas', r.id]))));
+    if (resps && !resps.length) it.push(p('Ninguém respondeu ainda.'));
+    if (sou(comA)) it.push(escrever('Responder', 300, responderTop));
+    else if (com && !com.sumiu) it.push(botao('centra', 'Participar para responder', entrarSair(com)));
+    const ap = x.de == user.uid || dono, fim = () => irCom('com', comA);
+    it.push(botao('tden', certeza == 't' ? 'Toque de novo' : ap ? 'Apagar tópico' : 'Denunciar tópico', confirmar('t', ap ? apagarEm(['comunidades', comA, 'topicos', topA], fim) : denunciarEm(['comunidades', comA, 'topicos', topA], x, fim)), 'per')); return it;
+  },
   gente: () => {
     const it = [cab('Pessoas')], ped = pedidos(), am = [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u), perto = pessoas().filter(x => !am.includes(x.uid) && !ped.some(([u]) => u == x.uid));
     if (ped.length) it.push(el('h3', { textContent: 'Pedidos de amizade' }), ...ped.map(([u]) => el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) })), botao('ac' + u, 'Aceitar', aceitar(u)), botao('re' + u, 'Recusar', apagar(u), 'sec'))));
-    const linha = u => el('button', { id: 'ab' + u, className: 'linha', onclick: () => abrir(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: maiusc(situacao(pessoa(u))) })));
+    const pr = propostas(); if (pr.length) it.push(el('h3', { textContent: 'Pedidos de laço' }), ...pr.map(u => { const l = lacoDe(u); return el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: LACOS[l.tipo] })), botao('la' + u, 'Aceitar', laco(u, { ...l, ok: true })), botao('lr' + u, 'Recusar', laco(u), 'sec')) }));
+    const linha = u => el('button', { id: 'ab' + u, className: 'linha', onclick: () => abrir(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: (lacoDe(u)?.ok ? LACOS[lacoDe(u).tipo] + ' · ' : '') + maiusc(situacao(pessoa(u))) })));
     if (am.length) it.push(el('h3', { textContent: 'Amigos' }), ...am.map(linha));
     if (perto.length) it.push(el('h3', { textContent: 'No mapa agora' }), ...perto.map(x => linha(x.uid)));
     if (it.length == 1) it.push(p('Ninguém por aqui ainda. Quem escolher "Todos" aparece no mapa, e você pode pedir amizade com um toque.')); return it;
   },
   rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? 'rubi' : 'rubis'}`, 'Cumpra missões para ganhar. Cada alerta no mapa gasta 1.', el('i', { className: 'gema' })), ...!carteira ? [p('Carregando seus rubis…')] : MISSOES.map(m => {
     const [op, t, v, ok, onde] = m, f = feita(op), pode = !f && ok();
-    return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? 'rubi' : 'rubis'}${op == 'dia' ? ', todo dia' : ''}` })), f ? el('small', { textContent: op == 'dia' ? 'Volte amanhã' : 'Feito' }) : pode ? botao('ms' + op, 'Resgatar', resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, 'Fazer', () => ir(onde), 'sec'));
+    return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? 'rubi' : 'rubis'}${DIARIA[op] ? ', todo dia' : ''}` })), f ? el('small', { textContent: DIARIA[op] ? 'Volte amanhã' : 'Feito' }) : pode ? botao('ms' + op, 'Resgatar', resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, 'Fazer', () => ir(onde), 'sec'));
   })],
   alerta: () => {
     const s = carteira?.saldo ?? 0, it = [cab('Deixar um alerta', `Fica 1 hora no mapa e gasta 1 rubi. Você tem ${s}.`)];
@@ -387,7 +616,16 @@ const TELAS = {
   },
   pessoa: () => {
     const u = sel, x = pessoa(u), a = amizades.get(u), it = [cab(nomeDe(u), maiusc(situacao(x)), foto(quemE(u), 'g'))]; if (TIPOS[x?.disc]) it.push(p(`Perfil ${TIPOS[x.disc].nome.toLowerCase()}: ${TIPOS[x.disc].perfil}`));
+    const fr = perfis.get(u)?.frase; if (fr) it.push(el('p', { className: 'dito', textContent: fr })); if (a?.status == 'aceita') it.push(botao('vmsg', 'Mandar mensagem', () => irConv(u)));
     const lk = links(dela); if (lk.length) it.push(el('div', { className: 'redes' }, ...lk));
+    const l = lacoDe(u); if (a?.status == 'aceita') {
+      if (l?.ok) it.push(el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: LACOS[l.tipo] }), el('small', { textContent: 'Só vocês dois veem.' })), botao('lsai', certeza == 'l' ? 'Toque de novo' : 'Desfazer', confirmar('l', laco(u)), 'sec')));
+      else if (l && l.de != user.uid) it.push(p(`${nomeDe(u)} quer marcar vocês como: ${LACOS[l.tipo]}`), el('div', { className: 'dois' }, botao('lac', 'Aceitar', laco(u, { ...l, ok: true })), botao('lrec', 'Recusar', laco(u), 'sec')));
+      else if (l) it.push(botao('lcanc', `${LACOS[l.tipo]}: esperando aceitar. Cancelar?`, laco(u), 'sec'));
+      else if (certeza == 'laco') it.push(p('O que vocês são? Só vale se a outra pessoa aceitar.'), el('div', { className: 'dois' }, ...Object.entries(LACOS).map(([k, t]) => botao('l_' + k, t, () => { certeza = null; laco(u, { tipo: k, de: user.uid, ok: false })() }, 'esc'))));
+      else it.push(botao('ldef', 'Definir laço (casal, família…)', () => { certeza = 'laco'; pintar() }, 'sec'));
+    }
+    if (delasC?.length) it.push(el('h3', { textContent: 'Comunidades' }), ...delasC.filter(c => !improprio(c.titulo)).slice(0, 6).map(c => linhaCom(c.com, c.titulo, c.tom, sou(c.com) ? 'Você também participa' : '')));
     if (!a) it.push(botao('vpedir', 'Pedir amizade', pedir(u)));
     else if (a.status == 'pendente') it.push(...a.de == user.uid ? [botao('vcanc', 'Pedido enviado. Cancelar?', apagar(u), 'sec')] : [el('div', { className: 'dois' }, botao('vac', 'Aceitar amizade', aceitar(u)), botao('vrec', 'Recusar', apagar(u), 'sec'))]);
     if (a?.status != 'aceita') it.push(p('O ponto exato aparece só entre amigos.'));
@@ -395,19 +633,39 @@ const TELAS = {
     return it;
   }
 };
+const quandoConv = u => { const c = convDe(u); return c ? quando(c.ult) : 0 };
+const hora = ms => { const d = new Date(ms), h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() == new Date().toDateString() ? h : dia(ms) + ', ' + h };
+const escrever = (dica, max, fn) => { const f = el('form', { className: 'fala' }, el('input', { id: 'ftxt', className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dica, ariaLabel: dica, value: rascF, oninput: e => { rascF = e.target.value } }), el('button', { className: 'pri', textContent: 'Enviar' })); f.onsubmit = e => { e.preventDefault(); fn() }; return f };
+function recado(r, dono, cam) {
+  const meu = r.de == user.uid, k = 'r' + r.id, ap = meu || dono;
+  return el('div', { className: meu ? 'eu' : '' }, ...meu ? [] : [el('small', { textContent: r.nome })], el('span', { textContent: r.texto }), el('button', { id: k, className: 'mini', textContent: certeza == k ? 'Toque de novo' : ap ? 'Apagar' : 'Denunciar', onclick: confirmar(k, ap ? apagarEm(cam) : denunciarEm(cam, r)) }));
+}
 let anterior = '';
 // Ponto do mapa sob o alvo, que fica no meio da área livre acima da folha
 function mira() { const c = mapa.containerPointToLatLng([$('mapa').clientWidth / 2, ($('mapa').clientHeight - $('folha').offsetHeight) / 2]); return { lat: c.lat, lng: c.lng } }
+// Troca o conteúdo sem tirar do lugar o campo em que a pessoa está digitando (no iPhone isso fecharia o teclado)
+function trocar(f, it) {
+  const id = document.activeElement?.id, a = id && [...f.children].find(e => e.contains(document.activeElement)), n = a && it.find(e => e.id == id || e.querySelector('#' + CSS.escape(id)));
+  if (!a || !n || !document.activeElement.matches('input,textarea') || a.outerHTML != n.outerHTML) { f.replaceChildren(...it); if (id && $(id)) $(id).focus({ preventScroll: true }); return }
+  const campo = document.activeElement, novo = n.id == id ? n : n.querySelector('#' + CSS.escape(id)); if (campo.value != novo.value) campo.value = novo.value;
+  for (const e of [...f.children]) if (e != a) e.remove(); const i = it.indexOf(n); a.before(...it.slice(0, i)); a.after(...it.slice(i + 1));
+}
 function pintar() {
   if (tela == 'pessoa' && !sel) tela = '';
   ouvirFalas(user && tela == 'placa' && placas.get(aberta)?.tipo == 'chat' ? aberta : null);
-  verRedes(user && tela == 'pessoa' ? sel : null);
+  verRedes(user && tela == 'pessoa' ? sel : null); ouvirTelas();
   const pronto = !carregando || !user, f = $('folha'), it = pronto && TELAS[tela] ? TELAS[tela]() : [];
   if (erro) it.push(p(erro, 'erro'));
   // Só troca a folha quando algo mudou, para não perder toques a cada leitura do GPS
   const novo = tela + sel + '|' + it.map(e => e.outerHTML).join('') + (rasc ? rasc.foto + rasc.cor : '');
-  if (novo != pintado) { const foco = document.activeElement?.id, topo = f.scrollTop; pintado = novo; f.replaceChildren(...it); f.hidden = !it.length; if (foco && $(foco)) $(foco).focus({ preventScroll: true }); f.scrollTop = anterior == tela ? topo : 0; anterior = tela; const fl = $('falas'); if (fl) fl.scrollTop = fl.scrollHeight; if (erro) f.scrollTop = f.scrollHeight }
-  $('topo').hidden = !user || !temNome(); const pd = user ? pedidos().length : 0, n = pd; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bgente').ariaLabel = n ? `Pessoas, ${n} ${n == 1 ? 'novidade' : 'novidades'}` : 'Pessoas';
+  if (novo != pintado) {
+    const topo = f.scrollTop, fa = anterior == tela && $('falas'), lendo = fa && fa.scrollHeight - fa.scrollTop - fa.clientHeight > 120 ? fa.scrollTop : null; pintado = novo; trocar(f, it); f.hidden = !it.length;
+    f.scrollTop = anterior == tela ? topo : 0; anterior = tela; const fl = $('falas'); if (fl) fl.scrollTop = lendo ?? fl.scrollHeight; if (erro) f.querySelector('.erro')?.scrollIntoView({ block: 'nearest' });
+  }
+  const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome(); $('app').classList.toggle('combarra', !$('abas').hidden);
+  for (const b of $('abas').children) b.setAttribute('aria-current', b.dataset.t == (aba || 'mapa') ? 'page' : 'false');
+  if (user) for (const [id, q] of [['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
+  $('topo').hidden = !user || !temNome(); const n = user ? pedidos().length + propostas().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bgente').ariaLabel = n ? `Pessoas, ${n} ${n == 1 ? 'novidade' : 'novidades'}` : 'Pessoas';
   const eu = foto(euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Visível para todos' }[modo];
   $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
@@ -420,7 +678,7 @@ mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bgente').onclick = () => ir('gente'); $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas());
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bgente').onclick = () => ir('gente'); $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas());
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 setInterval(() => { if (user && !document.hidden) { publicar(); pintar() } }, 30000);
 if (guarda.get('lc_gps')) gps();

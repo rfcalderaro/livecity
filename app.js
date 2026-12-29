@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=66';
-import * as F from './vendor/firebase.js?v=66';
+import cfg from './firebase-config.js?v=67';
+import * as F from './vendor/firebase.js?v=67';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=66';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=66';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=66';
-import { achar, existe } from './opcoes-lugar.js?v=66';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=66';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=66';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=66';
-import { cena } from './cenas.js?v=66';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=66';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=66';
-import { REDES, OK, usuario } from './redes.js?v=66';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=66';
+import { improprio, temLink } from './moderacao.js?v=67';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=67';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=67';
+import { achar, existe } from './opcoes-lugar.js?v=67';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=67';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=67';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=67';
+import { cena } from './cenas.js?v=67';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=67';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=67';
+import { REDES, OK, usuario } from './redes.js?v=67';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=67';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -26,7 +26,9 @@ const larga = matchMedia('(min-width:900px)'), pc = () => larga.matches && !$('a
 const desviar = n => { const f = $('folha'); mapa.panBy(pc() ? [-(f.offsetWidth + 16) / 2, 0] : [0, f.offsetHeight / 2 - n], { animate: false }) }; // o ponto fica no meio da parte do mapa que sobra
 const CORES = ['#e0315b', '#6b46c9', '#d9660f', '#1769d2', '#0d8a5f'];
 const FOTO = /^https:\/\/lh3\.googleusercontent\.com\/[\w\-./=]+$/;
-const FRESCO = 10 * 60000, AMIGO_ATE = 12 * 3600000;
+// Fase inicial, com pouca gente: o mapa mostra todo mundo, de qualquer distância e com a última posição. Com COMECO = false voltam o raio de 1 km e os prazos
+const COMECO = true, FRESCO = 10 * 60000, AMIGO_ATE = COMECO ? Infinity : 12 * 3600000;
+const AVISO_ULT = Date.UTC(2026, 11, 29, 19, 45); // posição parada desde antes deste aviso: a pessoa não sabia que ficaria no mapa, então só a área aparece
 const guarda = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { } } };
 
 let todosP = null, meP = null, meusP = null, coments = null, postA = null, rascP = null, convs = null, msgs = null, convA = null, perfis = new Map(), perfilPub = undefined, volta = null;
@@ -121,9 +123,22 @@ function pessoa(u) {
   if (a?.status == 'aceita' && x && Date.now() - x.em < AMIGO_ATE) return { ...x, uid: u, exato: true, amigo: true };
   if (b?.prec && Date.now() - b.em < FRESCO) return { ...b, uid: u, exato: true };
   if (b && Date.now() - b.em < FRESCO) { const [i, j] = espalha(u); return { ...b, lat: b.lat + i, lng: b.lng + j, uid: u, exato: false } }
+  if (b && COMECO) { if (b.em >= AVISO_ULT) { if (b.prec) return { ...b, uid: u, exato: true } } const [i, j] = espalha(u); return { ...b, lat: arred(b.lat) + i, lng: arred(b.lng) + j, uid: u, exato: false } }
   return null;
 }
 const pessoas = () => [...new Set([...publico.keys(), ...exatos.keys()])].filter(u => u != user?.uid).map(pessoa).filter(Boolean);
+// Visibilidade personalizada: 'Só amigos' com exceções. A lista fica num documento que só a própria pessoa lê, e quem barra é o servidor
+let filtro, rascV = null; // filtro: undefined enquanto não leu (ou com regras antigas), null se nunca usou
+const filtra = () => filtro ? filtro.on : guarda.get('lc_filtro') == user?.uid;
+const deixaVer = u => !filtro || (filtro.novos ? !filtro.l.includes(u) : filtro.l.includes(u));
+const irFiltro = () => { const tem = filtro?.l?.length || filtro?.novos === false; rascV = { novos: tem ? filtro.novos : true, ve: new Set(amigos().filter(u => !tem || deixaVer(u))) }; ir('quemve') };
+const salvarFiltro = unica(async () => {
+  const am = amigos(), v = rascV; if (!v) return; if (!am.some(u => v.ve.has(u))) { erro = T('Marque pelo menos uma pessoa, ou escolha Invisível.'); return }
+  // Primeiro a lista e a posição antiga sai; só depois a nova vai, já com o filtro valendo
+  const l = am.filter(u => v.ve.has(u) != v.novos).slice(0, 500); await F.setDoc(F.doc(db, 'quemve', user.uid), { on: true, novos: v.novos, l, em: F.serverTimestamp() }); guarda.set('lc_filtro', user.uid);
+  filtro = { on: true, novos: v.novos, l }; await F.deleteDoc(F.doc(db, 'exato', user.uid)); await mudar('amigos')(); if (!erro) { rascV = null; ir('') }
+});
+const semFiltro = async () => { if (!filtra()) return; await F.updateDoc(F.doc(db, 'quemve', user.uid), { on: false, em: F.serverTimestamp() }); filtro &&= { ...filtro, on: false }; guarda.set('lc_filtro', null) };
 const nomeDe = u => pessoa(u)?.nome || perfis.get(u)?.nome || String(amizades.get(u)?.nomes?.[u] || publico.get(u)?.nome || membros?.find(m => m.uid == u)?.nome || 'pessoa').slice(0, 16);
 
 const pedir = u => tentar(async () => {
@@ -158,7 +173,7 @@ function ouvir() {
     if (x && !('prec' in x) && !soArea() && Date.now() - trocouArea > 180000) { guarda.set('lc_area', user.uid); ultArea = null; pintar() }
     if (nova) publicar();
   }, () => { areaLida = true; publicar() }));
-  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'publico'), F.orderBy('em', 'desc'), F.limit(100)), s => {
+  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'publico'), F.orderBy('em', 'desc'), F.limit(200)), s => {
     publico = new Map(s.docs.map(d => [d.id, limpa(d.data({ serverTimestamps: 'estimate' }))]).filter(d => d[1])); carregando = false; pintar();
   }, ruim));
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'amizades'), F.where('membros', 'array-contains', user.uid)), { includeMetadataChanges: true }, s => {
@@ -169,6 +184,10 @@ function ouvir() {
     ouvirExatos(noServidor);
     pintar();
   }, ruim));
+  filtro = undefined; rascV = null; ouvintes.push(F.onSnapshot(F.doc(db, 'quemve', user.uid), d => {
+    if (d.metadata.hasPendingWrites || d.metadata.fromCache && !d.exists()) return; const x = d.data(); filtro = x ? { on: x.on === true, novos: x.novos !== false, l: Array.isArray(x.l) ? x.l : [] } : null; guarda.set('lc_filtro', filtro?.on ? user.uid : null);
+    if (filtro?.on && modo == 'todos') return mudar('amigos')(); pintar(); // ligado em outro aparelho: aqui também deixa de aparecer para todos
+  }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.doc(db, 'disc', user.uid), { includeMetadataChanges: true }, d => {
     discLido = true; const x = d.data();
     if (x && Object.hasOwn(TIPOS, x.cor) && !d.metadata.hasPendingWrites) recebeDisc(x); else salvarPerfil();
@@ -587,9 +606,9 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('posts', 'de', '==')) { if (d.data().img) await tira(F.doc(d.ref, 'midia', 'foto')); await tira(d.ref) }
   for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
-  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('nomes', u)).catch(() => { }); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
+  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('nomes', u)).catch(() => { }); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); await tira(D('quemve', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
   await F.setDoc(D('perfis', u), { saindo: true }); for (const d of await lista('acessos', 'uid', '==').catch(() => [])) await tira(d.ref).catch(() => { }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const d of await lista('cupons', 'uid', '==').catch(() => [])) await tira(d.ref); for (const c of ['cadastro', 'verificado', 'verificacoes']) await tira(D(c, u)).catch(() => { }); await tira(D('perfis', u));
-  for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
+  for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_filtro', 'lc_ult', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
 });
@@ -845,6 +864,7 @@ const ligarAp = tentar(async () => {
 });
 const mudar = m => tentar(async () => {
   if (m != 'nada' && !temNome()) return ir('eu');
+  if (user && m == 'todos') await semFiltro();
   modo = m; guarda.set('lc_modo', m); ultExato = ultArea = null; someAntes = 0; if (user && m == 'nada' && meuA().ate) { meuA().ate = 0; guardarA() }
   if (m == 'nada') { trava?.release?.().catch(() => { }); trava = null } else { if (watch == null) gps(); publicar(); if (!NATIVO) navigator.wakeLock?.request('screen').then(w => { trava = w }, () => { }) }
   if (!user) return;
@@ -981,14 +1001,14 @@ const resumoMov = () => { const g = movs(), x = g.find(x => x.fam) || g.find(x =
 async function mandarPassos() {
   const c = meuC(), r = F.doc(db, 'passos', user.uid), vis = c.para != 'nada' && modo != 'nada', para = c.sos?.para || c.para;
   if (!vis && !c.sos) return F.deleteDoc(r);
-  const d = { para, l: vis && para == c.para ? c.l : [], em: F.serverTimestamp() }; if (bateria != null) d.bat = batEnv = bateria;
+  const d = { para, l: vis && para == c.para && !(c.sos && filtra()) ? c.l : [], em: F.serverTimestamp() }; if (bateria != null) d.bat = batEnv = bateria;
   if (c.sos) d.sos = { lat: c.sos.lat, lng: c.sos.lng, em: F.serverTimestamp() };
   await grava(r, d);
 }
 const mandarQuieto = () => mandarPassos().catch(e => console.warn(e));
 function anotar(txt) {
   const c = meuC(); if (c.para == 'nada' || modo == 'nada') return;
-  c.l = [Date.now() + '|' + txt.replaceAll('|', ' ').slice(0, 60), ...c.l].filter(x => Date.now() - parseInt(x) < DIA24).slice(0, 12); guardarC(); mandarPassos().then(() => { if (txt == 'Chegou em casa') avisar('casa') }).catch(e => console.warn(e));
+  c.l = [Date.now() + '|' + txt.replaceAll('|', ' ').slice(0, 60), ...c.l].filter(x => Date.now() - parseInt(x) < DIA24).slice(0, 12); guardarC(); mandarPassos().then(() => { if (txt == 'Chegou em casa') avisar(filtra() ? 'casaf' : 'casa') }).catch(e => console.warn(e));
 }
 // Chegadas e saídas. Se o app ficou fechado, não inventa a hora: diz só onde a pessoa está
 function passar() {
@@ -1045,10 +1065,10 @@ function pino(k, q, nome, raio, classe) {
   } else if (m.chave != chave) m.setIcon(icon);
   m.chave = chave; m.setLatLng([q.lat, q.lng]); m.raio.setLatLng([q.lat, q.lng]).setRadius(raio).setStyle({ color: q.cor });
 }
-// Só aparece quem está a até 1 km do centro da tela, com o mapa aproximado. Amigos aparecem sempre.
+// Fora da fase inicial, só aparece quem está a até 1 km do centro da tela, com o mapa aproximado. Amigos aparecem sempre.
 const RAIO = 1000, ZOOM = 15;
 const aproximado = () => mapa.getZoom() >= ZOOM;
-const noRaio = q => aproximado() && dist(mapa.getCenter(), q) <= RAIO;
+const noRaio = q => COMECO || aproximado() && dist(mapa.getCenter(), q) <= RAIO;
 function enquadrar() {
   const ps = (minha ? [minha] : pessoas().filter(x => x.exato)).map(q => [q.lat, q.lng]);
   if (ps.length) mapa.fitBounds(ps, { paddingTopLeft: [60, 110], paddingBottomRight: [60, 110], maxZoom: 16, animate: false });
@@ -1136,8 +1156,8 @@ function novosPedidos() {
   const pr = propostas(); if (pr.length) it.push(el('h3', { textContent: T('Pedidos de laço') }), ...pr.map(u => { const l = lacoDe(u); return el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: LACOS[l.tipo] })), botao('la' + u, T('Aceitar'), laco(u, { ...l, ok: true })), botao('lr' + u, T('Recusar'), laco(u), 'sec')) }));
   return it;
 }
-const TUTORIAL = [['mapa', T('Este é o mapa'), T('Você aparece no centro. Aproxime para ver quem está a até 1 km. Amigos aparecem de qualquer distância.')], ['mais', T('Você decide quem vê você'), T('Toque em cima, no meio da tela, e escolha Invisível, Só amigos ou Todos. Em Todos, até desconhecidos veem seu ponto exato.')], ['grupo', T('Faça amigos'), T('Toque em alguém no mapa e peça amizade. Depois vocês podem conversar e definir um laço, como casal ou família.')], ['gota', T('Deixe um Drop'), T('É uma frase que fica 1 hora no lugar onde você está, e todos veem. Custa 1 rubi.')], ['gema', T('Ganhe rubis'), T('Cumpra missões no botão do rubi. Eles valem Drops e itens do avatar.')], ['mural', T('Mural e comunidades'), T('No mural você publica texto e fotos. Nas comunidades, conversa sobre o que curte com quem está perto.')]];
-const PERGUNTAS_AJUDA = [[T('Por que não vejo ninguém?'), T('Aproxime o mapa. Desconhecidos só aparecem a até 1 km do centro da tela, e só se escolheram "Todos".')], [T('Quem vê onde estou?'), T('Em "Só amigos", seus amigos veem o ponto exato. Em "Todos", qualquer pessoa com login também vê. Em "Invisível", ninguém vê.')], [T('Por que minha posição parou?'), T('A posição só atualiza com o LiveCity aberto na tela.')], [T('A localização não funciona'), T('Nos ajustes do celular, permita a localização para o navegador. Depois feche e abra o LiveCity.')], [T('Quem vê os lugares que marco?'), T('Só você. Eles ficam guardados neste aparelho. O nome do seu trabalho aparece para amigos apenas se você ligar isso em Lugares.')], [T('Como denuncio algo?'), T('Abra o Drop, a publicação, o comentário ou a comunidade e toque em Denunciar. Para uma pessoa, toque nela, depois em Mais ou Amizade, e em Bloquear.')], ...MORADORES.length ? [[T('O que são os moradores de IA?'), T('Personagens de teste, sempre com o selo IA. Não são pessoas. Dá para esconder em Configurações.')]] : []];
+const TUTORIAL = [['mapa', T('Este é o mapa'), T('Você aparece no centro. Afaste para ver todo mundo. Quem está mais apagado mostra a última posição.')], ['mais', T('Você decide quem vê você'), T('Toque em cima, no meio da tela, e escolha Invisível, Só amigos ou Todos. Em Todos, até desconhecidos veem seu ponto exato.')], ['grupo', T('Faça amigos'), T('Toque em alguém no mapa e peça amizade. Depois vocês podem conversar e definir um laço, como casal ou família.')], ['gota', T('Deixe um Drop'), T('É uma frase que fica 1 hora no lugar onde você está, e todos veem. Custa 1 rubi.')], ['gema', T('Ganhe rubis'), T('Cumpra missões no botão do rubi. Eles valem Drops e itens do avatar.')], ['mural', T('Mural e comunidades'), T('No mural você publica texto e fotos. Nas comunidades, conversa sobre o que curte com quem está perto.')]];
+const PERGUNTAS_AJUDA = [[T('Por que não vejo ninguém?'), T('Afaste o mapa. Desconhecidos só aparecem se escolheram "Todos".')], [T('Quem vê onde estou?'), T('Em "Só amigos", seus amigos veem o ponto exato. Em "Todos", qualquer pessoa com login também vê. Em "Invisível", ninguém vê.')], [T('Por que minha posição parou?'), T('No navegador, a posição só atualiza com o LiveCity aberto na tela. Quando para, a última continua no mapa.')], [T('A localização não funciona'), T('Nos ajustes do celular, permita a localização para o navegador. Depois feche e abra o LiveCity.')], [T('Quem vê os lugares que marco?'), T('Só você. Eles ficam guardados neste aparelho. O nome do seu trabalho aparece para amigos apenas se você ligar isso em Lugares.')], [T('Como denuncio algo?'), T('Abra o Drop, a publicação, o comentário ou a comunidade e toque em Denunciar. Para uma pessoa, toque nela, depois em Mais ou Amizade, e em Bloquear.')], ...MORADORES.length ? [[T('O que são os moradores de IA?'), T('Personagens de teste, sempre com o selo IA. Não são pessoas. Dá para esconder em Configurações.')]] : []];
 let passo = 0, rascS = '', enviado = false;
 const mandarSuporte = unica(async () => {
   const texto = rascS.trim().slice(0, 1000); erro = texto.length < 5 ? T('Escreva um pouco mais.') : ''; if (erro) return;
@@ -1146,7 +1166,7 @@ const mandarSuporte = unica(async () => {
 });
 // Testadores da Play Store: a pessoa escolhe mandar o e-mail do Google, que só o criador lê (vai junto com as mensagens do suporte)
 const TESTE = 'TESTADOR PLAY STORE: ', kTeste = () => 'lc_tester_' + user.uid, podeTestar = () => ANDROID && !!user?.email && !cad?.menor && guarda.get(kTeste()) != 'sim';
-let perguntouP = false;
+let perguntouP = false, perguntouU = false;
 const serTestador = unica(async () => {
   erro = '';
   try { await F.setDoc(F.doc(db, 'suporte', user.uid + '_' + Math.floor(Date.now() / 36e5)), { uid: user.uid, nome: perfil.nome, texto: TESTE + user.email, em: F.serverTimestamp() }) } catch (e) { if (e.code != 'permission-denied') throw e; console.warn(e); erro = T('Só dá para mandar uma mensagem por hora. Tente de novo mais tarde.'); return }
@@ -1179,7 +1199,11 @@ async function verMaps() {
 }
 function avisoMapa() {
   const w = $('longe'), t = !modoMaps ? '' : mapa.getZoom() < ZOOMM ? T('Aproxime para ver os lugares') : erroM ? T('Não deu para buscar os lugares agora') : '';
-  w.classList.toggle('fixo', !!t); w.textContent = t || T('Aproxime para ver desconhecidos'); w.hidden = !user || !temNome() || !$('folha').hidden || !t && aproximado();
+  w.classList.toggle('fixo', !!t); if (COMECO && !t) { // ninguém nesta parte do mapa: um toque mostra todo mundo
+    const l = user ? pessoas() : [], b = mapa.getBounds(), some = !l.length || l.some(x => b.contains([x.lat, x.lng])); w.hidden = some || !temNome() || !$('folha').hidden;
+    w.classList.toggle('toca', !w.hidden); w.textContent = T`Ver todo mundo: ${conta(l.length, T('pessoa'), T('pessoas'))}`; w.onclick = w.hidden ? null : () => { livre = true; mapa.fitBounds([...l, ...minha ? [minha] : []].map(x => [x.lat, x.lng]), { paddingTopLeft: [70, 200], paddingBottomRight: [70, 290], maxZoom: 16, animate: false }); pintar() }; return;
+  }
+  w.classList.remove('toca'); w.onclick = null; w.textContent = t || T('Aproxime para ver desconhecidos'); w.hidden = !user || !temNome() || !$('folha').hidden || !t && aproximado();
 }
 async function irLugar(nome, q, ponto) {
   const m = mapa.getCenter(), eu = lugarG = { nome, q: q || nome, ponto, ll: ponto ? ponto.lat + ',' + ponto.lng : q || ehEndereco(nome) ? '' : m.lat.toFixed(2) + ',' + m.lng.toFixed(2) }; ir('lugar'); livre = true; if (ponto) { pinoG = marcaG([ponto.lat, ponto.lng]); return vaiG([ponto.lat, ponto.lng]) } if (q || !ehEndereco(nome)) return;
@@ -1195,7 +1219,7 @@ function acharGente(b) {
   const q = semAcento(b), tem = n => semAcento(n).split(' ').some(x => x.startsWith(q)) || semAcento(n).startsWith(q), am = amigos();
   const reais = [...new Set([...am, ...publico.keys(), ...achadosN.get(semAcento(b).slice(0, 16)) || []])].filter(u => u != user.uid && amizades.get(u)?.status != 'bloqueada' && tem(nomeDe(u)));
   const ias = iaLigada() ? MORADORES.filter(m => tem(m.nome)) : [];
-  const longe = (id, quem, nome, st, fn, sub = T('A mais de 1 km')) => el('div', { className: 'linha' }, foto(quem), el('span', {}, el('b', {}, ...nome), el('small', { textContent: sub })), st ? el('small', { textContent: T('Pedido enviado') }) : botao(id, T('Pedir amizade'), fn, 'sec'));
+  const longe = (id, quem, nome, st, fn, sub = COMECO ? T('Está no LiveCity') : T('A mais de 1 km')) => el('div', { className: 'linha' }, foto(quem), el('span', {}, el('b', {}, ...nome), el('small', { textContent: sub })), st ? el('small', { textContent: T('Pedido enviado') }) : botao(id, T('Pedir amizade'), fn, 'sec'));
   return [...reais.map(u => { const x = pessoa(u); return am.includes(u) || x && (famoso(u) || noRaio(x)) || pedidos().some(([v]) => v == u) ? linhaPessoa(u) : longe('bp' + u, quemE(u), [nomeDe(u)], amizades.has(u), pedir(u), x ? undefined : T('Está no LiveCity')) }),
     ...ias.map(m => iaStatus(m.id) == 'amigo' || noRaio(iaAgora(m)) ? linhaIA(m.id) : longe('bi' + m.id, m, [m.nome, seloIA()], iaStatus(m.id), iaPedir(m.id, true)))].slice(0, 20);
 }
@@ -1390,11 +1414,21 @@ const TELAS = {
   },
   gpsnegado: () => [cab(T('Localização desligada')), p(T('Nos ajustes do celular, permita a localização para o LiveCity e volte para o app.')), botao('gpajuste', T('Abrir ajustes'), ajustes)],
   ver: () => [cab(T('Quem pode ver você?'), T('Família e amigos veem seu ponto exato. No modo Invisível, ninguém vê.')), ...[['nada', T('Invisível'), T('Ninguém vê você no mapa.')], ['amigos', T('Só amigos'), T('Família e amigos veem seu ponto exato. Mais ninguém vê você.')], ['todos', T('Todos'), soArea() ? T('Família e amigos veem seu ponto exato. As outras pessoas veem só uma área de cerca de 1 km.') : T('Qualquer pessoa com login vê seu ponto exato, mesmo sem ser sua amiga. Inclusive na sua casa.')]].map(([m, t, d]) => {
-    const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { if (m == 'todos') guarda.set('lc_todos', user.uid); await mudar(m)(); if (!erro && tela == 'ver') ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
-  }), el('h3', { textContent: T('Em "Todos", as outras pessoas veem') }), chips([[0, T('Ponto exato')], [1, T('Cerca de 1 km')]], soArea() ? 1 : 0, mudarArea, 'ar'),
+    const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { if (m == 'todos') { guarda.set('lc_todos', user.uid); guarda.set('lc_ult', user.uid) } if (m == 'amigos') await tentar(semFiltro)(); if (erro) return; await mudar(m)(); if (!erro && tela == 'ver') ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m && !(m == 'amigos' && filtra())); return b
+  }), ...filtro === undefined ? [] : [(() => { const n = filtro ? amigos().filter(deixaVer).length : 0, b = el('button', { id: 'mcustom', className: 'opc', onclick: irFiltro }, el('b', { textContent: T('Personalizado') }), el('small', { textContent: filtra() && modo == 'amigos' ? T`${n} de ${amigos().length} amigos veem você. Toque para mudar.` : T('Você escolhe quais amigos veem você e quem fica de fora.') }), el('i')); b.setAttribute('aria-pressed', modo == 'amigos' && filtra()); return b })()], el('h3', { textContent: T('Em "Todos", as outras pessoas veem') }), chips([[0, T('Ponto exato')], [1, T('Cerca de 1 km')]], soArea() ? 1 : 0, mudarArea, 'ar'),
     ...modo == 'nada' ? [] : [el('h3', { textContent: T('Por quanto tempo?') }), chips([[0, T('Sem prazo')], [1, T('1 hora')], ['dia', T('Até o fim do dia')]], meuA().ate ? meuA().prazo : 0, mudarPrazo, 'pz'), ...meuA().ate ? [p(T`Às ${horaCurta(meuA().ate)} você fica Invisível.`)] : []],
     ...FIXOS.flatMap(([k]) => meus()[k] ? [el('h3', { textContent: k == 'casa' ? T('Quando estou em casa') : T('Quando estou no trabalho') }), chips([[0, T('Mostrar')], [1, T('Só amigos veem')], [2, T('Esconder')]], meuA().some[k] || 0, v => () => { meuA().some[k] = v; guardarA(); republicar() }, 'sm' + k)] : []),
-    ...meus().casa ? [] : [botao('vmarca', T('Marcar minha casa para poder esconder'), () => ir('lugares'), 'sec')], p(T('Sua posição só atualiza com o LiveCity aberto na tela.'))],
+    ...meus().casa ? [] : [botao('vmarca', T('Marcar minha casa para poder esconder'), () => ir('lugares'), 'sec')], p(T('Quando sua posição para de atualizar, a última continua no mapa. Para sumir, escolha Invisível.'))],
+  quemve: () => {
+    if (!rascV) return [cab(T('Personalizado'), '', voltar(() => ir('ver')))]; const v = rascV, am = amigos().sort((a, b) => nomeDe(a).localeCompare(nomeDe(b))), n = am.filter(u => v.ve.has(u)).length;
+    if (!am.length) return [cab(T('Personalizado'), '', voltar(() => ir('ver'))), p(T('Quando você tiver amigos, escolhe aqui quem vê você.'))];
+    return [cab(T('Personalizado'), T`${n} de ${am.length} amigos veem você`, voltar(() => ir('ver'))),
+      ...am.map(u => el('label', { className: 'chave qv' }, foto(quemE(u)), el('span', { textContent: nomeDe(u) }), el('input', { type: 'checkbox', id: 'qv' + u, checked: v.ve.has(u), onchange: e => { e.target.checked ? v.ve.add(u) : v.ve.delete(u); erro = ''; pintar() } }))),
+      ...am.length > 3 ? [botao('qvtodos', n == am.length ? T('Desmarcar todos') : T('Marcar todos'), () => { v.ve = new Set(n == am.length ? [] : am); pintar() }, 'sec')] : [],
+      el('label', { className: 'chave' }, T('Novos amigos também me veem'), el('input', { type: 'checkbox', id: 'qvnovos', checked: v.novos, onchange: e => { v.novos = e.target.checked; pintar() } })),
+      p(T('Quem fica de fora não vê sua posição nem seus movimentos, e não recebe aviso. Vocês continuam amigos.')), p(T('Se você ligar o SOS, ele chega mesmo a quem está de fora.')),
+      botao('qvsalva', T('Salvar'), salvarFiltro, enviando ? 'pri espera' : 'pri')];
+  },
   status: () => {
     rascSt ??= statusAgora(); const it = [cab(T('Seu status'), T('Aparece em cima da sua foto por 4 horas.')), el('input', { id: 'sttxt', className: 'txt', maxLength: 40, autocomplete: 'off', placeholder: T('O que você está fazendo?'), ariaLabel: T('Seu status'), value: rascSt, oninput: e => { rascSt = e.target.value } })];
     it.push(el('div', { className: 'partes' }, ...STATUS.map((t, i) => botao('st' + i, TD(t), porStatus(t), 'esc'))), botao('stok', T('Mostrar'), () => porStatus(rascSt)()));
@@ -1604,6 +1638,7 @@ const TELAS = {
     it.push(el('label', { className: 'chave' }, T('Achar este aparelho depois'), el('input', { type: 'checkbox', id: 'apliga', checked: apLigado(), onchange: ligarAp })));
     it.push(p(T('Mostra o último lugar em que o LiveCity ficou aberto. Com o app fechado, a posição não atualiza. Se perder o celular, entre com a sua conta em outro aparelho.'))); return it;
   },
+  ultpos: () => [cab(T('Sua última posição fica no mapa')), p(T('Agora o mapa mostra a última posição de quem escolheu "Todos", mesmo com o app fechado. Se você fechar em casa, qualquer pessoa com login vê sua casa.')), botao('upsim', T('Continuar em Todos'), () => { guarda.set('lc_ult', user.uid); ir('') }), ...soArea() ? [] : [botao('upar', T('Mostrar só uma área de 1 km'), () => { guarda.set('lc_ult', user.uid); mudarArea(1)(); ir('') }, 'sec')], botao('upam', T('Mostrar só para amigos'), async () => { guarda.set('lc_ult', user.uid); await mudar('amigos')(); if (!erro && tela == 'ultpos') ir('') }, 'sec')],
   todosexato: () => [cab(T('"Todos" agora mostra o ponto exato')), p(T('Antes, desconhecidos viam só uma área. Agora, qualquer pessoa com login vê exatamente onde você está, inclusive na sua casa.')), botao('texsim', T('Mostrar meu ponto exato a todos'), async () => { trocouArea = Date.now(); guarda.set('lc_area', null); guarda.set('lc_todos', user.uid); await mudar('todos')(); if (!erro && tela == 'todosexato') ir('') }), botao('texar', T('Mostrar só uma área de 1 km'), async () => { guarda.set('lc_todos', user.uid); mudarArea(1)(); await mudar('todos')(); if (!erro && tela == 'todosexato') ir('') }, 'sec'), botao('texam', T('Mostrar só para amigos'), async () => { await mudar('amigos')(); if (!erro && tela == 'todosexato') ir('') }, 'sec'), p(T('Até você escolher, continua a área aproximada.'))],
   config: () => {
     const deC = fn => () => { fn(); volta = ['config', comA, topA, postA, convA] }; // fechar volta para cá
@@ -1837,7 +1872,7 @@ function pintar() {
   if (user) for (const [id, q] of [['namig', pedidos().length + propostas().length], ['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
   $('topo').hidden = !user || !temNome() || falta; ouvirGente(); const ng = gentes(); $('bconf').classList.toggle('tem', pendentes().length > 0 || ng > 0); $('bconf').dataset.n = ng ? noventa(ng) : ''; $('bconf').ariaLabel = T('Configurações') + (ng ? ', ' + T`Pessoas novas: ${noventa(ng)}` : ''); const n = user ? pedidos().length + propostas().length + novidades().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');
   const eu = foto(user ? euFoto() : euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
-  $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: T('Invisível'), amigos: T('Só amigos'), todos: soArea() ? T('Todos, 1 km') : T('Todos veem') }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = T('Escondido aqui') } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = T('Só amigos aqui'); else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? T('Todos até ') : T('Amigos até ')) + horaCurta(g.ate) }
+  $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: T('Invisível'), amigos: filtra() ? T('Personalizado') : T('Só amigos'), todos: soArea() ? T('Todos, 1 km') : T('Todos veem') }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = T('Escondido aqui') } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = T('Só amigos aqui'); else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? T('Todos até ') : T('Amigos até ')) + horaCurta(g.ate) }
   $('bcentro').className = watch != null ? 'on' : ''; const tapa = !f.hidden && !pc(); $('bcentro').hidden = tapa; $('acoes').hidden = tapa || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;
   if (!['lugar', 'socorro', 'achar', 'lojaform'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bmaps').hidden = $('acoes').hidden; $('bbusca').hidden = $('acoes').hidden || !f.hidden;
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden; lg.classList.toggle('liga', !minha); if (!lg.hidden) lg.lastElementChild.textContent = !minha ? semGps == 'sinal' ? T('Sem sinal de localização') : watch != null ? T('Procurando você…') : T('Ligar localização') : pal ? pal.tipo == 'casa' ? T('Em casa') : pal.tipo == 'trabalho' ? T('Chegou ao trabalho?') : T`Você está em ${pal.nome}?` : 'Check-in';
@@ -1847,6 +1882,7 @@ function pintar() {
   acharMe(); abrirConvite(); abrirAmigo(); abrirToque(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
   if (!tela && !carregando && user && temNome() && modo == 'todos' && !perguntouT && !soArea() && guarda.get('lc_todos') != user.uid) { perguntouT = true; return ir('todosexato') }
+  if (COMECO && !tela && !carregando && user && temNome() && modo == 'todos' && !perguntouU && guarda.get('lc_ult') != user.uid) { perguntouU = true; return ir('ultpos') }
   if (db && !carregando && (!user || carteira && temNome() && cad?.nasc && !carteira.feitas.includes('cem'))) lerCem();
   if (!tela && !carregando && user && temNome() && !falta && temCem() && !cemVi) { cemVi = true; cemMeu = 0; return ir('cem') }
   if (!tela && !carregando && user && temNome() && modo != 'nada' && !perguntouN && !(+guarda.get('lc_notif_dep') > Date.now()) && faltaN()) { perguntouN = true; return ir('pedirnotif') }

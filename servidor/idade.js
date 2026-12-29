@@ -94,18 +94,18 @@ const TXT = {
   en: { msg: 'Sent you a message', pedido: 'Sent you a friend request', casa: 'Got home', sos: ['SOS from ', 'Needs help. Tap to see where they are'] },
 };
 async function avisar(uid, env, x) {
-  const agora = Date.now(), novo = (t, min) => { const m = +new Date(t); return m > agora - min * 6e4 ? m : 0 }; let para = [], em = 0, chave = x.tipo;
+  const agora = Date.now(), novo = (t, min) => { const m = +new Date(t); return m > agora - min * 6e4 ? m : 0 }; let para = [], em = 0; if (x.tipo == 'casaf') x.tipo = 'casa'; let chave = x.tipo; // casaf: pedido de quem usa a visibilidade personalizada; versões antigas deste servidor recusam, para não avisar quem ficou de fora
   // Nada do que o app diz é aceito sem conferir: o fato precisa estar no banco e ser recente
   if (x.tipo == 'msg' || x.tipo == 'pedido') {
     if (!UID.test(x.para || '') || x.para == uid) throw new Falha(400, 'para'); const par = [uid, x.para].sort().join('_'), [a, c] = await docs(env, 'amizades/' + par, 'conversas/' + par);
     if (x.tipo == 'msg') em = a?.status == 'aceita' && c?.de == uid && !(new Date(c.lida?.[x.para] || 0) >= new Date(c.ult)) ? novo(c.ult, 5) : 0; else em = a?.status == 'pendente' && a.de == uid ? novo(a.em, 5) : 0;
     para = [x.para]; chave += x.para;
   } else if (x.tipo == 'casa' || x.tipo == 'sos') {
-    const [s] = await docs(env, 'passos/' + uid); if (!s) return { r: 0 };
+    const [s, f] = await docs(env, 'passos/' + uid, 'quemve/' + uid); if (!s) return { r: 0 };
     if (x.tipo == 'sos') em = s.sos ? novo(s.sos.em, 5) : 0; else { const [, t, txt] = /^(\d{12,14})\|(.*)$/.exec(s.l?.[0] || '') || []; em = txt == 'Chegou em casa' ? novo(+t, 15) : 0 }
     if (!em) return { r: 0 };
     const l = (await cru(env, ':runQuery', { structuredQuery: { from: [{ collectionId: 'amizades' }], where: { fieldFilter: { field: { fieldPath: 'membros' }, op: 'ARRAY_CONTAINS', value: { stringValue: uid } } }, limit: 300 } })).filter(y => y.document).map(y => abre(y.document)).filter(a => a.status == 'aceita');
-    const fam = a => a.laco?.ok === true && ['familia', 'casamento', 'namoro'].includes(a.laco.tipo); para = l.filter(a => s.para == 'amigos' || fam(a)).sort((a, b) => fam(b) - fam(a)).map(a => a.membros.find(m => m != uid)).slice(0, 100);
+    const fam = a => a.laco?.ok === true && ['familia', 'casamento', 'namoro'].includes(a.laco.tipo); para = l.filter(a => s.para == 'amigos' || fam(a)).sort((a, b) => fam(b) - fam(a)).map(a => a.membros.find(m => m != uid)).filter(u => x.tipo == 'sos' || !f?.on || f.novos != (f.l || []).includes(u)).slice(0, 100);
   } else throw new Falha(400, 'tipo');
   if (!em || !para.length) return { r: 0 };
   const [eu, perfil, ...deles] = await docs(env, 'avisos/' + uid, 'perfis/' + uid, ...para.map(u => 'avisos/' + u)), ult = json(eu?.ult, {});

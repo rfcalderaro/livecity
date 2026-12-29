@@ -28,6 +28,11 @@ service cloud.firestore {
       let a = get(/databases/$(db)/documents/amizades/$(par(uid))).data;
       return a.status == 'aceita' && a.get('laco', {'ok': false}).ok == true && a.laco.tipo in ['familia', 'casamento', 'namoro'];
     }
+    // Personalizado: a pessoa escolhe quais amigos veem a posição e os movimentos. 'novos' true: l é quem fica de fora; false: l é quem pode ver
+    function deixa(uid) {
+      let c = /databases/$(db)/documents/quemve/$(uid);
+      return !exists(c) || get(c).data.on == false || (get(c).data.novos ? !(me() in get(c).data.l) : me() in get(c).data.l);
+    }
     // Compartilhar por tempo: depois de 'ate', o servidor não entrega mais a posição
     function noPrazo(d) { return !('ate' in d) || d.ate > request.time; }
     function prazoOk() { return !('ate' in novo()) || novo().ate is timestamp && novo().ate > request.time; }
@@ -154,7 +159,7 @@ service cloud.firestore {
 
     // Ponto exato: só a própria pessoa e quem tem amizade aceita.
     match /exato/{uid} {
-      allow read: if google() && (me() == uid || amigo(uid) && (resource == null || noPrazo(resource.data)));
+      allow read: if google() && (me() == uid || amigo(uid) && (resource == null || noPrazo(resource.data)) && deixa(uid));
       allow create, update: if google() && me() == uid && (resource != null || adulto()) && pessoaOk() && novo().prec is number
         && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'prec', 'em', 'faz', 'st', 'ate', 'q'])
         && textoOk(novo().get('faz', ''), 0, 60) && textoOk(novo().get('st', ''), 0, 40) && prazoOk() && novo().get('q', 0) is int && novo().get('q', 0) >= 0;
@@ -163,13 +168,19 @@ service cloud.firestore {
 
     // Últimos movimentos e SOS: a pessoa liga e escolhe se só a família vê ou todos os amigos. O SOS vai sempre para a família.
     match /passos/{uid} {
-      allow read: if google() && (me() == uid || amigo(uid) && (resource == null || resource.data.para == 'amigos' || familia(uid)));
+      allow read: if google() && (me() == uid || amigo(uid) && (resource == null || resource.data.para == 'amigos' || familia(uid)) && (resource != null && 'sos' in resource.data || deixa(uid)));
       allow create, update: if google() && me() == uid && novo().em == request.time && novo().para in ['familia', 'amigos']
         && novo().keys().hasOnly(['para', 'l', 'em', 'bat', 'sos']) && novo().l is list && novo().l.size() <= 20
         && (novo().l.size() == 0 || textoOk(novo().l.join(' / '), 1, 1700))
         && (!('bat' in novo()) || novo().bat is int && novo().bat >= 0 && novo().bat <= 100)
         && (!('sos' in novo()) || novo().sos.keys().hasOnly(['lat', 'lng', 'em']) && novo().sos.lat is number && novo().sos.lng is number && novo().sos.em is timestamp && novo().sos.em <= request.time);
       allow delete: if google() && me() == uid;
+    }
+
+    // A lista de quem vê fica secreta: nem quem está nela consegue ler
+    match /quemve/{uid} {
+      allow get, delete: if google() && me() == uid;
+      allow create, update: if google() && me() == uid && novo().keys().hasOnly(['on', 'novos', 'l', 'em']) && novo().on is bool && novo().novos is bool && novo().l is list && novo().l.size() <= 500 && novo().em == request.time;
     }
 
     // Achar meu celular: última posição de cada aparelho, só para a própria conta
@@ -242,7 +253,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229o'; }
+    match /versao/{v} { allow get: if v == '20261229p'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.

@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=54';
-import * as F from './vendor/firebase.js?v=54';
+import cfg from './firebase-config.js?v=55';
+import * as F from './vendor/firebase.js?v=55';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=54';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=54';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=54';
-import { achar, existe } from './opcoes-lugar.js?v=54';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=54';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=54';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=54';
-import { cena } from './cenas.js?v=54';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=54';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=54';
-import { REDES, OK, usuario } from './redes.js?v=54';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=54';
+import { improprio, temLink } from './moderacao.js?v=55';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=55';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=55';
+import { achar, existe } from './opcoes-lugar.js?v=55';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=55';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=55';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=55';
+import { cena } from './cenas.js?v=55';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=55';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=55';
+import { REDES, OK, usuario } from './redes.js?v=55';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=55';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -34,7 +34,7 @@ let rascC = null, rascT = null, busca = '', comA = null, topA = null, com = null
 let auth, db, user = null, carregando = !!cfg, erro = '', minha = null, watch = null, trava = null, mapa = null, pinos = {}, enquadrado = '', livre = false;
 const voltouS = /[?&](selfie|verificationSessionId)=/.test(location.search); if (voltouS) history.replaceState(null, '', location.pathname + location.hash);
 let cadSalvo = '', ver, exige = false, depois = false, conferiu = false, selfieR = null, cad, rascCad = { nasc: '', cpf: '' }, lojas = new Map(), lojasEm = 0, lojaA = null, minhaL, rascL = null, rascO = '', numerosL = null, cuponsL = null, todasL = null, todasEm = 0; const marcasL = new Map(), cupons = new Map(), docsL = new Map();
-let disc = null, discLido = false, prova = null, redes = null, rascR = null, carteira = null, placas = new Map(), falas = [], ouvFalas = null, aberta = null, rascA = null, rascF = '', convida = false, enviando = false, dela = null, ouvDela = null; // disc: resultado salvo; prova: respostas em andamento
+let disc = null, discLido = false, prova = null, redes = null, rascR = null, carteira = null, placas = new Map(), falas = [], ouvFalas = null, aberta = null, rascA = null, rascF = '', enviando = false, dela = null, ouvDela = null; // disc: resultado salvo; prova: respostas em andamento
 let modo = 'nada', tela = 'entrar', sel = null, certeza = null, rasc = null, ultExato = null, ultArea = null, pintado = '';
 let publico = new Map(), exatos = new Map(), amizades = new Map(), ouvintes = [], ouvExato = new Map();
 const codigoC = /^#criador=([a-f0-9-]{20,60})$/.exec(location.hash)?.[1]; try { if (codigoC) sessionStorage.setItem('lc_criador', codigoC) } catch { }
@@ -133,7 +133,7 @@ function ouvirExatos(noServidor) {
 }
 function ouvir() {
   for (const f of ouvintes) f(); for (const f of ouvExato.values()) f();
-  ouvintes = []; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; nomePub = undefined; nomeEnviado = ''; achadosN.clear(); achadoQ = ''; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); placas.clear(); aberta = null; ouvirFalas(null); convida = false;
+  ouvintes = []; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; nomePub = undefined; nomeEnviado = ''; achadosN.clear(); achadoQ = ''; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); placas.clear(); aberta = null; ouvirFalas(null);
   tela = !user ? 'entrar' : temNome() ? '' : 'eu'; rasc = null; carregando = !!user; pintar(); if (!user) return;
   lojas.clear(); lojasEm = 0; cupons.clear(); docsL.clear(); todasL = null; todasEm = 0; minhaL = undefined; ouvirCad();
   const ruim = e => { carregando = false; falha(e); pintar() };
@@ -149,9 +149,9 @@ function ouvir() {
     pintar();
   }, ruim));
   ouvintes.push(F.onSnapshot(F.doc(db, 'disc', user.uid), { includeMetadataChanges: true }, d => {
-    const primeira = !discLido; discLido = true; const x = d.data();
+    discLido = true; const x = d.data();
     if (x && Object.hasOwn(TIPOS, x.cor) && !d.metadata.hasPendingWrites) recebeDisc(x); else salvarPerfil();
-    if (primeira && !x && temNome() && !tela && guarda.get('lc_disc_visto') != user.uid) return convidar(); pintar();
+    pintar();
   }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'placas'), F.where('em', '>', new Date(Date.now() - DIA24)), F.orderBy('em', 'desc'), F.limit(150)), s => {
     for (const c of s.docChanges()) if (c.type == 'modified') avisarTopa(placas.get(c.doc.id), limpaPlaca(c.doc));
@@ -627,7 +627,6 @@ function novaPlaca() {
 function miraEmMim() { // mostra o ponto da pessoa na área livre acima da folha
   if (!minha) return; livre = true; mapa.setView([minha.lat, minha.lng], 17, { animate: false }); desviar(0);
 }
-function convidar() { convida = true; guarda.set('lc_disc_visto', user.uid); ir('disc') }
 
 // ---- GPS: nada sai do aparelho enquanto o modo for "nada"
 function gps() {
@@ -936,7 +935,7 @@ function mostrarCartao(l) { cartaoM = l; if (l[0].u) guarda.set('lc_movv_' + use
 function avisos() {
   const c = $('cartao'), s = $('faixasos'); if (!user || !temNome()) { c.hidden = s.hidden = true; return }
   const u = [...passosDe.keys()].find(sosDe), meuSos = meuC().sos; s.hidden = !u && !meuSos || ['sos', 'socorro'].includes(tela); s.textContent = u ? T`SOS de ${nomeDe(u)}. Toque para ver` : T('Seu SOS está ligado'); s.onclick = () => u ? verSos(u) : irSos();
-  if (!abriu && !carregando && !tela && !convida) { abriu = true; setTimeout(() => { if (!user || cartaoM) return; const x = movs().find(x => !x.ia && lacoDe(x.u)?.ok); if (x && x.em > (+guarda.get('lc_movv_' + user.uid) || 0)) { mostrarCartao([x]); pintar() } }, 1500) }
+  if (!abriu && !carregando && !tela) { abriu = true; setTimeout(() => { if (!user || cartaoM) return; const x = movs().find(x => !x.ia && lacoDe(x.u)?.ok); if (x && x.em > (+guarda.get('lc_movv_' + user.uid) || 0)) { mostrarCartao([x]); pintar() } }, 1500) }
   if (!carregando) conferirMedalhas();
   c.hidden = !cartaoM || !!tela; $('longe').classList.toggle('sai', !c.hidden); if (c.hidden) return; c.classList.toggle('mini', !!cartaoM[0].u || !!cartaoM[0].versao); const k = cartaoM.map(x => x.versao || x.medalha || x.prefeito || (x.u || x.ia.id) + x.em).join(); if (c.dataset.k == k) return; c.dataset.k = k;
   const x = redondo(SVG_X, '', T('Fechar'), () => { cartaoM = null; pintar() });
@@ -950,7 +949,6 @@ function avisos() {
 const ABAS = { mural: 'mural', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', convidar: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', notif: 'config', tema: 'config', suporte: 'config' }; // telas cheias e a aba de cada uma
 const ir = t => {
   volta = null;
-  if (t != 'disc' && convida) { convida = false; if (!t && modo == 'nada') t = 'ver' }
   aberta = null; rascF = ''; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
 const abrir = u => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'pessoa' ? volta : null; if (sel != u) secP = ''; sel = u; livre = true; ir('pessoa'); volta = v; const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); desviar(40) } };
 function pino(k, q, nome, raio, classe) {
@@ -1279,7 +1277,7 @@ const TELAS = {
     it.push(botao('salvar', novo ? T('Continuar') : certeza == 'nome' ? T('Toque de novo para mudar o nome') : T('Salvar'), () => {
       const n = preso ? perfil.nome : rasc.nome.trim().slice(0, 16); const fr = junta(rasc.frase || ''); erro = n ? reprova(n) || reprova(fr) : T('Escreva um nome ou apelido.'); if (erro) return pintar();
       if (!novo && n != perfil.nome && certeza != 'nome') { certeza = 'nome'; return pintar() } certeza = null;
-      guardaPerfil({ ...rasc, nome: n, frase: novo ? perfil.frase : fr }); novo && !disc ? convidar() : ir(novo ? 'ver' : '')
+      guardaPerfil({ ...rasc, nome: n, frase: novo ? perfil.frase : fr }); ir(novo ? 'ver' : '')
     }));
     if (!novo) it.push(el('div', { className: 'numeros' }, ...[['namigos', amigos().length, T('amigo'), T('amigos'), 'amigos'], ['ncoms', (minhasC || []).length, T('comunidade'), T('comunidades'), 'comunidades'], ['nposts', (meusP || []).length, T('publicação'), T('publicações'), 'mural']].map(([id, n, a, b, t]) => el('button', { id, onclick: () => ir(t) }, el('b', { textContent: n }), el('small', { textContent: n == 1 ? a : b })))));
     if (!novo) it.push(botao('vredes', redes ? T('Editar redes sociais') : T('Adicionar redes sociais'), () => ir('redes'), 'sec'));
@@ -1558,10 +1556,10 @@ el('div', { className: 'fim' }, ...!custa ? [botao('asalva', T('Usar este avatar
     if (disc) {
       const t = TIPOS[disc.cor], total = Object.values(disc.pontos).reduce((a, b) => a + b, 0);
       return [cab(t.nome, t.perfil, foto(euPessoa(), 'g')), p(t.texto), ...Object.keys(TIPOS).map(k => { const v = Math.round(100 * disc.pontos[k] / total), b = el('i'); b.style.cssText = `width:${v}%;background:${TIPOS[k].cor}`; return el('div', { className: 'barra' }, el('span', { textContent: TIPOS[k].perfil }), el('b', { textContent: v + '%' }), el('div', {}, b)) }),
-        p(T('Sua borda aparece para quem pode ver você. As porcentagens, só você vê. É um teste simplificado, não uma avaliação psicológica.')), ...convida ? [botao('dsegue', T('Continuar'), () => ir(''))] : []];
+        p(T('Sua borda aparece para quem pode ver você. As porcentagens, só você vê. É um teste simplificado, não uma avaliação psicológica.'))];
     }
     if (!prova) return [cab(T('Descubra sua cor')), p(T('São 20 perguntas rápidas. Escolha sempre a resposta que mais parece com você.')), el('div', { className: 'quatro' }, ...Object.values(TIPOS).map(t => { const b = el('i'); b.style.background = t.cor; return el('div', {}, b, el('b', { textContent: t.nome }), el('small', { textContent: t.perfil })) })),
-      p(T('A cor vencedora vira a borda da sua foto. Você só pode fazer uma vez.')), botao('dcomeca', guarda.get('lc_prova') ? T('Continuar o teste') : T('Começar'), comecar), ...convida ? [botao('dnao', T('Agora não'), () => ir(''), 'sec')] : [p(T('Vale 3 rubis.'))]];
+      p(T('A cor vencedora vira a borda da sua foto. Você só pode fazer uma vez.')), botao('dcomeca', guarda.get('lc_prova') ? T('Continuar o teste') : T('Começar'), comecar), p(T('Vale 3 rubis.'))];
     if (!prova.atual) return erro ? [cab(T('Quase lá')), botao('dsalva', T('Tentar salvar de novo'), salvarDisc)] : [cab(T('Calculando sua cor…'))];
     const n = prova.r.length, b = el('i'); b.style.width = Math.min(n, 20) * 5 + '%';
     return [cab(prova.atual.q, n < 20 ? T`Pergunta ${n + 1} de 20` : T('Desempate')), el('div', { className: 'prog' }, b), ...prova.ops.map(([t, txt], i) => botao('d' + n + '_' + i, txt, () => responder(t), 'resp')),
@@ -1687,12 +1685,13 @@ function pintar() {
   $('bcentro').className = watch != null ? 'on' : ''; const tapa = !f.hidden && !pc(); $('bcentro').hidden = tapa; $('acoes').hidden = tapa || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;
   if (!['lugar', 'socorro', 'achar', 'lojaform'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bmaps').hidden = $('acoes').hidden; $('bbusca').hidden = $('acoes').hidden || !f.hidden;
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden; lg.classList.toggle('liga', !minha); if (!lg.hidden) lg.lastElementChild.textContent = !minha ? semGps == 'sinal' ? T('Sem sinal de localização') : watch != null ? T('Procurando você…') : T('Ligar localização') : pal ? pal.tipo == 'casa' ? T('Em casa') : pal.tipo == 'trabalho' ? T('Chegou ao trabalho?') : T`Você está em ${pal.nome}?` : 'Check-in';
+  $('bdisc').hidden = $('acoes').hidden || !f.hidden || !discLido || !!disc; // o teste DISC é opcional: o botão some quando a pessoa termina
   const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += T(', tem prêmio para resgatar');
   acharMe(); abrirConvite(); abrirAmigo(); abrirToque(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
   if (!tela && !carregando && user && temNome() && modo == 'todos' && !perguntouT && guarda.get('lc_todos') != user.uid) { perguntouT = true; return ir('todosexato') }
-  if (!tela && !carregando && user && temNome() && modo != 'nada' && !perguntouN && !convida && !(+guarda.get('lc_notif_dep') > Date.now()) && faltaN()) { perguntouN = true; return ir('pedirnotif') }
-  if (NATIVO && !tela && !carregando && user && temNome() && modo != 'nada' && permN && !perguntouC && !convida && !(+guarda.get('lc_cuid_dep') > Date.now()) && faltaC()) { perguntouC = true; return ir('cuidados') }
+  if (!tela && !carregando && user && temNome() && modo != 'nada' && !perguntouN && !(+guarda.get('lc_notif_dep') > Date.now()) && faltaN()) { perguntouN = true; return ir('pedirnotif') }
+  if (NATIVO && !tela && !carregando && user && temNome() && modo != 'nada' && permN && !perguntouC && !(+guarda.get('lc_cuid_dep') > Date.now()) && faltaC()) { perguntouC = true; return ir('cuidados') }
   avisos(); desenhar(); desenharLojas();
 }
 mapa = L.map('mapa', { zoomControl: false }).setView(ultimaPos() || [-22.903, -43.559], ultimaPos() ? 16 : 15);
@@ -1701,7 +1700,7 @@ L.control.zoom({ position: 'bottomright', zoomInTitle: T('Aproximar'), zoomOutTi
 addEventListener('keydown', e => { if (e.key == 'Escape' && user && temNome() && tela && !pede()) ir('') });
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { if (!minha) { if (semGps) return ir('semgps'); if (watch == null) { gps(); pintar() } return } ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('bdisc').onclick = () => ir('disc'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { if (!minha) { if (semGps) return ir('semgps'); if (watch == null) { gps(); pintar() } return } ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1550 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);

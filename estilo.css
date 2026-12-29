@@ -181,3 +181,7 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 .falas small:has(>.lida){opacity:1!important}
 .camera.pega{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:14px;background:var(--soft);font-weight:600;justify-self:start}.camera.pega svg{width:24px;height:24px}.menu .camera.pega{justify-self:stretch;justify-content:center}
 #blugar.liga{background:var(--eu);color:#fff}#blugar.liga svg{stroke:#fff}.passos{margin:0;padding-left:22px;display:grid;gap:8px;line-height:1.4}
+/* Convite para o teste DISC, no mapa, até a pessoa fazer */
+#bdisc{position:absolute;z-index:2;left:16px;bottom:calc(env(safe-area-inset-bottom) + 202px);display:flex;align-items:center;gap:9px;height:48px;padding:0 18px 0 13px;border-radius:24px;background:var(--bg);box-shadow:0 2px 12px #0003;font-weight:600}#bdisc[hidden]{display:none}
+#bdisc i{width:24px;height:24px;border-radius:50%;background:conic-gradient(#e5263a 0 25%,#f5b800 0 50%,#18a957 0 75%,#1f6fff 0)}#bdisc b{position:absolute;top:0;right:4px;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid var(--bg)}
+@media(min-width:900px){#app:not(.z) #bdisc{left:calc(50% + var(--lado)/2);transform:translateX(-50%);bottom:148px}#bdisc:hover{box-shadow:0 4px 18px #0005}}

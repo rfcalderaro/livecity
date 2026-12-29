@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=42';
+import { T } from './idioma.js?v=43';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.();
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -30,7 +30,7 @@ export async function gravarFora(projeto, caminho, dados, ehAgora, token) {
 // ---- Notificações. No navegador chegam pelo avisos-sw.js; no iPhone, só com o LiveCity na Tela de Início
 export const semAvisos = () => NATIVO || 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window ? '' : /iPhone|iPad/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? 'instalar' : 'velho';
 const FM = (m, o = {}) => C.nativePromise('FirebaseMessaging', m, o);
-export const pedidoHttp = async (url, token, dados) => { const r = await C.nativePromise('CapacitorHttp', 'request', { method: 'POST', url, headers: { 'Content-Type': 'text/plain', Authorization: 'Bearer ' + token }, connectTimeout: 15000, readTimeout: 15000, data: JSON.stringify(dados) }); return r.status };
+export const pedidoHttp = async (url, token, dados) => { const r = await C.nativePromise('CapacitorHttp', 'request', { method: 'POST', url, headers: { 'Content-Type': 'text/plain', Authorization: 'Bearer ' + token }, connectTimeout: 15000, readTimeout: 15000, data: JSON.stringify(dados) }); return r };
 export const podeAvisar = async pedir => { if (!NATIVO) return (pedir && Notification.permission == 'default' ? await Notification.requestPermission() : Notification.permission) == 'granted'; let r = (await FM('checkPermissions')).receive; if (pedir && r != 'granted' && r != 'denied') r = (await FM('requestPermissions')).receive; return r == 'granted' };
 export async function aparelhoAvisos(cfg) {
   if (!NATIVO) { await navigator.serviceWorker.register('avisos-sw.js'); return (await import('./vendor/firebase-avisos.js')).pegar(cfg, await navigator.serviceWorker.ready) }

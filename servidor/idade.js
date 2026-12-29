@@ -121,6 +121,15 @@ async function avisar(uid, env, x) {
   for (const u of [...new Set(mortos.map(a => a.u))].slice(0, 3)) { const a = mortos.find(a => a.u == u); await banco(env, 'PATCH', 'avisos/' + u, { ap: JSON.stringify(json(a.d.ap, []).filter(y => !mortos.some(m => m.t == y.t))), q: a.d.q || '{}', ult: a.d.ult || '{}' }).catch(() => { }) }
   return { r };
 }
+// Aviso de teste para o próprio aparelho. Confere com o Google na hora e envia 8 segundos depois, para dar tempo de sair do app
+async function teste(uid, env, x, ctx) {
+  const [d] = await docs(env, 'avisos/' + uid), a = json(d?.ap, []).find(a => a.t == x.token), ult = json(d?.ult, {}), agora = Date.now(); if (!a) throw new Falha(409, 'sem registro');
+  if (agora - (ult.teste || 0) < 15e3) throw new Falha(429, 'espere');
+  const m = { token: a.t, notification: { title: 'LiveCity', body: a.l == 'en' ? 'Notifications are working' : 'As notificações estão funcionando' }, data: { tipo: 'teste', de: uid }, android: { priority: 'HIGH', ttl: '600s', notification: { channel_id: 'avisos', tag: 'teste', icon: 'aviso', color: '#2FC26F' } }, webpush: { headers: { TTL: '600', Urgency: 'high' } } };
+  const r = await push(env, m, true); if (!r.ok) { const e = (await r.json().catch(() => null))?.error; throw new Falha(424, `google ${r.status} ${e?.details?.find(y => y.errorCode)?.errorCode || e?.status || ''}`.trim()) }
+  await banco(env, 'PATCH', 'avisos/' + uid, { ...d, ult: JSON.stringify({ ...ult, teste: agora }) });
+  ctx?.waitUntil(new Promise(ok => setTimeout(ok, 8000)).then(() => push(env, m)).catch(() => { })); return { r: 'ok' };
+}
 const push = async (env, message, so) => fetch(`${base(env).fcm}/v1/projects/${conta(env).project_id}/messages:send`, { method: 'POST', headers: { authorization: 'Bearer ' + await entrar(env), 'content-type': 'application/json' }, body: JSON.stringify({ message, ...so ? { validate_only: true } : {} }) });
 
 // Abrir o endereço do servidor no navegador mostra o que já está certo, sem mostrar segredo nenhum
@@ -134,11 +143,11 @@ async function situacao(env) {
   diz(/^[0-9a-f-]{36}$/i.test(fluxo(env)), /^[0-9a-f-]{36}$/i.test(fluxo(env)) ? 'Fluxo informado' : 'DIDIT_FLUXO: cole o Workflow ID'); return 'LiveCity, servidor\n\n' + l.join('\n') + '\n';
 }
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const h = { 'access-control-allow-origin': base(env).site, 'access-control-allow-headers': 'authorization', 'access-control-allow-methods': 'POST', 'cache-control': 'no-store', vary: 'origin' }, u = new URL(req.url).pathname;
     if (req.method == 'OPTIONS') return new Response(null, { status: 204, headers: h });
     if (req.method == 'GET' && u == '/') return new Response(await situacao(env), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
-    const fn = req.method == 'POST' && { '/iniciar': iniciar, '/conferir': conferir, '/ligar': ligar, '/desligar': desligar, '/avisar': avisar }[u]; if (!fn) return new Response('', { status: 404, headers: h });
-    try { const t = await req.text(), x = t.length < 6000 ? json(t, {}) : {}; return Response.json(await fn(await pessoa(req, env), env, x), { headers: h }) } catch (e) { if (!(e instanceof Falha)) console.error(e); return Response.json({ erro: e instanceof Falha ? e.message : 'servidor' }, { status: e.status || 500, headers: h }) }
+    const fn = req.method == 'POST' && { '/iniciar': iniciar, '/conferir': conferir, '/ligar': ligar, '/desligar': desligar, '/avisar': avisar, '/teste': teste }[u]; if (!fn) return new Response('', { status: 404, headers: h });
+    try { const t = await req.text(), x = t.length < 6000 ? json(t, {}) : {}; return Response.json(await fn(await pessoa(req, env), env, x, ctx), { headers: h }) } catch (e) { if (!(e instanceof Falha)) console.error(e); return Response.json({ erro: e instanceof Falha ? e.message : 'servidor' }, { status: e.status || 500, headers: h }) }
   },
 };

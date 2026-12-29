@@ -15,6 +15,19 @@ service cloud.firestore {
     // Coordenada arredondada a 0,005 grau (cerca de 500 m)
     function grade(x) { return math.abs(x * 200 - math.round(x * 200)) < 0.0001; }
 
+    function par(uid) { return me() < uid ? me() + '_' + uid : uid + '_' + me(); }
+    function amigo(uid) { return get(/databases/$(db)/documents/amizades/$(par(uid))).data.status == 'aceita'; }
+
+    // Redes sociais: só nomes de usuário (o app monta o link). A própria pessoa escolhe quem vê.
+    match /redes/{uid} {
+      function redeOk(k) { return !(k in novo()) || novo()[k] is string && novo()[k].matches('^[A-Za-z0-9._-]{1,60}$'); }
+      allow get: if google() && (me() == uid || resource.data.para == 'todos' || amigo(uid));
+      allow create, update: if google() && me() == uid && novo().para in ['amigos', 'todos']
+        && novo().keys().hasOnly(['para', 'instagram', 'tiktok', 'facebook', 'x', 'youtube', 'linkedin'])
+        && redeOk('instagram') && redeOk('tiktok') && redeOk('facebook') && redeOk('x') && redeOk('youtube') && redeOk('linkedin');
+      allow delete: if google() && me() == uid;
+    }
+
     // Quem escolheu "Todos": só a área aproximada, visível a quem fez login.
     match /publico/{uid} {
       allow read: if google();
@@ -26,9 +39,7 @@ service cloud.firestore {
 
     // Ponto exato: só a própria pessoa e quem tem amizade aceita.
     match /exato/{uid} {
-      function par() { return me() < uid ? me() + '_' + uid : uid + '_' + me(); }
-      function amigo() { return get(/databases/$(db)/documents/amizades/$(par())).data.status == 'aceita'; }
-      allow read: if google() && (me() == uid || amigo());
+      allow read: if google() && (me() == uid || amigo(uid));
       allow create, update: if google() && me() == uid && pessoaOk() && novo().prec is number
         && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'prec', 'em']);
       allow delete: if google() && me() == uid;

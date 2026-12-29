@@ -4,6 +4,8 @@
 import cfg from './firebase-config.js';
 import * as F from './vendor/firebase.js?v=2';
 import * as L from './vendor/leaflet.js';
+import { REDES, OK, usuario } from './redes.js?v=3';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=3';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -14,6 +16,7 @@ const FRESCO = 10 * 60000, AMIGO_ATE = 12 * 3600000, GRADE = 200;
 const guarda = { get: k => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { } } };
 
 let auth, db, user = null, carregando = !!cfg, erro = '', minha = null, watch = null, trava = null, mapa = null, pinos = {}, enquadrado = '', livre = false;
+let disc = null, discLido = false, prova = null, redes = null, rascR = null, dela = null, ouvDela = null; // disc: resultado salvo; prova: respostas em andamento
 let modo = 'nada', tela = 'entrar', sel = null, certeza = null, rasc = null, ultExato = null, ultArea = null, pintado = '';
 let publico = new Map(), exatos = new Map(), amizades = new Map(), ouvintes = [], ouvExato = new Map();
 if (location.hash) history.replaceState(null, '', location.pathname);
@@ -38,15 +41,15 @@ const ha = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1
 const arred = x => Math.round(x * GRADE) / GRADE;
 const temNome = () => !!perfil.nome;
 const minhaFoto = p => p.foto && FOTO.test(user?.photoURL || '') ? user.photoURL : '';
-const euPessoa = () => ({ nome: perfil.nome || 'Você', cor: perfil.cor, foto: minhaFoto(perfil) });
-function foto(q, cls = '') { const f = el('div', { className: 'foto ' + cls, textContent: q.foto ? '' : (q.nome || '?').trim().charAt(0).toUpperCase() }); f.style.backgroundColor = q.cor || CORES[3]; if (q.foto) f.style.backgroundImage = `url("${q.foto}")`; return f }
+const euPessoa = () => ({ nome: perfil.nome || 'Você', cor: perfil.cor, foto: minhaFoto(perfil), disc: disc?.cor || '' });
+function foto(q, cls = '') { const f = el('div', { className: 'foto ' + cls, textContent: q.foto ? '' : (q.nome || '?').trim().charAt(0).toUpperCase() }); f.style.backgroundColor = q.cor || CORES[3]; if (q.foto) f.style.backgroundImage = `url("${q.foto}")`; if (TIPOS[q.disc]) { f.style.setProperty('--disc', TIPOS[q.disc].cor); f.classList.add('disc') } return f }
 
 // ---- Pessoas e amizades
 const idPar = u => [user.uid, u].sort().join('_');
 const outro = a => a.membros.find(m => m != user.uid);
 function limpa(d) {
   if (!d || !isFinite(d.lat) || !isFinite(d.lng)) return null;
-  return { lat: +d.lat, lng: +d.lng, prec: +d.prec || 0, nome: String(d.nome || 'Alguém').slice(0, 16), cor: CORES.includes(d.cor) ? d.cor : CORES[3], foto: FOTO.test(d.foto || '') ? d.foto : '', em: d.em?.toMillis?.() ?? Date.now() };
+  return { lat: +d.lat, lng: +d.lng, prec: +d.prec || 0, nome: String(d.nome || 'Alguém').slice(0, 16), cor: CORES.includes(d.cor) ? d.cor : CORES[3], foto: FOTO.test(d.foto || '') ? d.foto : '', disc: Object.hasOwn(TIPOS, d.disc) ? d.disc : '', em: d.em?.toMillis?.() ?? Date.now() };
 }
 // Espalha dentro da área quem cai no mesmo quadrado
 function espalha(uid) { let n = 7; for (const c of uid) n = (n * 31 + c.charCodeAt(0)) >>> 0; return [(n % 100 - 50) / 33000, ((n >> 8) % 100 - 50) / 33000] }
@@ -76,22 +79,39 @@ const bloquear = u => tentar(async () => {
 
 function ouvir() {
   for (const f of ouvintes) f(); for (const f of ouvExato.values()) f();
-  ouvintes = []; ouvExato.clear(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = '';
+  ouvintes = []; ouvExato.clear(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null;
   tela = !user ? 'entrar' : temNome() ? '' : 'eu'; rasc = null; carregando = !!user; pintar(); if (!user) return;
   const ruim = e => { carregando = false; falha(e); pintar() };
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'publico'), F.orderBy('em', 'desc'), F.limit(100)), s => {
     publico = new Map(s.docs.map(d => [d.id, limpa(d.data({ serverTimestamps: 'estimate' }))]).filter(d => d[1])); carregando = false; pintar();
   }, ruim));
-  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'amizades'), F.where('membros', 'array-contains', user.uid)), s => {
+  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'amizades'), F.where('membros', 'array-contains', user.uid)), { includeMetadataChanges: true }, s => {
     amizades = new Map(s.docs.map(d => [outro(d.data()), d.data()]));
+    const noServidor = new Set(s.docs.filter(d => !d.metadata.hasPendingWrites).map(d => outro(d.data()))); // só ouve o ponto exato depois que o servidor confirma a amizade
     for (const [u, f] of ouvExato) if (amizades.get(u)?.status != 'aceita') { f(); ouvExato.delete(u); exatos.delete(u) }
-    for (const [u, a] of amizades) if (a.status == 'aceita' && !ouvExato.has(u)) ouvExato.set(u, F.onSnapshot(F.doc(db, 'exato', u), d => {
+    for (const [u, a] of amizades) if (a.status == 'aceita' && noServidor.has(u) && !ouvExato.has(u)) ouvExato.set(u, F.onSnapshot(F.doc(db, 'exato', u), d => {
       const x = limpa(d.data({ serverTimestamps: 'estimate' })); x ? exatos.set(u, x) : exatos.delete(u); pintar();
     }, e => { console.warn(e); exatos.delete(u); ouvExato.delete(u); pintar() }));
     pintar();
   }, ruim));
+  ouvintes.push(F.onSnapshot(F.doc(db, 'disc', user.uid), { includeMetadataChanges: true }, d => {
+    discLido = true; const x = d.data(); disc = x && Object.hasOwn(TIPOS, x.cor) && !d.metadata.hasPendingWrites ? x : null;
+    if (disc) { prova = null; guarda.set('lc_prova', null); ultExato = ultArea = null; publicar() } pintar();
+  }, e => console.warn(e)));
+  ouvintes.push(F.onSnapshot(F.doc(db, 'redes', user.uid), d => { redes = d.data() || null; pintar() }, e => console.warn(e)));
   limparAntigo();
 }
+// Redes da pessoa aberta na tela; se ela mostra só para amigos, o servidor recusa e nada aparece
+function verRedes(u) {
+  const chave = u && u + amizades.get(u)?.status; if (ouvDela?.chave == chave) return;
+  ouvDela?.f(); ouvDela = null; dela = null; if (!u) return;
+  const o = ouvDela = { chave, f: () => { } }; o.f = F.onSnapshot(F.doc(db, 'redes', u), d => { if (ouvDela == o) { dela = d.data() || null; pintar() } }, () => { });
+}
+const salvarRedes = tentar(async () => {
+  const d = { para: rascR.para }; for (const k in REDES) { const v = usuario(k, rascR[k] || ''); if (v === null) { erro = `Confira o ${REDES[k][0]}: use o @ ou o link do perfil.`; return } if (v) d[k] = v }
+  await (Object.keys(d).length > 1 ? F.setDoc(F.doc(db, 'redes', user.uid), d) : F.deleteDoc(F.doc(db, 'redes', user.uid))); ir('eu');
+});
+const links = r => Object.keys(REDES).filter(k => OK.test(r?.[k] || '')).map(k => el('a', { className: 'rede', href: REDES[k][1] + r[k], target: '_blank', rel: 'noopener noreferrer' }, el('b', { textContent: REDES[k][0] }), ' @' + r[k]));
 // Apaga posições da versão com convite por link
 function limparAntigo() {
   const fim = F.onSnapshot(F.query(F.collection(db, 'duplas'), F.where('membros', 'array-contains', user.uid)), async s => {
@@ -135,12 +155,27 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && wa
 const entrar = tentar(() => F.signInWithPopup(auth, new F.GoogleAuthProvider()));
 const deslogar = tentar(async () => { await mudar('nada')(); await F.signOut(auth) });
 
+// ---- Teste DISC (uma vez só; o servidor recusa a segunda)
+const mistura = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+function comecar() {
+  try { const g = JSON.parse(guarda.get('lc_prova')); if (g?.uid == user.uid && Array.isArray(g.r) && g.r.length <= 20 && g.r.every(t => Object.hasOwn(TIPOS, t))) prova = { r: g.r } } catch { }
+  prova ??= { r: [] }; proxima();
+}
+function proxima() {
+  const { lideres } = apurar(prova.r), n = prova.r.length;
+  prova.atual = n < 20 ? PERGUNTAS[n] : n == 20 && lideres.length > 1 ? { q: DESEMPATE.q, r: DESEMPATE.r.filter(x => lideres.includes(x[0])) } : null;
+  prova.ops = prova.atual ? mistura(prova.atual.r) : []; pintar(); if (!prova.atual) salvarDisc();
+}
+const guardarProva = () => guarda.set('lc_prova', JSON.stringify({ uid: user.uid, r: prova.r }));
+function responder(t) { prova.r.push(t); if (prova.r.length <= 20) guardarProva(); proxima() }
+const salvarDisc = tentar(async () => { const { pontos, lideres } = apurar(prova.r); await F.setDoc(F.doc(db, 'disc', user.uid), { cor: lideres[0], pontos, em: F.serverTimestamp() }) });
+
 // ---- Desenho
-const ir = t => { tela = t; certeza = null; rasc = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
+const ir = t => { tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
 const abrir = u => { sel = u; livre = true; ir('pessoa'); const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) } };
 function pino(k, q, nome, raio, classe) {
   const caixa = el('div', { className: classe }, foto(q), el('span', { textContent: nome }));
-  const icon = L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), chave = [q.cor, q.foto, nome, classe].join();
+  const icon = L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), chave = [q.cor, q.foto, q.disc, nome, classe].join();
   let m = pinos[k];
   if (!m) {
     m = pinos[k] = L.marker([q.lat, q.lng], { icon, alt: nome, zIndexOffset: k == 'eu' ? -100 : 0 }).addTo(mapa); m.raio = L.circle([q.lat, q.lng], { interactive: false, weight: 1, opacity: .5, fillOpacity: .1 }).addTo(mapa);
@@ -174,7 +209,7 @@ const TELAS = {
   }), p('Sua posição só atualiza com o LiveCity aberto na tela.')],
   eu: () => {
     const novo = !temNome(); rasc ??= { ...perfil, nome: perfil.nome || (user.displayName || '').split(' ')[0].slice(0, 16) };
-    const q = { nome: rasc.nome, cor: rasc.cor, foto: minhaFoto(rasc) }, temFoto = FOTO.test(user.photoURL || '');
+    const q = { nome: rasc.nome, cor: rasc.cor, foto: minhaFoto(rasc), disc: disc?.cor }, temFoto = FOTO.test(user.photoURL || '');
     const chave = el('input', { type: 'checkbox', id: 'usafoto', checked: rasc.foto, onchange: e => { rasc.foto = e.target.checked; pintar() } });
     const it = [novo ? el('div', { className: 'cab' }, foto(q, 'g'), el('div', {}, h('Crie seu perfil'), p('É assim que as pessoas vão ver você.'))) : cab(perfil.nome, 'Seu perfil', foto(q, 'g')),
       el('label', {}, 'Nome ou apelido', el('input', { id: 'nome', maxLength: 16, autocomplete: 'off', value: rasc.nome, oninput: e => { rasc.nome = e.target.value } }))];
@@ -184,6 +219,8 @@ const TELAS = {
       const n = rasc.nome.trim().slice(0, 16); if (!n) { erro = 'Escreva um nome ou apelido.'; return pintar() }
       perfil = { ...rasc, nome: n }; guarda.set('lc_perfil', JSON.stringify(perfil)); ultExato = ultArea = null; publicar(); ir(novo ? 'ver' : '')
     }));
+    if (!novo) it.push(botao('vredes', redes ? 'Editar redes sociais' : 'Adicionar redes sociais', () => ir('redes'), 'sec'));
+    if (!novo && discLido) it.push(disc ? botao('vdisc', `Sua cor: ${TIPOS[disc.cor].nome}`, () => ir('disc'), 'sec') : botao('vdisc', 'Descobrir minha cor (teste DISC)', () => ir('disc'), 'sec'));
     for (const [u, a] of amizades) if (a.status == 'bloqueada' && a.por == user.uid) it.push(botao('de' + u, 'Desbloquear ' + nomeDe(u), apagar(u), 'sec'));
     it.push(botao('vsair', 'Sair da conta', deslogar, novo ? 'sec' : 'per')); return it;
   },
@@ -195,8 +232,27 @@ const TELAS = {
     if (perto.length) it.push(el('h3', { textContent: 'No mapa agora' }), ...perto.map(x => linha(x.uid)));
     if (it.length == 1) it.push(p('Ninguém por aqui ainda. Quem escolher "Todos" aparece no mapa, e você pode pedir amizade com um toque.')); return it;
   },
+  redes: () => {
+    rascR ??= { para: 'amigos', ...redes };
+    return [cab('Suas redes sociais', 'Cole o link do perfil ou escreva seu @.'), ...Object.keys(REDES).map(k => el('label', { className: 'campo' }, REDES[k][0], el('input', { id: 'r_' + k, className: 'txt', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, placeholder: '@', value: rascR[k] || '', oninput: e => { rascR[k] = e.target.value } }))),
+      el('h3', { textContent: 'Quem pode ver' }), el('div', { className: 'dois', role: 'group' }, ...[['amigos', 'Só amigos'], ['todos', 'Todos']].map(([v, t]) => { const b = botao('p' + v, t, () => { rascR.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascR.para == v); return b })), botao('rsalva', 'Salvar', salvarRedes)];
+  },
+  disc: () => {
+    if (disc) {
+      const t = TIPOS[disc.cor], total = Object.values(disc.pontos).reduce((a, b) => a + b, 0);
+      return [cab(t.nome, t.perfil, foto(euPessoa(), 'g')), p(t.texto), ...Object.keys(TIPOS).map(k => { const v = Math.round(100 * disc.pontos[k] / total), b = el('i'); b.style.cssText = `width:${v}%;background:${TIPOS[k].cor}`; return el('div', { className: 'barra' }, el('span', { textContent: TIPOS[k].perfil }), el('b', { textContent: v + '%' }), el('div', {}, b)) }),
+        p('Sua borda aparece para quem pode ver você. As porcentagens, só você vê. É um teste simplificado, não uma avaliação psicológica.')];
+    }
+    if (!prova) return [cab('Descubra sua cor'), p('São 20 perguntas rápidas. Escolha sempre a resposta que mais parece com você.'), el('div', { className: 'quatro' }, ...Object.values(TIPOS).map(t => { const b = el('i'); b.style.background = t.cor; return el('div', {}, b, el('b', { textContent: t.nome }), el('small', { textContent: t.perfil })) })),
+      p('A cor vencedora vira a borda da sua foto. Você só pode fazer uma vez.'), botao('dcomeca', guarda.get('lc_prova') ? 'Continuar o teste' : 'Começar', comecar)];
+    if (!prova.atual) return erro ? [cab('Quase lá'), botao('dsalva', 'Tentar salvar de novo', salvarDisc)] : [cab('Calculando sua cor…')];
+    const n = prova.r.length, b = el('i'); b.style.width = Math.min(n, 20) * 5 + '%';
+    return [cab(prova.atual.q, n < 20 ? `Pergunta ${n + 1} de 20` : 'Desempate'), el('div', { className: 'prog' }, b), ...prova.ops.map(([t, txt], i) => botao('d' + n + '_' + i, txt, () => responder(t), 'resp')),
+      ...n ? [botao('dvolta', 'Voltar uma pergunta', () => { prova.r.pop(); guardarProva(); proxima() }, 'per neutro')] : []];
+  },
   pessoa: () => {
-    const u = sel, x = pessoa(u), a = amizades.get(u), it = [cab(nomeDe(u), maiusc(situacao(x)), foto(quemE(u), 'g'))];
+    const u = sel, x = pessoa(u), a = amizades.get(u), it = [cab(nomeDe(u), maiusc(situacao(x)), foto(quemE(u), 'g'))]; if (TIPOS[x?.disc]) it.push(p(`Perfil ${TIPOS[x.disc].nome.toLowerCase()}: ${TIPOS[x.disc].perfil}`));
+    const lk = links(dela); if (lk.length) it.push(el('div', { className: 'redes' }, ...lk));
     if (!a) it.push(botao('vpedir', 'Pedir amizade', pedir(u)));
     else if (a.status == 'pendente') it.push(...a.de == user.uid ? [botao('vcanc', 'Pedido enviado. Cancelar?', apagar(u), 'sec')] : [el('div', { className: 'dois' }, botao('vac', 'Aceitar amizade', aceitar(u)), botao('vrec', 'Recusar', apagar(u), 'sec'))]);
     if (a?.status != 'aceita') it.push(p('O ponto exato aparece só entre amigos.'));
@@ -207,11 +263,12 @@ const TELAS = {
 let anterior = '';
 function pintar() {
   if (tela == 'pessoa' && !sel) tela = '';
+  verRedes(user && tela == 'pessoa' ? sel : null);
   const pronto = !carregando || !user, f = $('folha'), it = pronto && TELAS[tela] ? TELAS[tela]() : [];
   if (erro) it.push(p(erro, 'erro'));
   // Só troca a folha quando algo mudou, para não perder toques a cada leitura do GPS
   const novo = tela + sel + '|' + it.map(e => e.outerHTML).join('') + (rasc ? rasc.foto + rasc.cor : '');
-  if (novo != pintado) { const foco = document.activeElement?.id, topo = f.scrollTop; pintado = novo; f.replaceChildren(...it); f.hidden = !it.length; if (foco && $(foco)) $(foco).focus({ preventScroll: true }); f.scrollTop = anterior == tela ? topo : 0; anterior = tela }
+  if (novo != pintado) { const foco = document.activeElement?.id, topo = f.scrollTop; pintado = novo; f.replaceChildren(...it); f.hidden = !it.length; if (foco && $(foco)) $(foco).focus({ preventScroll: true }); f.scrollTop = anterior == tela ? topo : 0; anterior = tela; if (erro) f.scrollTop = f.scrollHeight }
   $('topo').hidden = !user || !temNome(); const n = user ? pedidos().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bgente').ariaLabel = n ? `Pessoas, ${n} ${n == 1 ? 'pedido' : 'pedidos'} de amizade` : 'Pessoas';
   const eu = foto(euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Visível para todos' }[modo];

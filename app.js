@@ -2,17 +2,18 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=24';
+import * as F from './vendor/firebase.js?v=25';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=24';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=24';
-import { achar, existe } from './opcoes-lugar.js?v=24';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=24';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=24';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=24';
-import { cena } from './cenas.js?v=24';
-import { REDES, OK, usuario } from './redes.js?v=24';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=24';
+import { improprio, temLink } from './moderacao.js?v=25';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=25';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=25';
+import { achar, existe } from './opcoes-lugar.js?v=25';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=25';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=25';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=25';
+import { cena } from './cenas.js?v=25';
+import { REDES, OK, usuario } from './redes.js?v=25';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=25';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -487,7 +488,7 @@ function recebeDisc(x) { disc = x; prova = null; guarda.set('lc_prova', null); u
 let lug = null, mapaLug = null, buscando = false, semBusca = 0;
 const FIXOS = [['casa', 'Sua casa', 'Minha casa é aqui', 'Esquecer minha casa'], ['trabalho', 'Seu trabalho', 'Meu trabalho é aqui', 'Esquecer meu trabalho']];
 const VAZIO = () => ({ ligado: false, casa: null, trabalho: null, visitas: [], marcados: [] });
-const nomeTipo = t => Object.hasOwn(TIPOS_LUGAR, t) ? TIPOS_LUGAR[t] : t; // lugar marcado à mão usa o próprio nome como tipo
+const nomeTipo = t => Object.hasOwn(TIPOS_LUGAR, t) ? TIPOS_LUGAR[t] : TIPOS_MAPA[t]?.[0] || t; // lugar marcado à mão usa o próprio nome como tipo
 let buscaLug = '';
 function meus() { if (lug?.uid != user.uid) { lug = { ...VAZIO(), uid: user.uid }; try { Object.assign(lug, JSON.parse(guarda.get('lc_lugares_' + user.uid)) || {}) } catch { } } return lug }
 const guardarLug = () => guarda.set('lc_lugares_' + user.uid, JSON.stringify(lug));
@@ -582,7 +583,7 @@ function desenhar() {
   for (const x of lista) pino(x.uid, x, x.nome, x.exato ? x.prec : 300, (x.exato ? 'amigo' : 'longe') + (x.uid == sel ? ' sel' : '') + (Date.now() - x.em < 120000 ? ' on' : ' dorme')); // ativo: atualizou há menos de 2 min
   for (const k in pinos) if (!vivos.has(k)) { pinos[k].raio.remove(); pinos[k].remove(); delete pinos[k] }
   agrupar(); desenharPlacas(); const quem = minha ? 'eu' : lista.filter(x => x.exato).map(x => x.uid).sort().join(); if (quem && !livre && quem != enquadrado) { enquadrado = quem; enquadrar() }
-  $('longe').hidden = !user || !temNome() || !$('folha').hidden || aproximado();
+  avisoMapa();
 }
 
 const CORACAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.300S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.900a4.600 4.600 0 0 1 8.500 2.400c0 6.200-8.500 11-8.500 11Z"/></svg>';
@@ -649,15 +650,38 @@ const opcao = (id, t, sub, fn) => el('button', { id, className: 'linha opcao', o
 let buscaG = '', lugarG = null, pinoG = null;
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const ehEndereco = t => /[,\d]/.test(t); // "padaria" busca na região da tela; endereço completo busca em qualquer lugar
-const linkGoogle = (q, embutido, ll) => embutido ? `https://www.google.com/maps?q=${encodeURIComponent(q)}${ll ? `&ll=${ll}&z=15` : ''}&hl=pt-BR&output=embed` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
-async function irLugar(nome, q) {
-  const m = mapa.getCenter(), eu = lugarG = { nome, q: q || nome, ll: q || ehEndereco(nome) ? '' : m.lat.toFixed(2) + ',' + m.lng.toFixed(2) }; ir('lugar'); livre = true; if (q || !ehEndereco(nome)) return;
+const linkGoogle = (q, embutido, ll, z = 15) => embutido ? `https://www.google.com/maps?q=${encodeURIComponent(q)}${ll ? `&ll=${ll}&z=${z}` : ''}&hl=pt-BR&output=embed` : ll ? `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${ll},17z` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+const marcaG = c => { pinoG?.remove(); return L.circleMarker(c, { radius: 10, color: '#fff', weight: 3, fillColor: '#e0113c', fillOpacity: 1 }).addTo(mapa) };
+const vaiG = c => { mapa.setView(c, Math.max(17, mapa.getZoom()), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) };
+// Modo Maps: mini ícones dos lugares da área na tela, só com o mapa bem perto
+let modoMaps = false, vezM = 0, esperaM = 0, erroM = false; const marcasM = new Map(), ZOOMM = 16;
+function alternarMaps() { modoMaps = !modoMaps; if (modoMaps && mapa.getZoom() < ZOOMM) { livre = true; mapa.setView(mapa.getCenter(), ZOOMM, { animate: false }) } verMaps() }
+async function verMaps() {
+  $('bmaps').setAttribute('aria-pressed', modoMaps); const vez = ++vezM, perto = modoMaps && mapa.getZoom() >= ZOOMM; let l = [];
+  if (perto) { const b = mapa.getBounds(); try { l = await lugaresEm(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()); erroM = false } catch (e) { console.warn(e); erroM = true } if (vez != vezM) return }
+  const z = mapa.getZoom(), pos = [], ficam = new Set(), longe = z >= 18 ? 40 : 46;
+  for (const x of l) {
+    if (ficam.size >= 60) break; const p = mapa.latLngToLayerPoint([x.lat, x.lng]); if (pos.some(q => q.distanceTo(p) < longe)) continue; pos.push(p); ficam.add(x.id);
+    if (!marcasM.has(x.id)) {
+      const [t, cor, d] = TIPOS_MAPA[x.tipo], e = el('div', { className: 'loja' }), i = el('i'); i.style.background = cor; i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; e.append(i, el('span', { textContent: x.nome }));
+      marcasM.set(x.id, L.marker([x.lat, x.lng], { icon: L.divIcon({ className: 'ploja', html: e, iconSize: [28, 28], iconAnchor: [14, 14] }), alt: `${x.nome}, ${t}`, zIndexOffset: -600 }).addTo(mapa).on('click', () => irLugar(x.nome, x.nome, x)));
+    }
+  }
+  for (const [id, m] of marcasM) if (!ficam.has(id)) { m.remove(); marcasM.delete(id) }
+  $('mapa').classList.toggle('nomes', z >= 18); avisoMapa();
+}
+function avisoMapa() {
+  const w = $('longe'), t = !modoMaps ? '' : mapa.getZoom() < ZOOMM ? 'Aproxime para ver os lugares' : erroM ? 'Não deu para buscar os lugares agora' : '';
+  w.classList.toggle('fixo', !!t); w.textContent = t || 'Aproxime para ver desconhecidos'; w.hidden = !user || !temNome() || !$('folha').hidden || !t && aproximado();
+}
+async function irLugar(nome, q, ponto) {
+  const m = mapa.getCenter(), eu = lugarG = { nome, q: q || nome, ponto, ll: ponto ? ponto.lat + ',' + ponto.lng : q || ehEndereco(nome) ? '' : m.lat.toFixed(2) + ',' + m.lng.toFixed(2) }; ir('lugar'); livre = true; if (ponto) { pinoG = marcaG([ponto.lat, ponto.lng]); return vaiG([ponto.lat, ponto.lng]) } if (q || !ehEndereco(nome)) return;
   try {
     const b = mapa.getBounds(), r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=pt-BR&q=' + encodeURIComponent(nome) + '&viewbox=' + [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(x => x.toFixed(2)).join(), { signal: AbortSignal.timeout?.(10000) }), [a] = r.ok ? await r.json() : [];
     if (!a || lugarG != eu || tela != 'lugar' || !isFinite(a.lat) || !isFinite(a.lon)) return;
     const num = nome.match(/,\s*(\d+)/)?.[1]; if (num && String(a.address?.house_number || '').split(/[;,]/).every(x => x.trim() != num)) return; // sem o número certo, melhor não apontar o lugar errado
     const c = [+a.lat, +a.lon];
-    pinoG = L.circleMarker(c, { radius: 10, color: '#fff', weight: 3, fillColor: '#e0113c', fillOpacity: 1 }).addTo(mapa); mapa.setView(c, 17, { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false });
+    pinoG = marcaG(c); vaiG(c);
   } catch (e) { console.warn(e) }
 }
 function acharGente(b) {
@@ -668,13 +692,15 @@ function acharGente(b) {
   return [...reais.map(u => { const x = pessoa(u); return am.includes(u) || x && noRaio(x) || pedidos().some(([v]) => v == u) ? linhaPessoa(u) : longe('bp' + u, quemE(u), [nomeDe(u)], amizades.has(u), pedir(u)) }),
     ...ias.map(m => iaStatus(m.id) == 'amigo' || noRaio(iaAgora(m)) ? linhaIA(m.id) : longe('bi' + m.id, m, [m.nome, seloIA()], iaStatus(m.id), iaPedir(m.id, true)))].slice(0, 12);
 }
+// Check-in direto no lugar tocado, só para quem está lá
+const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome }; return !minha || dist(x, minha) > 100 ? p('Chegue mais perto para fazer check-in aqui.') : jaFoi(l) ? p('Você já fez check-in aqui.') : botao('gaqui', 'Estou aqui', visitar(l), 'sec') };
 const TELAS = {
   grupo: () => [cab('Aqui juntos', conta(grupoA.length, 'pessoa', 'pessoas')), ...grupoA.map(k => k.startsWith('ia:') ? linhaIA(k.slice(3)) : linhaPessoa(k))],
   busca: () => {
     const b = junta(buscaG), g = b.length > 1 ? acharGente(b) : [], f = el('form', { onsubmit: e => { e.preventDefault(); if (junta(buscaG)) irLugar(junta(buscaG)) } }, el('input', { id: 'gbusca', className: 'txt', type: 'search', maxLength: 150, autocomplete: 'off', enterKeyHint: 'search', ariaLabel: 'Buscar pessoas ou lugares', placeholder: 'Nome, endereço ou lugar', value: buscaG, oninput: e => { buscaG = e.target.value; pintar() } }));
     return [cab('Buscar'), f, ...b ? [opcao('blug', `Buscar “${b}” no mapa`, 'Endereço, loja, restaurante…', () => irLugar(b))] : [p('Procure uma pessoa pelo nome ou digite um endereço, como no Google.')], ...g.length ? [el('h3', { textContent: 'Pessoas' }), ...g] : b.length > 1 ? [p('Nenhuma pessoa visível com esse nome.')] : []];
   },
-  lugar: () => [cab(lugarG.nome, '', null, null), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q), target: '_blank', rel: 'noopener', textContent: 'Abrir no Google Maps' }), botao('gnova', 'Buscar outro', () => ir('busca'), 'sec')],
+  lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? 'Fotos, horários e avaliações' : 'Abrir no Google Maps' }), ...lugarG.ponto ? [aquiG(lugarG.ponto)] : [botao('gnova', 'Buscar outro', () => ir('busca'), 'sec')]],
   entrar: () => [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar)],
   ver: () => [cab('Quem pode ver você?'), ...[['nada', 'Invisível', 'Ninguém vê você no mapa.'], ['amigos', 'Só amigos', 'Amigos veem seu ponto exato.'], ['todos', 'Todos', 'Qualquer pessoa com login vê sua área aproximada. Amigos veem o ponto exato.']].map(([m, t, d]) => {
     const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { await mudar(m)(); if (!erro) ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
@@ -954,7 +980,7 @@ function pintar() {
   const eu = foto(euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos veem' }[modo];
   $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
-  if (tela != 'lugar' && pinoG) { pinoG.remove(); pinoG = null } $('bbusca').hidden = $('acoes').hidden;
+  if (tela != 'lugar' && pinoG) { pinoG.remove(); pinoG = null } $('bbusca').hidden = $('bmaps').hidden = $('acoes').hidden;
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? 'Em casa' : pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
   const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += ', tem prêmio para resgatar';
   desenhar();
@@ -963,7 +989,7 @@ mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1000 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);

@@ -15,6 +15,8 @@ Drops (`placas/{id}`): frase de até 30 letras no mapa por 1 hora, com mensagem 
 
 Lugares (`lugares.js`): sugere check-in em mercado, academia, shopping etc. com dados do OpenStreetMap (Overpass). Só a região vai na busca; visitas, casa e trabalho ficam no aparelho.
 
+Modo Maps (`lugares-mapa.js`): mini ícones dos lugares da área da tela, com o mapa perto. Campo Grande usa `dados/lugares` (Overture Maps Foundation, overturemaps.org; `ferramentas/lugares-mapa.py` gera). Fora dali, o OpenStreetMap. Tocar abre o painel do Google Maps (endereço de incorporar sem chave; na versão de loja, usar a Maps Embed API oficial).
+
 Rede social: `perfis` (nome, foto, frase), `posts` (mural; `ve` lista quem pode ler, e o id começa com o tempo invertido para os novos virem primeiro sem índice), `conversas` (só entre amigos), `comunidades` e `participa`. O laço entre amigos fica em `amizades/{par}.laco` e só vale com o aceite dos dois. Mensagens não têm criptografia de ponta a ponta: quem administra o projeto no Firebase consegue ler.
 
 Moradores de IA (`moradores.js`): vinte personagens de teste, sempre com selo. Quem não é amigo só aparece a até 1 km do centro do mapa, como qualquer desconhecido. A posição sai da hora e da agenda, no próprio aparelho, sem servidor. `ferramentas/ruas.py` gera os caminhos (dados © OpenStreetMap, via Overture Maps).

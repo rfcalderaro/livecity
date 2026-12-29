@@ -210,3 +210,7 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 #bver.inv{background:var(--red);color:#fff}#bver.inv i{background:#fff}@media (max-width:359px){#bver.inv{padding:0 10px!important;font-size:13px}#bver.inv i{display:none}}
 /* tocar duas vezes não aproxima a tela; a pinça continua */
 html,body,#app,#folha,#folha *,button,input,textarea,a,label{touch-action:manipulation}
+/* textos longos quebram em até duas linhas antes das reticências */
+.placa span,.pino em,.loja em,#cartao .mov span:not(.ia),#blugar span,.linha small.recado,.qv span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;overflow-wrap:anywhere}
+.placa{height:auto;min-height:30px;max-width:220px;padding:6px 11px;line-height:18px}.placa.topa{max-width:240px}.distante .placa{min-height:0;padding:0}
+.placa span,.pino em,.loja em{text-wrap:balance}.pino em{max-width:200px;text-align:center}.loja em{max-width:200px;padding:5px 11px;line-height:18px;text-align:center}#blugar span{line-height:1.25}

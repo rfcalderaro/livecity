@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=69';
-import * as F from './vendor/firebase.js?v=69';
+import cfg from './firebase-config.js?v=70';
+import * as F from './vendor/firebase.js?v=70';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=69';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=69';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=69';
-import { achar, existe } from './opcoes-lugar.js?v=69';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=69';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=69';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=69';
-import { cena } from './cenas.js?v=69';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=69';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=69';
-import { REDES, OK, usuario } from './redes.js?v=69';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=69';
+import { improprio, temLink } from './moderacao.js?v=70';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=70';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=70';
+import { achar, existe } from './opcoes-lugar.js?v=70';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=70';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=70';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=70';
+import { cena } from './cenas.js?v=70';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=70';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=70';
+import { REDES, OK, usuario } from './redes.js?v=70';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=70';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1116,7 +1116,7 @@ function erguer() {
   const px = m => mapa.latLngToLayerPoint(m.getLatLng()), gente = [...Object.values(pinos), ...Object.values(pinosIA), ...Object.values(grupos)].map(m => [px(m), m.getElement()]).filter(([, e]) => e && !e.classList.contains('junto'));
   for (const id in marcas) {
     const e = marcas[id].getElement()?.querySelector('.placa'); if (!e) continue; const a = px(marcas[id]); let sobe = 8;
-    for (const [g, x] of gente) { const topo = x.classList.contains('alto') ? 98 : x.querySelector('em') ? 66 : 42, d = a.y - g.y; if (Math.abs(a.x - g.x) < 70 && d - 8 > -topo && d - 38 < 24) sobe = Math.max(sobe, d + topo) }
+    for (const [g, x] of gente) { const topo = x.classList.contains('alto') ? 98 : x.querySelector('em') ? 40 + x.querySelector('em').offsetHeight : 42, d = a.y - g.y; if (Math.abs(a.x - g.x) < 70 && d - 8 > -topo && d - 38 < 24) sobe = Math.max(sobe, d + topo) }
     e.style.marginTop = -sobe + 'px';
   }
 }

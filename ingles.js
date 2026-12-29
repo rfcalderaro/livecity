@@ -1557,5 +1557,20 @@ export default {
   'Os 100 primeiros ganham estrela azul e 10 rubis. Restam {0}.': "The first 100 people get a blue star and 10 rubies. {0} left.",
   'Presente dos 100 primeiros': "First 100 gift",
   'Estrela azul e 10 rubis': "Blue star and 10 rubies",
-  'Presente dos 100 primeiros: {0} já pegaram, restam {1}.': "First 100 gift: {0} claimed, {1} left."
+  'Presente dos 100 primeiros: {0} já pegaram, restam {1}.': "First 100 gift: {0} claimed, {1} left.",
+  'Testadores da Play Store': "Play Store testers",
+  '{0} de 12 pessoas': "{0} of 12 people",
+  'E-mails dos testadores': "Testers' emails",
+  'Copiado': "Copied",
+  'Copiar e-mails': "Copy emails",
+  'Obrigado por ajudar!': "Thanks for helping!",
+  'Seu e-mail foi para o criador do LiveCity. O convite da Play Store chega por ele quando o teste abrir.': "Your email went to LiveCity's creator. The Play Store invite will come by email when the test opens.",
+  'Depois de aceitar, fique no teste por 14 dias seguidos.': "After you accept, stay in the test for 14 days in a row.",
+  'Ajude o LiveCity a entrar na Play Store': "Help LiveCity get on the Play Store",
+  'O Google pede 12 pessoas com Android testando por 14 dias seguidos. É grátis: você só instala o app pela Play Store e continua usando.': "Google requires 12 people on Android testing for 14 days in a row. It's free: you just install the app from the Play Store and keep using it.",
+  'Ao tocar em "Quero testar", seu e-mail {0} vai só para o criador do LiveCity, para o convite.': "When you tap \"I want to test\", your email {0} goes only to LiveCity's creator, for the invite.",
+  'Quero testar': "I want to test",
+  'Ajudar no teste da Play Store': "Help with the Play Store test",
+  'Testar na Play Store': "Test on the Play Store",
+  'Ajude o app a entrar na loja': "Help the app get into the store"
 };

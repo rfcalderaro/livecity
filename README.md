@@ -35,3 +35,7 @@ O primeiro protótipo, em forma de jogo, está no histórico do git.
 ## Comunidades por perto
 
 Uma comunidade pode guardar a região (~2 km) onde foi criada, e a lista sugere primeiro as mais próximas. A lista e a busca usam as 100 maiores; com mais que isso, será preciso uma busca no servidor.
+
+## Fotos no mural
+
+A foto é reduzida no aparelho, passa pelo filtro `vendor/nsfw` (NSFWJS, licença MIT, roda no próprio aparelho) e fica em `posts/{id}/midia/foto`, no Firestore, porque o plano grátis não tem armazenamento de arquivos. O filtro pode ser burlado por quem altera o app; antes de abrir para muita gente, conferir também no servidor. As fotos dos moradores de IA são ilustrações de `cenas.js`.

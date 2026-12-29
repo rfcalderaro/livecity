@@ -47,6 +47,10 @@ function cabelo(n, c, e) { // [atrás, na frente]
 const cache = new Map();
 export function desenho(foto) { // endereço da imagem (data:) pronto para usar
   if (cache.has(foto)) return cache.get(foto); const a = ler(foto); if (!a) return '';
+  const u = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 4 96 96"><rect width="104" height="104" fill="${FUNDOS[a.fundo]}"/>${busto(foto)}</svg>`); cache.set(foto, u); return u;
+}
+export function busto(foto) { // só a pessoa, sem fundo, para desenhar em cenas
+  const a = ler(foto);
   const pele = PELES[a.pele], som = tom(pele, .86), cc = a.cabelo == 13 ? ROUPAS[a.corr] : CABELOS[a.corc], [tras, frente] = cabelo(a.cabelo, cc, tom(cc, a.corc == 0 ? 2.2 : .75)), r = ROUPAS[a.corr], rs = tom(r, a.corr == 0 ? 2 : .82), olho = '#23201f', pelo = a.cabelo == 13 ? '#3a2a22' : CABELOS[Math.min(a.corc, 7)], so = pelo == '#e8e6e3' ? '#b9b6b1' : pelo;
   const t = (d, c = olho, w = 2) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const corpo = `<path d="M12 104c0-17 12-24 26-26h24c14 2 26 9 26 26Z" fill="${r}"/>`, pescoco = `<path d="M42 62h16v14c0 5-4 8.5-8 8.5S42 81 42 76Z" fill="${som}"/>`;
@@ -68,6 +72,5 @@ export function desenho(foto) { // endereço da imagem (data:) pronto para usar
   const sob = a.rosto == 4 ? 'M37.8 40.5l7.2 1M62.2 40.5l-7.2 1' : 'M37.8 41.2c2-1.7 5-1.9 7.2-.8M62.2 41.2c-2-1.7-5-1.9-7.2-.8';
   const oc = ['', '<g fill="#ffffff2e" stroke="#26272b" stroke-width="1.7"><circle cx="42" cy="47" r="6.3"/><circle cx="58" cy="47" r="6.3"/><path d="M48.3 46.5c1-.9 2.4-.9 3.4 0M35.7 46l-4.2-1M64.3 46l4.2-1" fill="none"/></g>', '<g fill="#ffffff2e" stroke="#26272b" stroke-width="2"><rect x="35" y="41.5" width="13" height="10.5" rx="2.5"/><rect x="52" y="41.5" width="13" height="10.5" rx="2.5"/><path d="M48 46h4M35 45l-3.5-.7M65 45l3.5-.7" fill="none"/></g>', '<path d="M34.5 42h13.5c.8 0 1.2.6 2 .6s1.2-.6 2-.6h13.5c.6 6-1.5 10.5-6.5 10.5-4.5 0-6.5-3-7.5-6.5h-3c-1 3.5-3 6.5-7.5 6.5-5 0-7.1-4.5-6.5-10.5Z" fill="#1b1c20"/><path d="M38 44.5l4 0M55.5 44.5l4 0" stroke="#ffffff66" stroke-width="1.4" stroke-linecap="round"/><path d="M34.5 43.5l-3-.7M65.5 43.5l3-.7" stroke="#1b1c20" stroke-width="2"/>'][a.oculos];
   const orelhas = a.cabelo == 13 ? '' : `<ellipse cx="30.8" cy="48" rx="3.6" ry="5" fill="${som}"/><ellipse cx="69.2" cy="48" rx="3.6" ry="5" fill="${som}"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 4 96 96"><rect width="104" height="104" fill="${FUNDOS[a.fundo]}"/>${tras}${roupa}${orelhas}<path d="${ROSTO}" fill="${pele}"/><circle cx="37" cy="54" r="3.5" fill="#e8505b" opacity=".16"/><circle cx="63" cy="54" r="3.5" fill="#e8505b" opacity=".16"/>${barba}${t('M50 47.5c-1 2.5-2 4.5-1.5 5.3.4.6 1.7.7 2.8.4', tom(pele, .72), 1.7)}${boca}${olhos}${t(sob, a.corc == 7 || a.corc == 4 ? tom(pele, .6) : so, 2)}${frente}${oc}</svg>`;
-  const u = 'data:image/svg+xml,' + encodeURIComponent(svg); cache.set(foto, u); return u;
+  return `${tras}${roupa}${orelhas}<path d="${ROSTO}" fill="${pele}"/><circle cx="37" cy="54" r="3.5" fill="#e8505b" opacity=".16"/><circle cx="63" cy="54" r="3.5" fill="#e8505b" opacity=".16"/>${barba}${t('M50 47.5c-1 2.5-2 4.5-1.5 5.3.4.6 1.7.7 2.8.4', tom(pele, .72), 1.7)}${boca}${olhos}${t(sob, a.corc == 7 || a.corc == 4 ? tom(pele, .6) : so, 2)}${frente}${oc}`;
 }

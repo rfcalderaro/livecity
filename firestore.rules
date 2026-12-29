@@ -243,8 +243,8 @@ service cloud.firestore {
       allow read: if google() && ('todos' in resource.data.ve || me() in resource.data.ve || me() == resource.data.de);
       allow create: if google() && novo().de == me() && nomeOk(novo().nome) && aparenciaOk() && novo().em == request.time
         && id.matches('^[0-9]{13}[A-Za-z0-9]{20}$') && int(id[0:13]) > 9999999999999 - request.time.toMillis() - 600000
-        && novo().keys().hasOnly(['de', 'nome', 'cor', 'foto', 'disc', 'texto', 've', 'em', 'curtidas', 'n', 'ur', 'denuncias'])
-        && textoOk(novo().texto, 1, 300) && novo().ve is list && novo().ve.size() >= 1 && novo().ve.size() <= 500
+        && novo().keys().hasOnly(['de', 'nome', 'cor', 'foto', 'disc', 'texto', 've', 'em', 'curtidas', 'n', 'ur', 'denuncias', 'img'])
+        && ('img' in novo() ? novo().img is number && novo().img > 0.7 && novo().img < 2 && existsAfter(/databases/$(db)/documents/posts/$(id)/midia/foto) && textoOk(novo().texto, 0, 300) : textoOk(novo().texto, 1, 300)) && novo().ve is list && novo().ve.size() >= 1 && novo().ve.size() <= 500
         && novo().curtidas == [] && novo().n == 0 && novo().ur == '' && novo().denuncias == [];
       allow update: if google() && le(era()) && (me() != era().de && denuncia()
         || me() == era().de && mudou().hasOnly(['ve']) && era().ve.hasAll(novo().ve)
@@ -253,6 +253,14 @@ service cloud.firestore {
         || mudou().hasOnly(['n', 'ur']) && novo().n == era().n + 1 && novo().ur is string && novo().ur.size() == 20 && !exists(com(novo().ur)) && existsAfter(com(novo().ur)));
       allow delete: if google() && me() == era().de;
 
+      // A foto é gravada junto com a publicação e não pode ser trocada depois
+      match /midia/{m} {
+        function post() { return /databases/$(db)/documents/posts/$(id); }
+        allow get: if google() && le(get(post()).data);
+        allow create: if google() && m == 'foto' && !exists(post()) && getAfter(post()).data.de == me() && 'img' in getAfter(post()).data
+          && novo().keys().hasOnly(['d']) && novo().d is string && novo().d.size() <= 400000 && novo().d[0:23] == 'data:image/jpeg;base64,';
+        allow delete: if google() && get(post()).data.de == me();
+      }
       match /comentarios/{c} {
         function post() { return get(/databases/$(db)/documents/posts/$(id)).data; }
         allow read: if google() && le(post());

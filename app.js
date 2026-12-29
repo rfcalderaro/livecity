@@ -2,18 +2,18 @@
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=28';
+import * as F from './vendor/firebase.js?v=29';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=28';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=28';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=28';
-import { achar, existe } from './opcoes-lugar.js?v=28';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=28';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=28';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=28';
-import { cena } from './cenas.js?v=28';
-import { REDES, OK, usuario } from './redes.js?v=28';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=28';
+import { improprio, temLink } from './moderacao.js?v=29';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=29';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=29';
+import { achar, existe } from './opcoes-lugar.js?v=29';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=29';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=29';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=29';
+import { cena } from './cenas.js?v=29';
+import { REDES, OK, usuario } from './redes.js?v=29';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=29';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -247,7 +247,7 @@ function ouvirTelas() {
   canal('tops', c, () => F.query(col(c, 'topicos'), F.orderBy('ult', 'desc'), F.limit(40)), s => { tops = dados(s) });
   canal('membros', c && t == 'membros' && c, () => F.query(F.collection(db, 'participa'), F.where('com', '==', c), F.limit(100)), s => { membros = dados(s) });
   canal('resps', c && t == 'topico' && topA, () => F.query(col(c, 'topicos', topA, 'respostas'), F.orderBy('em', 'desc'), F.limit(50)), s => { resps = dados(s)?.reverse() ?? null });
-  const mural = u && ['mural', 'muralde', 'post', 'pessoa'].includes(t);
+  const mural = u && temNome(); // sempre ligado: as fotos também aparecem no mapa
   canal('todosP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', 'todos'), F.limit(40)), s => { todosP = dados(s) });
   canal('meP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', u), F.limit(40)), s => { meP = dados(s) });
   canal('coments', u && t == 'post' && postA, () => F.query(F.collection(db, 'posts', postA, 'comentarios'), F.orderBy('em', 'desc'), F.limit(50)), s => { coments = dados(s)?.reverse() ?? null });
@@ -282,6 +282,23 @@ const guardaPerfil = p => { perfil = { ...p, sujo: true }; guarda.set('lc_perfil
 const minhaFrase = () => perfil.frase ?? perfilPub?.frase ?? '';
 
 // ---- Mural
+// Foto no mapa: some em 24 horas. Se a pessoa escondeu aquele lugar, a opção não aparece
+const podeNoMapa = () => minha && minha.prec <= 300 && !escondido();
+const noMapa = () => reais().filter(x => x.img > 0 && x.pt && Number.isFinite(x.pt.lat) && Number.isFinite(x.pt.lng) && Date.now() - quando(x.em) < DIA24);
+const marcasF = {}, tirados = new Set();
+function desenharFotos() {
+  const lim = mapa.getBounds().pad(.2), z = mapa.getZoom(), l = user ? noMapa().filter(x => z >= 13 && lim.contains(x.pt)) : [], vivas = new Set(l.map(x => x.id));
+  for (const x of l) {
+    if (!fotosP.has(x.id)) baixarFoto(x.id); const url = fotosP.get(x.id) || ''; if (marcasF[x.id]?.url == url) continue; marcasF[x.id]?.m.remove();
+    const e = el('div', { className: 'retrato' }); if (url) e.style.backgroundImage = `url("${url}")`;
+    marcasF[x.id] = { url, m: L.marker(x.pt, { icon: L.divIcon({ className: 'pretrato', html: e, iconSize: [54, 62], iconAnchor: [27, 62] }), alt: 'Foto de ' + x.nome, zIndexOffset: -400 }).addTo(mapa).on('click', () => irPost(x.id)) };
+  }
+  for (const id in marcasF) if (!vivas.has(id)) { marcasF[id].m.remove(); delete marcasF[id] }
+  for (const x of user && meusP || []) if (x.pt && Date.now() - quando(x.em) > DIA24 && !tirados.has(x.id)) { tirados.add(x.id); F.updateDoc(F.doc(db, 'posts', x.id), { pt: F.deleteField() }).catch(e => console.warn(e)) } // passou de um dia: apaga o lugar também no servidor
+}
+// Mural perto: publicações de até uns 3 km, pela região que a pessoa aceitou guardar
+let muralPerto = false;
+const doPerto = () => [...reais().filter(x => distCom(x) < 3000), ...iaLigada() ? publicacoes().filter(x => dist(iaAgora(morador(x.ia)), minha) < 3000) : []].sort((a, b) => a.id < b.id ? -1 : 1);
 const topoId = () => String(9999999999999 - Date.now()) + F.doc(F.collection(db, 'posts')).id; // tempo invertido: os novos vêm primeiro
 const doMural = () => [...reais(), ...iaLigada() ? publicacoes() : []].sort((a, b) => a.id < b.id ? -1 : 1);
 const reais = () => {
@@ -291,7 +308,8 @@ const reais = () => {
 const publicarPost = unica(async () => {
   const texto = junta(rascP.texto), f = rascP.foto; if (rascP.vendo) return; erro = texto ? reprova(texto) : f ? '' : 'Escreva algo ou escolha uma foto.'; if (erro) return;
   const r = F.doc(db, 'posts', topoId()), b = F.writeBatch(db);
-  b.set(r, { de: user.uid, ...euPessoa(), texto, ve: rascP.para == 'todos' ? ['todos'] : [user.uid, ...amigos()].slice(0, 500), em: F.serverTimestamp(), curtidas: [], n: 0, ur: '', denuncias: [], ...f ? { img: f.r } : {} });
+  const todos = rascP.para == 'todos', lugar = { ...todos && rascP.bairro !== false && minha ? regiao(minha) : {}, ...f && podeNoMapa() && rascP.mapa ? { pt: { lat: +minha.lat.toFixed(5), lng: +minha.lng.toFixed(5) } } : {} };
+  b.set(r, { ...lugar, de: user.uid, ...euPessoa(), texto, ve: rascP.para == 'todos' ? ['todos'] : [user.uid, ...amigos()].slice(0, 500), em: F.serverTimestamp(), curtidas: [], n: 0, ur: '', denuncias: [], ...f ? { img: f.r } : {} });
   if (f) { b.set(F.doc(r, 'midia', 'foto'), { d: f.d }); fotosP.set(r.id, f.url) }
   await b.commit(); rascP = { texto: '', para: rascP.para }; const c = $('ptxt'); if (c) c.value = '';
 });
@@ -320,7 +338,7 @@ const comentar = tentar(async () => {
 });
 let voltaM = null, postDe = ''; // de onde o mural da pessoa e a publicação foram abertos
 const irMural = q => { voltaM = volta; ir('muralde'); muralA = q; pintar() };
-const saiPost = () => postDe == 'muralde' ? ir('muralde') : ir('mural');
+const saiPost = () => ir(['muralde', ''].includes(postDe) ? postDe : 'mural');
 const irPost = id => { postDe = tela; ir('post'); postA = id; pintar() };
 const autor = x => ({ nome: x.nome, cor: /^#[0-9a-f]{6}$/i.test(x.cor) ? x.cor : CORES[3], foto: FOTO.test(x.foto || '') ? x.foto : '', disc: x.disc });
 // Novidades nas minhas publicações: compara com o que já vi neste aparelho
@@ -397,7 +415,7 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
   for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('passos', u)).catch(() => { }); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
   await F.setDoc(D('perfis', u), { saindo: true }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); await tira(D('perfis', u));
-  for (const k of ['lc_perfil', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_achar', 'lc_todos', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u]) guarda.set(k, null);
+  for (const k of ['lc_perfil', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_achar', 'lc_todos', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u]) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
 });
@@ -497,6 +515,24 @@ function escondido() { const g = meuA(), m = meus(); return minha ? Math.max(0, 
 const mudarPrazo = h => () => { const g = meuA(), f = new Date(); f.setHours(23, 59, 59, 0); g.ate = h == 'dia' ? +f : h ? Date.now() + h * 36e5 : 0; g.prazo = h; guardarA(); republicar() };
 const horaCurta = ms => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const chips = (l, atual, fn, pre) => el('div', { className: 'partes' }, ...l.map(([k, t]) => { const b = botao(pre + k, t, fn(k), 'esc'); b.setAttribute('aria-pressed', atual == k); return b }));
+// ---- Medalhas: calculadas dos check-ins e do uso, só neste aparelho. Depois de ganha, não se perde
+const difer = f => new Set(meus().visitas.filter(f).map(v => v.id)).size, vis = f => meus().visitas.filter(f).length, horaV = v => new Date(v.em).getHours();
+const MEDALHAS = [
+  ['fogo7', 'Uma semana', 'Abra o app 7 dias seguidos', 7, () => seq().max, '#e8710a', 'M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.500 1.500 2 2 2C11 8 11 5.500 12 3Z'],
+  ['fogo30', 'Um mês inteiro', 'Abra o app 30 dias seguidos', 30, () => seq().max, '#d93025', 'M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.500 1.500 2 2 2C11 8 11 5.500 12 3Z'],
+  ['padaria', 'Pão quentinho', 'Faça check-in em 10 padarias ou cafés', 10, () => difer(v => ['padaria', 'cafe', 'Cafeteria', 'Café'].includes(v.tipo) || /padaria|panificadora/i.test(v.nome)), '#a4561c', 'M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 10.500h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3'],
+  ['praca', 'Rei da praça', 'Faça check-in em 5 praças ou parques', 5, () => difer(v => v.tipo == 'parque' || /pra[çc]a|parque/i.test(v.nome)), '#188038', 'M12 21v-7M12 3 6 14h12Z'],
+  ['treino', 'Tá pago', 'Faça 10 check-ins na academia', 10, () => vis(v => v.tipo == 'academia' || /academia|crossfit/i.test(v.nome)), '#00838f', 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'],
+  ['garfo', 'Bom de garfo', 'Conheça 10 restaurantes', 10, () => difer(v => v.tipo == 'comida'), '#1a73e8', 'M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 3c-2 1-3 3.500-3 6.500V13h3M17 3v18'],
+  ['mapa100', 'Desbravador', 'Descubra 100 pedaços do mapa', 100, () => descobertos().size, '#6b46c9', 'M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7ZM9 4v13M15 7v13'],
+  ['cedo', 'Madrugador', 'Rara: check-in entre 4h e 6h da manhã', 1, () => vis(v => horaV(v) >= 4 && horaV(v) < 6), '#c2399a', 'M12 5v3M5 9l2 2M19 9l-2 2M4 17h16M7 17a5 5 0 0 1 10 0M8 21h8'],
+  ['virada', 'Virada 2027', 'Rara: abra o app na virada do ano', 1, () => +(Date.now() >= new Date(2026, 11, 31, 22) && Date.now() < new Date(2027, 0, 1, 6)), '#f5b72e', 'M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3']];
+let medG = null, seqG = null;
+const lerG = k => { try { return JSON.parse(guarda.get(k + user.uid)) } catch { return null } };
+function seq() { if (seqG?.uid != user.uid) seqG = { dia: 0, n: 0, max: 0, ...lerG('lc_seq_'), uid: user.uid }; const h = hoje(); if (seqG.dia != h) { seqG.n = seqG.dia == h - 1 ? seqG.n + 1 : 1; seqG.dia = h; seqG.max = Math.max(seqG.max, seqG.n); guarda.set('lc_seq_' + user.uid, JSON.stringify(seqG)) } return seqG }
+const ganhas = () => { if (medG?.uid != user.uid) medG = { uid: user.uid, m: lerG('lc_med_') || {} }; return medG.m };
+function conferirMedalhas() { const g = ganhas(); seq(); for (const [id, nome, , meta, f, cor, ic] of MEDALHAS) if (!g[id] && f() >= meta) { g[id] = Date.now(); guarda.set('lc_med_' + user.uid, JSON.stringify(g)); mostrarCartao([{ medalha: id, nome, cor, ic }]) } }
+const broche = (cor, ic, tem) => { const i = el('i', { className: 'broche' + (tem ? '' : ' falta') }); i.style.setProperty('--cor', cor); i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg>`; return i };
 const STATUS = ['☕ Tomando café', '🍕 Comendo', '💪 Treinando', '⚽ Jogando bola', '🎬 Vendo filme', '🚗 Na estrada', '📚 Estudando', '🎉 Na festa', '😴 Descansando'];
 let rascSt = null;
 const porStatus = t => () => { t = junta(t).slice(0, 40); erro = reprova(t); if (erro) return pintar(); const g = meuA(); g.st = t; g.stAte = t ? Date.now() + 4 * 36e5 : 0; guardarA(); rascSt = null; const inv = modo == 'nada'; republicar(); ir(t && inv ? 'ver' : '') };
@@ -694,8 +730,10 @@ function avisos() {
   const c = $('cartao'), s = $('faixasos'); if (!user || !temNome()) { c.hidden = s.hidden = true; return }
   const u = [...passosDe.keys()].find(sosDe), meuSos = meuC().sos; s.hidden = !u && !meuSos || ['sos', 'socorro'].includes(tela); s.textContent = u ? `SOS de ${nomeDe(u)}. Toque para ver` : 'Seu SOS está ligado'; s.onclick = () => u ? verSos(u) : irSos();
   if (!abriu && !carregando && !tela && !convida) { abriu = true; setTimeout(() => { if (!user || cartaoM) return; const g = movs(), re = g.filter(x => !x.ia); re.sort((a, b) => !!b.fam - !!a.fam || b.em - a.em); const l = [...re.slice(0, 3), ...g.filter(x => x.ia)].slice(0, 3); if (l.length) { mostrarCartao(l); pintar() } }, 1500) }
-  c.hidden = !cartaoM || !!tela; $('longe').classList.toggle('sai', !c.hidden); if (c.hidden) return; const k = cartaoM.map(x => (x.u || x.ia.id) + x.em).join(); if (c.dataset.k == k) return; c.dataset.k = k;
+  if (!carregando) conferirMedalhas();
+  c.hidden = !cartaoM || !!tela; $('longe').classList.toggle('sai', !c.hidden); if (c.hidden) return; const k = cartaoM.map(x => x.medalha || (x.u || x.ia.id) + x.em).join(); if (c.dataset.k == k) return; c.dataset.k = k;
   const x = el('button', { className: 'x', ariaLabel: 'Fechar', textContent: '×', onclick: () => { cartaoM = null; pintar() } });
+  if (cartaoM[0].medalha) return c.replaceChildren(el('div', {}, el('b', { textContent: 'Medalha nova' }), x), el('button', { className: 'mov', id: 'cmed', onclick: () => ir('medalhas') }, broche(cartaoM[0].cor, cartaoM[0].ic, 1), el('span', {}, el('b', { textContent: cartaoM[0].nome }))));
   c.replaceChildren(el('div', {}, el('b', { textContent: 'Últimos movimentos' }), el('button', { id: 'vermov', textContent: 'Ver todos', onclick: () => ir('movimentos') }), x), ...cartaoM.map(m => el('button', { className: 'mov', onclick: () => m.ia ? irIA(m.ia.id) : abrir(m.u) }, foto(m.ia || quemE(m.u)), el('span', {}, el('b', {}, quemMov(m), ...m.ia ? [seloIA()] : []), ' ' + m.txt.charAt(0).toLowerCase() + m.txt.slice(1)), el('small', { textContent: ha(m.em) }))));
 }
 
@@ -730,7 +768,7 @@ function desenhar() {
   if (minha) { pino('eu', { ...minha, ...euFoto(), st: user && statusAgora() }, 'Você', minha.prec, 'meu'); vivos.add('eu') }
   for (const x of lista) pino(x.uid, x, x.nome, x.exato ? x.prec : 300, (x.amigo ? 'amigo' : x.exato ? '' : 'longe') + (x.uid == sel ? ' sel' : '') + (Date.now() - x.em < 120000 ? ' on' : ' dorme')); // ativo: atualizou há menos de 2 min
   for (const k in pinos) if (!vivos.has(k)) { pinos[k].raio.remove(); pinos[k].remove(); delete pinos[k] }
-  agrupar(); desenharPlacas(); const quem = minha ? 'eu' : lista.filter(x => x.amigo).map(x => x.uid).sort().join(); if (quem && !livre && quem != enquadrado) { enquadrado = quem; enquadrar() }
+  agrupar(); desenharPlacas(); desenharFotos(); const quem = minha ? 'eu' : lista.filter(x => x.amigo).map(x => x.uid).sort().join(); if (quem && !livre && quem != enquadrado) { enquadrado = quem; enquadrar() }
   avisoMapa();
 }
 
@@ -860,6 +898,11 @@ const TELAS = {
     it.push(el('div', { className: 'partes' }, ...STATUS.map((t, i) => botao('st' + i, t, porStatus(t), 'esc'))), botao('stok', 'Mostrar', () => porStatus(rascSt)()));
     if (statusAgora()) it.push(botao('sttira', 'Tirar status', porStatus(''), 'sec')); return it;
   },
+  medalhas: () => {
+    const g = ganhas(), s = seq(), n = Object.keys(g).length;
+    return [cab('Medalhas', `${n} de ${MEDALHAS.length}`), el('p', { className: 'numerao' }, el('b', { textContent: s.n }), s.n == 1 ? ' dia seguido. Volte amanhã para continuar.' : ` dias seguidos. Seu recorde é ${s.max}.`),
+      el('div', { className: 'broches' }, ...MEDALHAS.map(([id, nome, como, meta, f, cor, ic]) => el('div', {}, broche(cor, ic, g[id]), el('b', { textContent: nome }), el('small', { textContent: g[id] ? 'Ganha em ' + dia(g[id]) : `${como}${meta > 1 ? ` (${Math.min(f(), meta)} de ${meta})` : ''}` })))), p('As medalhas ficam neste aparelho.')];
+  },
   descoberto: () => {
     const n = descobertos().size, am = amigos().map(u => [u, exatos.get(u)?.q || 0]).filter(([, q]) => q), l = [['', n], ...am].sort((a, b) => b[1] - a[1]);
     return [cab('Mapa descoberto', 'Por onde você passa com o LiveCity aberto, o mapa ganha cor.'), el('p', { className: 'numerao' }, el('b', { textContent: n.toLocaleString('pt-BR') }), n == 1 ? ' pedaço de 100 m descoberto' : ' pedaços de 100 m descobertos'),
@@ -874,7 +917,7 @@ const TELAS = {
     const it = [novo ? el('div', { className: 'cab' }, foto(q, 'g'), el('div', {}, h('Crie seu perfil'), p('É assim que as pessoas vão ver você.'))) : cab(perfil.nome, minhaFrase() || 'Seu perfil', foto(q, 'g'), engrenagem()),
       el('label', {}, 'Nome ou apelido', el('input', { id: 'nome', maxLength: 16, autocomplete: 'off', value: rasc.nome, oninput: e => { rasc.nome = e.target.value } }))];
     if (!novo) it.push(el('label', {}, 'Sua frase', el('input', { id: 'frase', className: 'txt', maxLength: 100, autocomplete: 'off', placeholder: 'Ex.: Sempre por aí', value: rasc.frase, oninput: e => { rasc.frase = e.target.value } })));
-    if (!novo) it.push(opcao('ostatus', 'Meu status', statusAgora() || 'Diga o que está fazendo', () => { rascSt = null; ir('status') }), opcao('odesc', 'Mapa descoberto', conta(descobertos().size, 'pedaço', 'pedaços'), () => ir('descoberto')));
+    if (!novo) it.push(opcao('ostatus', 'Meu status', statusAgora() || 'Diga o que está fazendo', () => { rascSt = null; ir('status') }), opcao('odesc', 'Mapa descoberto', conta(descobertos().size, 'pedaço', 'pedaços'), () => ir('descoberto')), opcao('omed', 'Medalhas', `${Object.keys(ganhas()).length} de ${MEDALHAS.length}, ${conta(seq().n, 'dia seguido', 'dias seguidos')}`, () => ir('medalhas')));
     const temAv = !!ler(rasc.avatar); it.push(botao('bavatar', temAv ? 'Mudar avatar' : 'Criar meu avatar', () => { avEd ??= ler(rasc.avatar) || sortear(tenho); avParte = 'pele'; tela = 'avatar'; pintar() }, 'sec'));
     if (temAv) it.push(el('label', { className: 'chave' }, 'Usar meu avatar', el('input', { type: 'checkbox', id: 'usaav', checked: !!rasc.usaAv, onchange: e => { rasc.usaAv = e.target.checked; pintar() } })));
     if (temFoto) it.push(el('label', { className: 'chave' }, 'Usar minha foto do Google', chave));
@@ -917,9 +960,13 @@ const TELAS = {
     rascP ??= { texto: '', para: 'amigos' }; const it = [cab('Mural')], nv = novidades();
     it.push(el('div', { className: 'compor' }, el('textarea', { id: 'ptxt', className: 'txt', maxLength: 300, rows: 2, placeholder: `O que está rolando, ${perfil.nome}?`, ariaLabel: 'Escrever publicação', value: rascP.texto, oninput: e => { rascP.texto = e.target.value } }),
       ...rascP.vendo ? [p('Conferindo a foto…')] : rascP.foto ? [el('div', { className: 'previa' }, quadro(rascP.foto.url, rascP.foto.r, 'Sua foto'), el('button', { id: 'pftira', className: 'x', ariaLabel: 'Tirar a foto', textContent: '×', onclick: () => { rascP.foto = null; pintar() } }))] : [],
-      el('div', { className: 'para' }, el('label', { className: 'camera', title: 'Escolher foto' }, camera(), el('input', { id: 'pfoto', type: 'file', accept: 'image/*', ariaLabel: 'Escolher foto', onchange: e => escolherFoto(e.target.files[0]) })), ...[['amigos', 'Amigos'], ['todos', 'Todos']].map(([v, t]) => { const b = botao('pp' + v, t, () => { rascP.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascP.para == v); return b }), botao('ppub', 'Publicar', publicarPost))));
+      el('div', { className: 'para' }, el('label', { className: 'camera', title: 'Escolher foto' }, camera(), el('input', { id: 'pfoto', type: 'file', accept: 'image/*', ariaLabel: 'Escolher foto', onchange: e => escolherFoto(e.target.files[0]) })), ...[['amigos', 'Amigos'], ['todos', 'Todos']].map(([v, t]) => { const b = botao('pp' + v, t, () => { rascP.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascP.para == v); return b }), botao('ppub', 'Publicar', publicarPost)),
+      ...minha && rascP.para == 'todos' ? [el('label', { className: 'chave' }, 'Aparecer no mural do bairro', el('input', { type: 'checkbox', id: 'pbairro', checked: rascP.bairro !== false, onchange: e => { rascP.bairro = e.target.checked; pintar() } }))] : [],
+      ...rascP.foto && podeNoMapa() ? [el('label', { className: 'chave' }, 'Pôr a foto no mapa por 24 horas', el('input', { type: 'checkbox', id: 'pmapa', checked: !!rascP.mapa, onchange: e => { rascP.mapa = e.target.checked; pintar() } })), ...rascP.mapa ? [p(meus().casa && dist(meus().casa, minha) < 200 ? 'Você está em casa. Quem vir a foto saberá onde você mora.' : `Aparece no ponto exato onde você está, para ${rascP.para == 'todos' ? 'todos' : 'seus amigos'}.`)] : []] : []));
+    it.push(el('div', { className: 'dois' }, ...[[false, 'Todos'], [true, 'Perto de mim']].map(([v, t]) => { const b = botao(v ? 'muperto' : 'mutodos', t, () => { muralPerto = v; if (v && !minha && watch == null) gps(); pintar() }, 'esc'); b.setAttribute('aria-pressed', muralPerto == v); return b })));
     for (const [x, c, n] of nv) it.push(el('button', { id: 'nv' + x.id, className: 'nova', textContent: `${[c && conta(c, 'curtida nova', 'curtidas novas'), n && conta(n, 'comentário novo', 'comentários novos')].filter(Boolean).join(' e ')} em ${x.texto ? `"${x.texto.slice(0, 30)}${x.texto.length > 30 ? '…' : ''}"` : 'sua foto'}`, onclick: () => irPost(x.id) }));
-    const l = doMural(); if (l.length) it.push(...l.map(x => cartao(x))); else if (todosP && meP) it.push(p('Nada por aqui ainda. Que tal publicar a primeira?')); else if (!erro) it.push(p('Carregando…')); return it;
+    if (muralPerto && !minha) { it.push(p('Procurando sua localização…')); return it }
+    const l = muralPerto ? doPerto() : doMural(); if (muralPerto && !l.length && todosP && meP) it.push(p('Ninguém publicou por aqui ainda. Publique para Todos e apareça para os vizinhos.')); else if (l.length) it.push(...l.map(x => cartao(x))); else if (todosP && meP) it.push(p('Nada por aqui ainda. Que tal publicar a primeira?')); else if (!erro) it.push(p('Carregando…')); return it;
   },
   muralde: () => {
     const ia = muralA?.startsWith('ia:') && morador(muralA.slice(3)), l = ia ? publicacoes(Date.now(), 7).filter(x => x.ia == ia.id).reverse() : reais().filter(x => x.de == muralA).sort((a, b) => a.id < b.id ? -1 : 1), nome = ia ? ia.nome : nomeDe(muralA);
@@ -1195,7 +1242,7 @@ mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1000 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);

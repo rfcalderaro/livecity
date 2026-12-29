@@ -96,6 +96,9 @@ service cloud.firestore {
       allow delete: if google() && me() in velho().membros && (velho().status != 'bloqueada' || velho().por == me());
     }
 
+    // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
+    match /versao/{v} { allow get: if v == '20261229b'; }
+
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     match /carteiras/{uid} {
       function era() { return resource.data; }
@@ -113,6 +116,8 @@ service cloud.firestore {
       allow get: if google() && me() == uid;
       allow create: if google() && me() == uid && novo() == {'saldo': 0, 'feitas': [], 'dia': 0, 'op': 'inicio', 'ref': ''};
       function diav(d) { return d.get('diav', 0); }
+      function conq(d) { return d.get('conq', 0); }
+      function diac(d) { return d.get('diac', 0); }
       function itens(d) { return d.get('itens', []); }
       // Item do avatar: primeira letra é a parte, segunda é a opção. Cores custam 1 rubi; o resto, 2.
       function compra() {
@@ -120,13 +125,16 @@ service cloud.firestore {
           && itens(novo()) == itens(era()).concat([novo().ref]) && novo().feitas == era().feitas && novo().dia == era().dia
           && novo().saldo >= 0 && novo().saldo == era().saldo - (novo().ref.matches('^[achi].*') ? 1 : 2);
       }
-      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'itens', 'op', 'ref'])
-        && (novo().op == 'avatar' || itens(novo()) == itens(era())) && (novo().op == 'visita' || diav(novo()) == diav(era())) && (
+      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'itens', 'conq', 'diac', 'op', 'ref'])
+        && (novo().op == 'avatar' || itens(novo()) == itens(era())) && (novo().op == 'visita' || diav(novo()) == diav(era()))
+        && (novo().op == 'lugares' || conq(novo()) == conq(era()) && diac(novo()) == diac(era())) && (
         novo().op == 'dia' && novo().dia == hoje() && hoje() > era().dia && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas
         || novo().op == 'disc' && missao('disc', 3) && existe('disc')
         || novo().op == 'redes' && missao('redes', 1) && existe('redes')
         || novo().op == 'mapa' && missao('mapa', 1) && existe('exato')
         || novo().op == 'visita' && diav(novo()) == hoje() && hoje() > diav(era()) && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas && novo().dia == era().dia
+        // Conquista: 1 rubi a cada 100 lugares novos. A contagem fica no aparelho; aqui só entra uma por dia.
+        || novo().op == 'lugares' && conq(novo()) == conq(era()) + 1 && diac(novo()) == hoje() && hoje() > diac(era()) && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas && novo().dia == era().dia
         || novo().op == 'comunidade' && missao('comunidade', 1) && novo().ref is string && exists(/databases/$(db)/documents/participa/$(novo().ref + '_' + me()))
         || novo().op == 'amigo' && missao('amigo', 2) && novo().ref is string && amigo(novo().ref)
         || novo().op == 'avatar' && compra()

@@ -2,17 +2,17 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=21';
+import * as F from './vendor/firebase.js?v=22';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=21';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=21';
-import { achar, existe } from './opcoes-lugar.js?v=21';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=21';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=21';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=21';
-import { cena } from './cenas.js?v=21';
-import { REDES, OK, usuario } from './redes.js?v=21';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=21';
+import { improprio, temLink } from './moderacao.js?v=22';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=22';
+import { achar, existe } from './opcoes-lugar.js?v=22';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=22';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=22';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=22';
+import { cena } from './cenas.js?v=22';
+import { REDES, OK, usuario } from './redes.js?v=22';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=22';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -62,7 +62,7 @@ const idPar = u => [user.uid, u].sort().join('_');
 const outro = a => a.membros.find(m => m != user.uid);
 function limpa(d) {
   if (!d || !isFinite(d.lat) || !isFinite(d.lng)) return null;
-  return { lat: +d.lat, lng: +d.lng, prec: +d.prec || 0, nome: String(d.nome || 'Alguém').slice(0, 16), cor: CORES.includes(d.cor) ? d.cor : CORES[3], foto: FOTO.test(d.foto || '') ? d.foto : '', disc: Object.hasOwn(TIPOS, d.disc) ? d.disc : '', em: d.em?.toMillis?.() ?? Date.now() };
+  return { lat: +d.lat, lng: +d.lng, prec: +d.prec || 0, nome: String(d.nome || 'Alguém').slice(0, 16), cor: CORES.includes(d.cor) ? d.cor : CORES[3], foto: FOTO.test(d.foto || '') ? d.foto : '', disc: Object.hasOwn(TIPOS, d.disc) ? d.disc : '', faz: improprio(d.faz || '') ? '' : String(d.faz || '').slice(0, 60), em: d.em?.toMillis?.() ?? Date.now() };
 }
 // Espalha dentro da área quem cai no mesmo quadrado
 function espalha(uid) { let n = 7; for (const c of uid) n = (n * 31 + c.charCodeAt(0)) >>> 0; return [(n % 100 - 50) / 33000, ((n >> 8) % 100 - 50) / 33000] }
@@ -431,12 +431,20 @@ function gps() {
 }
 function pararGps() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; minha = null; guarda.set('lc_gps', null) }
 function chegou(c) { const primeira = !minha; if (erro.startsWith('Procurando')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; publicar(); procurar(); pintar(); if (primeira && tela == 'alerta') miraEmMim() }
+// O que amigos leem quando a pessoa está no trabalho, só se ela ligou isso em Lugares
+let semFaz = false;
+const fraseTrab = t => `Trabalhando ${t.prep} ${t.nome}`;
+function fazendo() {
+  const { trabalho: t, casa } = meus(); if (!t?.nome || !t.mostra || !minha || minha.prec > 300) return '';
+  const d = dist(t, minha); return d < 400 && !(casa && dist(casa, minha) < d) ? fraseTrab(t) : '';
+}
 function publicar() {
   if (!user || !minha || modo == 'nada' || !temNome()) return;
   const t = Date.now(), base = { ...euPessoa(), em: F.serverTimestamp() };
   const ruim = e => { falha(e); pintar() }; // tenta de novo no próximo intervalo, nunca em seguida
   if (!ultExato || t - ultExato.t > 30000 || t - ultExato.t > 8000 && dist(ultExato, minha) > 8) {
-    ultExato = { ...minha, t }; F.setDoc(F.doc(db, 'exato', user.uid), { ...base, lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec) }).catch(ruim);
+    ultExato = { ...minha, t }; const r = F.doc(db, 'exato', user.uid), d = { ...base, lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec) }, faz = semFaz ? '' : fazendo();
+    (faz ? F.setDoc(r, { ...d, faz }).catch(e => { if (e.code != 'permission-denied') throw e; semFaz = true; return F.setDoc(r, d) }) : F.setDoc(r, d)).catch(ruim); // regras antigas não aceitam "faz"
   }
   const a = { lat: arred(minha.lat), lng: arred(minha.lng) };
   if (modo == 'todos' && (!ultArea || t - ultArea.t > 120000 || t - ultArea.t > 8000 && (a.lat != ultArea.lat || a.lng != ultArea.lng))) {
@@ -494,6 +502,37 @@ function proximos(max) {
   if (!user || !minha) return []; const l = mapaLug?.k == cela(minha).join() ? mapaLug.l : [];
   return perto([...FIXOS.flatMap(([id, nome]) => { const t = meus()[id]; return t ? [{ id, tipo: id, nome, c: [t.lat, t.lng, t.lat, t.lng] }] : [] }), ...meus().marcados.map(x => ({ ...x, c: [x.lat, x.lng, x.lat, x.lng] })), ...l], minha, dist, max);
 }
+// Conquista: a cada 100 lugares novos, 1 rubi. Cada lugar conta uma vez; marcados à mão a menos de 60 m um do outro contam como um só
+const META = 100;
+const novosLug = () => { const m = meus(); return Math.max(0, (m.unicos?.length || 0) - (m.pagos || 0) * META) };
+function contarLugar(l) {
+  const m = meus(); m.unicos ??= []; if (l.tipo == 'casa' || !minha || m.unicos.some(u => u[0] == l.id)) return;
+  const mao = /^m\d+$/.test(l.id), c = [+minha.lat.toFixed(4), +minha.lng.toFixed(4)];
+  if (mao && m.unicos.some(u => u[3] && dist({ lat: u[1], lng: u[2] }, minha) < 60)) return;
+  m.unicos.push([l.id, ...c, mao ? 1 : 0]);
+}
+const conquistar = tentar(async () => {
+  if (enviando || !carteira || novosLug() < META) return; enviando = true; pintar();
+  try {
+    if ((carteira.diac || 0) >= hoje()) { erro = 'Só dá para resgatar uma conquista por dia. Volte amanhã.'; return }
+    await F.setDoc(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo + 1, conq: (carteira.conq || 0) + 1, diac: hoje(), op: 'lugares', ref: '' });
+    meus().pagos = (meus().pagos || 0) + 1; guardarLug(); ir('conquista');
+  } finally { enviando = false }
+});
+const explorador = () => { const n = Math.min(novosLug(), META), b = el('i'); b.style.width = n / META * 100 + '%'; return el('div', { className: 'meta' }, el('div', {}, el('b', { textContent: 'Conquista Explorador' + (carteira?.conq ? ' ' + (carteira.conq + 1) : '') }), el('small', { textContent: `${n} de ${META} lugares novos` })), el('div', { className: 'prog' }, b), n < META ? el('small', { textContent: 'Vale 1 rubi. Cada lugar conta uma vez.' }) : botao('mconq', 'Resgatar 1 rubi', conquistar, enviando ? 'pri espera' : 'pri')) };
+const medalha = n => { const s = el('i', { className: 'medalha' }); s.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#f5b72e"/><circle cx="60" cy="60" r="44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><path d="M60 92C44 74 36 64 36 52a24 24 0 0 1 48 0c0 12-8 22-24 40Z" fill="#fff"/><path d="M60 40l3.700 7.600 8.300 1.200-6 5.900 1.400 8.300L60 59l-7.400 4 1.400-8.300-6-5.900 8.300-1.200Z" fill="#f5b72e"/></svg>'; return s };
+// Nome do trabalho: a frase só vai para os amigos se a pessoa tocar em mostrar
+let rascTr = null;
+const guardarTrab = mostra => () => {
+  const nome = junta(rascTr.nome).slice(0, 30); erro = nome.length < 2 ? 'Escreva o nome do trabalho.' : reprova(nome); if (erro) return pintar();
+  Object.assign(meus().trabalho, { nome, prep: rascTr.prep, mostra }); rascTr = null; guardarLug(); ultExato = null; publicar(); pintar();
+};
+function blocoTrab(t) {
+  if (t.nome && !rascTr) return [el('h3', { textContent: 'Seu trabalho' }), el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: fraseTrab(t) }), el('small', { textContent: t.mostra ? 'Amigos veem quando você está lá com o app aberto' : 'Só você vê' })), botao('tmuda', 'Mudar', () => { rascTr = { nome: t.nome, prep: t.prep }; pintar() }, 'sec'))];
+  rascTr ??= { nome: '', prep: 'na' }; const v = () => `${perfil.nome} está ${fraseTrab({ nome: junta(rascTr.nome) || '…', prep: rascTr.prep }).toLowerCase().slice(0, 12)}${fraseTrab({ nome: junta(rascTr.nome) || '…', prep: rascTr.prep }).slice(12)}`;
+  return [el('h3', { textContent: 'Onde você trabalha?' }), el('input', { id: 'tnome', className: 'txt', maxLength: 30, autocomplete: 'off', placeholder: 'Nome do trabalho', ariaLabel: 'Nome do trabalho', value: rascTr.nome, oninput: e => { rascTr.nome = e.target.value; const x = $('tfrase'); if (x) x.textContent = v() } }),
+    el('div', { className: 'partes' }, ...['na', 'no', 'em'].map(k => { const b = botao('tp' + k, k, () => { rascTr.prep = k; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascTr.prep == k); return b })), el('p', { id: 'tfrase', textContent: v() }), botao('tmostra', 'Mostrar para amigos quando eu estiver lá', guardarTrab(true)), botao('tso', 'Guardar só para mim', guardarTrab(false), 'sec')];
+}
 const jaFoi = l => meus().visitas.some(v => v.id == l.id && Date.now() - v.em < 4 * 3600000);
 const palpite = () => {
   if (!user || !minha || minha.prec > 100) return null; const l = proximos(30 + Math.min(minha.prec, 30));
@@ -505,7 +544,7 @@ const marcar = nome => {
   else if (!(l = m.marcados.find(x => x.nome == nome && dist(x, minha) < 60))) { l = { id: 'm' + Date.now(), tipo: Object.keys(TIPOS_LUGAR).find(k => TIPOS_LUGAR[k] == nome) || nome, nome, ...aqui }; m.marcados = [l, ...m.marcados].slice(0, 100) }
   if (fixo != 'casa') visitar(l)(); guardarLug(); ir('lugares');
 };
-const visitar = l => () => { const m = meus(); if (!jaFoi(l)) m.visitas = [{ id: l.id, tipo: l.tipo, nome: l.nome, em: Date.now() }, ...m.visitas].slice(0, 300); guardarLug(); pintar() };
+const visitar = l => () => { const m = meus(); if (!jaFoi(l)) m.visitas = [{ id: l.id, tipo: l.tipo, nome: l.nome, em: Date.now() }, ...m.visitas].slice(0, 300); contarLugar(l); guardarLug(); pintar() };
 const ligarLug = () => { meus().ligado = true; guardarLug(); semBusca = 0; if (watch == null) gps(); procurar(); pintar() };
 const dia = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 
@@ -559,7 +598,7 @@ function desenharPlacas() {
 const pedidos = () => [...amizades].filter(([, a]) => a.status == 'pendente' && a.de != user.uid);
 const quemE = u => pessoa(u) || perfis.get(u) || { nome: nomeDe(u), cor: CORES[3] };
 const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), ...extra ? [extra] : [], el('button', { id: 'fechar', className: 'x', ariaLabel: 'Fechar', textContent: '×', onclick: () => { const v = volta; ir(''); if (v) { [tela, comA, topA, postA, convA] = v; pintar() } } }));
-const situacao = x => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? 'Fora do mapa agora' : x.exato ? [d && 'a ' + d, 'atualizado ' + ha(x.em)].filter(Boolean).join(', ') : d ? `por perto, a cerca de ${d}` : 'área aproximada' };
+const situacao = x => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? 'Fora do mapa agora' : x.exato ? [x.faz, d && 'a ' + d, 'atualizado ' + ha(x.em)].filter(Boolean).join(', ') : d ? `por perto, a cerca de ${d}` : 'área aproximada' };
 const maiusc = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 const ICONES = { conversa: 'M4 5h16v11H10l-4 4v-4H4Z', mural: 'M4 5h16v14H4ZM8 10h8M8 14h5', grupo: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.100.8 3.500 2.700 3.500 5.500', rede: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17', coracao: 'M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15 12 20 12 20Z', mais: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20.500c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500', mapa: 'M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21ZM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z', gota: 'M12 18.500C8.200 14.500 5.500 11.900 5.500 8.500a6.500 6.500 0 0 1 13 0c0 3.400-2.700 6-6.500 10ZM9 8.500a3 3 0 0 1 3-3M7.500 21.500h9', gema: 'M7 4h10l4 5.500L12 20 3 9.500ZM3 9.500h18M9 9.500 12 20l3-10.500', relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.500 2' };
@@ -575,7 +614,7 @@ function novosPedidos() {
   return it;
 }
 const TUTORIAL = [['mapa', 'Este é o mapa', 'Você aparece no centro. Aproxime para ver quem está a até 1 km. Amigos aparecem de qualquer distância.'], ['mais', 'Você decide quem vê você', 'Toque em cima, no meio da tela, e escolha Invisível, Só amigos ou Todos. Desconhecidos veem só a sua área, nunca o ponto exato.'], ['grupo', 'Faça amigos', 'Toque em alguém no mapa e peça amizade. Depois vocês podem conversar e definir um laço, como casal ou família.'], ['gota', 'Deixe um Drop', 'É uma frase que fica 1 hora no lugar onde você está, e todos veem. Custa 1 rubi.'], ['gema', 'Ganhe rubis', 'Cumpra missões no botão do rubi. Eles valem Drops e itens do avatar.'], ['mural', 'Mural e comunidades', 'No mural você publica texto e fotos. Nas comunidades, conversa sobre o que curte com quem está perto.']];
-const PERGUNTAS_AJUDA = [['Por que não vejo ninguém?', 'Aproxime o mapa. Desconhecidos só aparecem a até 1 km do centro da tela, e só se escolheram "Todos".'], ['Quem vê onde estou?', 'Amigos veem o ponto exato. Desconhecidos veem uma área de uns 500 metros, e só se você escolher "Todos". Em "Invisível", ninguém vê.'], ['Por que minha posição parou?', 'A posição só atualiza com o LiveCity aberto na tela.'], ['A localização não funciona', 'Nos ajustes do celular, permita a localização para o navegador. Depois feche e abra o LiveCity.'], ['Quem vê os lugares que marco?', 'Só você. Eles ficam guardados neste aparelho.'], ['Como denuncio algo?', 'Abra o Drop, a publicação, o comentário ou a comunidade e toque em Denunciar. Para uma pessoa, toque nela, depois em Mais ou Amizade, e em Bloquear.'], ['O que são os moradores de IA?', 'Personagens de teste, sempre com o selo IA. Não são pessoas. Dá para esconder em Configurações.']];
+const PERGUNTAS_AJUDA = [['Por que não vejo ninguém?', 'Aproxime o mapa. Desconhecidos só aparecem a até 1 km do centro da tela, e só se escolheram "Todos".'], ['Quem vê onde estou?', 'Amigos veem o ponto exato. Desconhecidos veem uma área de uns 500 metros, e só se você escolher "Todos". Em "Invisível", ninguém vê.'], ['Por que minha posição parou?', 'A posição só atualiza com o LiveCity aberto na tela.'], ['A localização não funciona', 'Nos ajustes do celular, permita a localização para o navegador. Depois feche e abra o LiveCity.'], ['Quem vê os lugares que marco?', 'Só você. Eles ficam guardados neste aparelho. O nome do seu trabalho aparece para amigos apenas se você ligar isso em Lugares.'], ['Como denuncio algo?', 'Abra o Drop, a publicação, o comentário ou a comunidade e toque em Denunciar. Para uma pessoa, toque nela, depois em Mais ou Amizade, e em Bloquear.'], ['O que são os moradores de IA?', 'Personagens de teste, sempre com o selo IA. Não são pessoas. Dá para esconder em Configurações.']];
 let passo = 0, rascS = '', enviado = false;
 const mandarSuporte = unica(async () => {
   const texto = rascS.trim().slice(0, 1000); erro = texto.length < 5 ? 'Escreva um pouco mais.' : ''; if (erro) return;
@@ -611,7 +650,7 @@ const TELAS = {
   },
   lugares: () => {
     const m = meus(), it = [cab('Onde você está?', 'Suas visitas ficam só neste celular. Ninguém mais vê.')];
-    const l = proximos(150).slice(0, 5);
+    it.push(explorador()); const l = proximos(150).slice(0, 5);
     if (!minha) it.push(p('Procurando sua localização…'), ...watch == null ? [botao('lgps', 'Ligar localização', ligarLug)] : []);
     else if (l.length) it.push(...l.map((x, i) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome }), el('small', { textContent: maiusc(`${nomeTipo(x.tipo) == x.nome ? '' : nomeTipo(x.tipo) + ', '}${x.d < 10 ? 'aqui' : 'a ' + mostraDist(x.d)}`) })), x.tipo == 'casa' ? el('small', { textContent: x.d < 60 ? 'Você está em casa' : '' }) : jaFoi(x) ? el('small', { textContent: 'Visitado' }) : botao('l' + i, 'Estou aqui', visitar(x), i ? 'sec' : 'pri'))));
     else if (m.ligado) it.push(p(buscando ? 'Procurando lugares por perto…' : Date.now() < semBusca ? 'A busca de lugares falhou. Tentamos de novo em 1 minuto.' : 'Nenhum mercado, academia ou shopping conhecido por perto.'));
@@ -621,10 +660,12 @@ const TELAS = {
     const mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0); const n = Object.create(null); for (const v of m.visitas) if (v.em >= mes) n[v.tipo] = (n[v.tipo] || 0) + 1;
     if (Object.keys(n).length) it.push(el('h3', { textContent: 'Este mês' }), p(Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, q]) => `${nomeTipo(t)}: ${q}`).join(' · ')));
     if (m.visitas.length) it.push(el('h3', { textContent: 'Últimas visitas' }), ...m.visitas.slice(0, 5).map(v => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: v.nome })), el('small', { textContent: dia(v.em) }))));
+    if (m.trabalho) it.push(...blocoTrab(m.trabalho));
     for (const [k, , , txt] of FIXOS) if (m[k]) it.push(botao('q' + k, txt, () => { m[k] = null; guardarLug(); pintar() }, 'sec'));
     if (m.marcados.length) it.push(el('h3', { textContent: 'Lugares que você marcou' }), ...m.marcados.map(x => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome })), botao('x' + x.id, certeza == x.id ? 'Toque de novo' : 'Esquecer', confirmar(x.id, () => { m.marcados = m.marcados.filter(y => y != x); guardarLug(); pintar() }), 'sec'))));
     if (m.ligado || m.casa || m.trabalho || m.visitas.length || m.marcados.length) it.push(botao('lapaga', certeza == 'l' ? 'Toque de novo para apagar' : 'Desligar e apagar tudo', confirmar('l', () => { guarda.set('lc_lugares_' + user.uid, null); guarda.set('lc_mapa', null); lug = mapaLug = null; ir('') }), 'per')); return it;
   },
+  conquista: () => [el('div', { className: 'festa' }, medalha(carteira?.conq || 1), h('Explorador' + (carteira?.conq > 1 ? ' ' + carteira.conq : '')), p(`Você conheceu ${META} lugares novos e ganhou 1 rubi.`)), botao('cok', 'Continuar explorando', () => ir('lugares'))],
   marcar: () => {
     const v = voltar(() => ir('lugares')); if (!minha) return [cab('Marcar onde estou', '', v), p('Procurando sua localização…')];
     const m = meus(), b = junta(buscaLug), op = o => { const k = { Casa: 'casa', Trabalho: 'trabalho' }[o], muda = k && m[k] && dist(m[k], minha) > 60; return botao('mk' + o.replace(/\W/g, '_'), certeza == o ? `Mudar ${k} para cá?` : o, muda ? confirmar(o, () => marcar(o)) : () => marcar(o), 'esc') };
@@ -744,10 +785,10 @@ const TELAS = {
     it.push(el('h3', { textContent: 'Moradores de IA (teste)' }), ...iaLigada() ? MORADORES.filter(m => !m.perto || iaStatus(m.id) || noRaio(iaAgora(m))).map(m => linhaIA(m.id)) : [], botao('iavale', iaLigada() ? 'Esconder moradores de IA' : 'Mostrar moradores de IA', () => { guarda.set('lc_ia', iaLigada() ? 'nao' : null); moverIA(); pintar() }, 'sec'));
     if (navigator.share) it.push(botao('gchama', 'Chamar pessoas para o LiveCity', () => navigator.share({ title: 'LiveCity', text: 'Vem para o LiveCity!', url: location.origin + location.pathname }).catch(() => { }), 'sec')); return it;
   },
-  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? 'rubi' : 'rubis'}`, 'Cumpra missões para ganhar. Gaste em Drops no mapa e no seu avatar.', el('i', { className: 'gema' })), ...!carteira ? [p('Carregando seus rubis…')] : MISSOES.map(m => {
+  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? 'rubi' : 'rubis'}`, 'Cumpra missões para ganhar. Gaste em Drops no mapa e no seu avatar.', el('i', { className: 'gema' })), ...!carteira ? [p('Carregando seus rubis…')] : [explorador(), ...MISSOES.map(m => {
     const [op, t, v, ok, onde] = m, f = feita(op), pode = !f && ok();
     return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? 'rubi' : 'rubis'}${DIARIA[op] ? ', todo dia' : ''}` })), f ? el('small', { textContent: DIARIA[op] ? 'Volte amanhã' : 'Feito' }) : pode ? botao('ms' + op, 'Resgatar', resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, 'Fazer', () => ir(onde), 'sec'));
-  })],
+  })]],
   alerta: () => {
     const s = carteira?.saldo ?? 0, it = [cab('Deixar um Drop', `Fica 1 hora no mapa e gasta 1 rubi. Você tem ${s}.`)];
     if (s < 1) return [...it, p('Ganhe rubis cumprindo missões rápidas.'), botao('airr', 'Ganhar rubis', () => ir('rubis'))];
@@ -862,7 +903,7 @@ function pintar() {
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos veem' }[modo];
   $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? 'Em casa' : pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
-  const premio = !!carteira && MISSOES.some(([op, , , ok]) => !feita(op) && ok()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += ', tem prêmio para resgatar';
+  const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += ', tem prêmio para resgatar';
   desenhar();
 }
 mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);

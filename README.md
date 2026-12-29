@@ -45,3 +45,5 @@ A foto é reduzida no aparelho, passa pelo filtro `vendor/nsfw` (NSFWJS, licenç
 ## Movimentos, SOS, estrelas e achar o celular
 
 `passos/{uid}`: chegadas, saídas, check-ins, bateria (só Android) e SOS. A pessoa liga e escolhe família ou todos os amigos. Só percebe com o app aberto. `aparelhos`: última posição de cada aparelho, só para a própria conta. `estrelas/{uid}`: nível 1 a 4, comprado com rubis (sobe pagando a diferença), e 5, do criador, que só `criador/unico` libera (criado uma vez, com código). Míticos (4) em "Todos" aparecem de qualquer distância.
+
+Status (`st`), prazo (`ate`), e quantidade de mapa descoberto (`q`) vão junto com a posição. O servidor deixa de entregar `exato` depois de `ate`. Esconder casa ou trabalho é feito no aparelho: a até 200 m do lugar, a posição é apagada e não é enviada.

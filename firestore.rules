@@ -19,8 +19,18 @@ service cloud.firestore {
     // Coordenada arredondada a 0,005 grau (cerca de 500 m)
     function grade(x) { return math.abs(x * 200 - math.round(x * 200)) < 0.0001; }
 
+    function regiao(x) { return x is number && math.abs(x * 50 - math.round(x * 50)) < 0.0001; }
+
     function par(uid) { return me() < uid ? me() + '_' + uid : uid + '_' + me(); }
     function amigo(uid) { return get(/databases/$(db)/documents/amizades/$(par(uid))).data.status == 'aceita'; }
+    // Família no app: laço de família, casamento ou namoro, aceito pelos dois
+    function familia(uid) {
+      let a = get(/databases/$(db)/documents/amizades/$(par(uid))).data;
+      return a.status == 'aceita' && a.get('laco', {'ok': false}).ok == true && a.laco.tipo in ['familia', 'casamento', 'namoro'];
+    }
+    // Compartilhar por tempo: depois de 'ate', o servidor não entrega mais a posição
+    function noPrazo(d) { return !('ate' in d) || d.ate > request.time; }
+    function prazoOk() { return !('ate' in novo()) || novo().ate is timestamp && novo().ate > request.time; }
 
     // Conta sendo apagada: o perfil é marcado antes, e o app apaga o login em seguida.
     function saindo(uid) { return google() && me() == uid && get(/databases/$(db)/documents/perfis/$(uid)).data.get('saindo', false) == true; }
@@ -39,18 +49,46 @@ service cloud.firestore {
     match /publico/{uid} {
       allow read: if google();
       allow create, update: if google() && me() == uid && pessoaOk()
-        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em'])
+        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'st', 'ate']) && textoOk(novo().get('st', ''), 0, 40) && prazoOk()
         && grade(novo().lat) && grade(novo().lng);
       allow delete: if google() && me() == uid;
     }
 
     // Ponto exato: só a própria pessoa e quem tem amizade aceita.
     match /exato/{uid} {
-      allow read: if google() && (me() == uid || amigo(uid));
+      allow read: if google() && (me() == uid || amigo(uid) && (resource == null || noPrazo(resource.data)));
       allow create, update: if google() && me() == uid && pessoaOk() && novo().prec is number
-        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'prec', 'em', 'faz'])
-        && textoOk(novo().get('faz', ''), 0, 60);
+        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'prec', 'em', 'faz', 'st', 'ate', 'q'])
+        && textoOk(novo().get('faz', ''), 0, 60) && textoOk(novo().get('st', ''), 0, 40) && prazoOk() && novo().get('q', 0) is int && novo().get('q', 0) >= 0;
       allow delete: if google() && me() == uid;
+    }
+
+    // Últimos movimentos e SOS: a pessoa liga e escolhe se só a família vê ou todos os amigos. O SOS vai sempre para a família.
+    match /passos/{uid} {
+      allow read: if google() && (me() == uid || amigo(uid) && (resource == null || resource.data.para == 'amigos' || familia(uid)));
+      allow create, update: if google() && me() == uid && novo().em == request.time && novo().para in ['familia', 'amigos']
+        && novo().keys().hasOnly(['para', 'l', 'em', 'bat', 'sos']) && novo().l is list && novo().l.size() <= 20
+        && (novo().l.size() == 0 || textoOk(novo().l.join(' / '), 1, 1700))
+        && (!('bat' in novo()) || novo().bat is int && novo().bat >= 0 && novo().bat <= 100)
+        && (!('sos' in novo()) || novo().sos.keys().hasOnly(['lat', 'lng', 'em']) && novo().sos.lat is number && novo().sos.lng is number && novo().sos.em is timestamp && novo().sos.em <= request.time);
+      allow delete: if google() && me() == uid;
+    }
+
+    // Prefeito do lugar: vence quem tem mais dias de visita. A contagem de cada um é privada e sobe no máximo 1 por dia.
+    match /visitas/{id} {
+      function hoje() { return (request.time.toMillis() - 10800000) / 86400000; }
+      allow get: if google() && id.matches('^' + me() + '_[0-9m-]{5,24}$');
+      allow create: if google() && id.matches('^' + me() + '_[0-9m-]{5,24}$') && novo() == {'uid': me(), 'n': 1, 'dia': hoje()};
+      allow update: if google() && resource.data.uid == me() && novo() == {'uid': me(), 'n': resource.data.n + 1, 'dia': hoje()} && resource.data.dia < hoje();
+      allow list, delete: if google() && resource.data.uid == me();
+    }
+    match /prefeitos/{l} {
+      allow read: if google();
+      allow create, update: if google() && novo().uid == me() && novo().em == request.time && nomeOk(novo().nome) && aparenciaOk()
+        && novo().keys().hasOnly(['uid', 'nome', 'cor', 'foto', 'disc', 'n', 'em', 'lugar']) && textoOk(novo().lugar, 1, 40)
+        && novo().n == getAfter(/databases/$(db)/documents/visitas/$(me() + '_' + l)).data.n && novo().n >= 2
+        && (resource == null || resource.data.uid == me() || novo().n > resource.data.n);
+      allow delete: if google() && resource.data.uid == me();
     }
 
     // Teste DISC: uma vez só (sem alterar nem apagar) e o resultado completo é privado.
@@ -97,7 +135,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229b'; }
+    match /versao/{v} { allow get: if v == '20261229c'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     match /carteiras/{uid} {
@@ -150,20 +188,26 @@ service cloud.firestore {
       allow create: if google() && novo().de == me() && pessoaOk()
         && paga().op == 'alerta' && paga().ref == id
         && paga().saldo == get(/databases/$(db)/documents/carteiras/$(me())).data.saldo - 1
-        && novo().keys().hasOnly(['de', 'tipo', 'titulo', 'texto', 'denuncias', 'nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em'])
-        && novo().tipo in ['msg', 'chat'] && novo().denuncias == []
+        && novo().keys().hasOnly(['de', 'tipo', 'titulo', 'texto', 'denuncias', 'nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'vagas', 'hora', 'vao'])
+        && novo().denuncias == [] && (novo().tipo in ['msg', 'chat'] && !novo().keys().hasAny(['vagas', 'hora', 'vao'])
+          || novo().tipo == 'topa' && novo().vagas is int && novo().vagas >= 1 && novo().vagas <= 20 && novo().vao == [] && novo().hora is timestamp && novo().hora > request.time && novo().hora < request.time + duration.value(24, 'h'))
         && novo().titulo is string && novo().titulo.size() >= 2 && novo().titulo.size() <= 30 && limpo(novo().titulo)
         && novo().texto is string && novo().texto.size() <= 200 && limpo(novo().texto);
       // Denunciar: cada pessoa uma vez, sem mexer em mais nada
       allow update: if google() && me() != velha().de && !(me() in velha().denuncias) && velha().denuncias.size() < 20
         && novo().diff(velha()).affectedKeys().hasOnly(['denuncias']) && novo().denuncias == velha().denuncias.concat([me()]);
+      // "Quem topa?": entrar enquanto há vaga, ou sair
+      allow update: if google() && velha().tipo == 'topa' && me() != velha().de && velha().hora > request.time && velha().denuncias.size() < 3
+        && novo().diff(velha()).affectedKeys().hasOnly(['vao'])
+        && (!(me() in velha().vao) && velha().vao.size() < velha().vagas && novo().vao == velha().vao.concat([me()]) || me() in velha().vao && novo().vao == velha().vao.removeAll([me()]));
       allow delete: if google() && me() == velha().de;
 
       match /falas/{fala} {
         function placa() { return get(/databases/$(db)/documents/placas/$(id)).data; }
         allow read: if google();
         allow create: if google() && novo().de == me() && novo().em == request.time
-          && placa().tipo == 'chat' && placa().denuncias.size() < 3 && placa().em + duration.value(1, 'h') > request.time
+          && placa().denuncias.size() < 3 && (placa().tipo == 'chat' && placa().em + duration.value(1, 'h') > request.time
+            || placa().tipo == 'topa' && placa().hora + duration.value(1, 'h') > request.time && (me() == placa().de || me() in placa().vao))
           && novo().keys().hasOnly(['de', 'nome', 'texto', 'em']) && nomeOk(novo().nome)
           && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 200 && limpo(novo().texto);
         allow delete: if google() && (me() == resource.data.de || me() == placa().de);
@@ -260,11 +304,15 @@ service cloud.firestore {
       allow read: if google() && ('todos' in resource.data.ve || me() in resource.data.ve || me() == resource.data.de);
       allow create: if google() && novo().de == me() && nomeOk(novo().nome) && aparenciaOk() && novo().em == request.time
         && id.matches('^[0-9]{13}[A-Za-z0-9]{20}$') && int(id[0:13]) > 9999999999999 - request.time.toMillis() - 600000
-        && novo().keys().hasOnly(['de', 'nome', 'cor', 'foto', 'disc', 'texto', 've', 'em', 'curtidas', 'n', 'ur', 'denuncias', 'img'])
+        && novo().keys().hasOnly(['de', 'nome', 'cor', 'foto', 'disc', 'texto', 've', 'em', 'curtidas', 'n', 'ur', 'denuncias', 'img', 'lat', 'lng', 'pt'])
+        // lat e lng: só a região (~2 km), para o mural perto. pt: lugar da foto, por escolha da pessoa
+        && (!novo().keys().hasAny(['lat', 'lng']) || regiao(novo().lat) && regiao(novo().lng))
+        && (!('pt' in novo()) || 'img' in novo() && novo().pt.keys().hasOnly(['lat', 'lng']) && novo().pt.lat is number && novo().pt.lng is number)
         && ('img' in novo() ? novo().img is number && novo().img > 0.7 && novo().img < 2 && existsAfter(/databases/$(db)/documents/posts/$(id)/midia/foto) && textoOk(novo().texto, 0, 300) : textoOk(novo().texto, 1, 300)) && novo().ve is list && novo().ve.size() >= 1 && novo().ve.size() <= 500
         && novo().curtidas == [] && novo().n == 0 && novo().ur == '' && novo().denuncias == [];
       allow update: if google() && le(era()) && (me() != era().de && denuncia()
         || me() == era().de && mudou().hasOnly(['ve']) && era().ve.hasAll(novo().ve)
+        || me() == era().de && mudou().hasOnly(['pt']) && !('pt' in novo())
         || mudou().hasOnly(['curtidas']) && era().curtidas.size() < 1000
           && (!(me() in era().curtidas) && novo().curtidas == era().curtidas.concat([me()]) || me() in era().curtidas && novo().curtidas == era().curtidas.removeAll([me()]))
         || mudou().hasOnly(['n', 'ur']) && novo().n == era().n + 1 && novo().ur is string && novo().ur.size() == 20 && !exists(com(novo().ur)) && existsAfter(com(novo().ur)));

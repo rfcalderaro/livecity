@@ -1,26 +1,29 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=48';
-import * as F from './vendor/firebase.js?v=48';
+import cfg from './firebase-config.js?v=49';
+import * as F from './vendor/firebase.js?v=49';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=48';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=48';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=48';
-import { achar, existe } from './opcoes-lugar.js?v=48';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=48';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=48';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=48';
-import { cena } from './cenas.js?v=48';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=48';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=48';
-import { REDES, OK, usuario } from './redes.js?v=48';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=48';
+import { improprio, temLink } from './moderacao.js?v=49';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=49';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=49';
+import { achar, existe } from './opcoes-lugar.js?v=49';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=49';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=49';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=49';
+import { cena } from './cenas.js?v=49';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=49';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=49';
+import { REDES, OK, usuario } from './redes.js?v=49';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=49';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
 ajusta(); addEventListener('resize', ajusta);
+// Tela larga (computador): menu na lateral e painel ao lado do mapa. O resto está no fim do estilo.css
+const larga = matchMedia('(min-width:900px)'), pc = () => larga.matches && !$('app').classList.contains('z');
+const desviar = n => { const f = $('folha'); mapa.panBy(pc() ? [-(f.offsetWidth + 16) / 2, 0] : [0, f.offsetHeight / 2 - n], { animate: false }) }; // o ponto fica no meio da parte do mapa que sobra
 const CORES = ['#e0315b', '#6b46c9', '#d9660f', '#1769d2', '#0d8a5f'];
 const FOTO = /^https:\/\/lh3\.googleusercontent\.com\/[\w\-./=]+$/;
 const FRESCO = 10 * 60000, AMIGO_ATE = 12 * 3600000, GRADE = 200;
@@ -410,7 +413,7 @@ const iaPedidos = () => { if (iaPed?.uid != user.uid) { iaPed = { uid: user.uid,
 const iaStatus = id => { const p = iaPedidos(), v = p[id]; if (!v) return ''; if (v.ok) return 'amigo'; if (aceitou(morador(id), v.t)) { v.ok = true; guarda.set('lc_iaamigos_' + user.uid, JSON.stringify(p)); return 'amigo' } return 'pedido' };
 const iaPedir = (id, quero) => () => { const p = iaPedidos(); if (quero) p[id] = { t: Date.now() }; else delete p[id]; guarda.set('lc_iaamigos_' + user.uid, JSON.stringify(p)); certeza = null; moverIA(); pintar() };
 const irIA = id => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'ia' ? volta : null; if (iaA != id) secP = ''; iaA = id; ir('ia'); volta = v; livre = true; pintar(); seguirIA(true) };
-function seguirIA(perto) { const a = iaAgora(morador(iaA)); mapa.setView([a.lat, a.lng], perto ? Math.max(mapa.getZoom(), 17) : mapa.getZoom(), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) }
+function seguirIA(perto) { const a = iaAgora(morador(iaA)); mapa.setView([a.lat, a.lng], perto ? Math.max(mapa.getZoom(), 17) : mapa.getZoom(), { animate: false }); desviar(20) }
 function moverIA() {
   if (document.hidden) return; const liga = user && temNome() && iaLigada(); let txt = '';
   for (const m of MORADORES) {
@@ -585,12 +588,12 @@ const voltar = fn => redondo(SVG_V, 'volta', T('Voltar'), fn);
 const conta = (n, um, varios) => `${n} ${n == 1 ? um : varios}`;
 const linhaCom = (id, nome, cor, sub) => el('button', { id: 'co' + id, className: 'linha', onclick: () => irCom('com', id) }, selo(nome, cor), el('span', {}, el('b', { textContent: nome }), ...sub ? [el('small', { textContent: sub })] : []));
 
-const abrirPlaca = id => { livre = true; ir('placa'); aberta = id; const a = placas.get(id); pintar(); if (a) { mapa.setView([a.lat, a.lng], Math.max(mapa.getZoom(), 16), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) } };
+const abrirPlaca = id => { livre = true; ir('placa'); aberta = id; const a = placas.get(id); pintar(); if (a) { mapa.setView([a.lat, a.lng], Math.max(mapa.getZoom(), 16), { animate: false }); desviar(20) } };
 function novaPlaca() {
   ir('alerta'); miraEmMim();
 }
 function miraEmMim() { // mostra o ponto da pessoa na área livre acima da folha
-  if (!minha) return; livre = true; mapa.setView([minha.lat, minha.lng], 17, { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2], { animate: false });
+  if (!minha) return; livre = true; mapa.setView([minha.lat, minha.lng], 17, { animate: false }); desviar(0);
 }
 function convidar() { convida = true; guarda.set('lc_disc_visto', user.uid); ir('disc') }
 
@@ -879,7 +882,7 @@ const ligarSos = para => unica(async () => {
   try { await mandarPassos(); guardarC() } catch (e) { c.sos = null; throw e } avisar('sos');
 });
 const desligarSos = unica(async () => { const c = meuC(), s = c.sos; c.sos = null; try { await mandarPassos(); guardarC() } catch (e) { c.sos = s; throw e } });
-function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true; ir('socorro'); pinoG?.remove(); pinoG = L.marker([s.lat, s.lng], { icon: L.divIcon({ className: 'alvo', iconSize: [22, 22] }), alt: 'SOS' }).addTo(mapa); mapa.setView([s.lat, s.lng], 17, { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) }
+function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true; ir('socorro'); pinoG?.remove(); pinoG = L.marker([s.lat, s.lng], { icon: L.divIcon({ className: 'alvo', iconSize: [22, 22] }), alt: 'SOS' }).addTo(mapa); mapa.setView([s.lat, s.lng], 17, { animate: false }); desviar(20) }
 navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.level * 100); if (user && temNome() && batEnv != null && Math.abs(bateria - batEnv) >= 10) mandarQuieto() }; v(); b.addEventListener('levelchange', v) }, () => { });
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
 function mostrarCartao(l) { cartaoM = l; if (l[0].u) guarda.set('lc_movv_' + user.uid, String(l[0].em)); clearTimeout(cartaoT); if (!l[0].versao) cartaoT = setTimeout(() => { cartaoM = null; pintar() }, l[0].u ? 8000 : 14000) }
@@ -902,7 +905,7 @@ const ir = t => {
   volta = null;
   if (t != 'disc' && convida) { convida = false; if (!t && modo == 'nada') t = 'ver' }
   aberta = null; rascF = ''; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
-const abrir = u => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'pessoa' ? volta : null; if (sel != u) secP = ''; sel = u; livre = true; ir('pessoa'); volta = v; const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) } };
+const abrir = u => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'pessoa' ? volta : null; if (sel != u) secP = ''; sel = u; livre = true; ir('pessoa'); volta = v; const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); desviar(40) } };
 function pino(k, q, nome, raio, classe) {
   const caixa = el('div', { className: classe }, foto(q), el('span', { textContent: nome }), ...q.st ? [el('em', { textContent: TD(q.st) })] : []);
   const icon = L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), chave = [q.cor, q.foto, q.disc, nome, classe, estrelas.get(q.uid), q.st].join();
@@ -1019,7 +1022,7 @@ const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowe
 const ehEndereco = t => /[,\d]/.test(t); // "padaria" busca na região da tela; endereço completo busca em qualquer lugar
 const linkGoogle = (q, embutido, ll, z = 15) => embutido ? `https://www.google.com/maps?q=${encodeURIComponent(q)}${ll ? `&ll=${ll}&z=${z}` : ''}&hl=${HL}&output=embed` : ll ? `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${ll},17z` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 const marcaG = c => { pinoG?.remove(); return L.circleMarker(c, { radius: 10, color: '#fff', weight: 3, fillColor: '#e0113c', fillOpacity: 1 }).addTo(mapa) };
-const vaiG = c => { mapa.setView(c, Math.max(17, mapa.getZoom()), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) };
+const vaiG = c => { mapa.setView(c, Math.max(17, mapa.getZoom()), { animate: false }); desviar(40) };
 // Modo Maps: mini ícones dos lugares da área na tela, só com o mapa bem perto
 let modoMaps = false, vezM = 0, esperaM = 0, erroM = false; const marcasM = new Map(), ZOOMM = 16;
 function alternarMaps() { modoMaps = !modoMaps; if (modoMaps && mapa.getZoom() < ZOOMM) { livre = true; mapa.setView(mapa.getCenter(), ZOOMM, { animate: false }) } verMaps() }
@@ -1388,7 +1391,7 @@ const TELAS = {
     const it = [cab(T('Achar meu celular'), T('Só a sua conta vê.'))];
     if (!aparelhos) it.push(p(T('Procurando seus aparelhos…')));
     else if (!aparelhos.length) it.push(p(T('Nenhum aparelho ligado ainda. Ligue em cada celular que você quer achar depois.')));
-    else for (const x of aparelhos) it.push(el('button', { id: 'ap' + x.id, className: 'linha', onclick: () => { livre = true; apA = x.id; pinoG?.remove(); pinoG = marcaG([x.lat, x.lng]); mapa.setView([x.lat, x.lng], 17, { animate: false }); pintar(); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) } }, el('span', {}, el('b', { textContent: x.nome + (x.id == idAp() ? T(' (este)') : '') }), el('small', { textContent: T`Visto ${ha(quando(x.em))}${Number.isInteger(x.bat) ? T`, bateria ${x.bat}%` : ''}` }))), ...apA == x.id ? [el('div', { className: 'dois' }, el('a', { className: 'bt', href: `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}`, target: '_blank', rel: 'noopener', textContent: T('Traçar rota') }), botao('aptira', certeza == 'ap' ? T('Toque de novo') : T('Tirar da lista'), confirmar('ap', tentar(async () => { await F.deleteDoc(F.doc(db, 'aparelhos', x.id)); if (x.id == idAp()) guarda.set('lc_achar', null); await verAps() })), 'sec'))] : []);
+    else for (const x of aparelhos) it.push(el('button', { id: 'ap' + x.id, className: 'linha', onclick: () => { livre = true; apA = x.id; pinoG?.remove(); pinoG = marcaG([x.lat, x.lng]); mapa.setView([x.lat, x.lng], 17, { animate: false }); pintar(); desviar(20) } }, el('span', {}, el('b', { textContent: x.nome + (x.id == idAp() ? T(' (este)') : '') }), el('small', { textContent: T`Visto ${ha(quando(x.em))}${Number.isInteger(x.bat) ? T`, bateria ${x.bat}%` : ''}` }))), ...apA == x.id ? [el('div', { className: 'dois' }, el('a', { className: 'bt', href: `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}`, target: '_blank', rel: 'noopener', textContent: T('Traçar rota') }), botao('aptira', certeza == 'ap' ? T('Toque de novo') : T('Tirar da lista'), confirmar('ap', tentar(async () => { await F.deleteDoc(F.doc(db, 'aparelhos', x.id)); if (x.id == idAp()) guarda.set('lc_achar', null); await verAps() })), 'sec'))] : []);
     it.push(el('label', { className: 'chave' }, T('Achar este aparelho depois'), el('input', { type: 'checkbox', id: 'apliga', checked: apLigado(), onchange: ligarAp })));
     it.push(p(T('Mostra o último lugar em que o LiveCity ficou aberto. Com o app fechado, a posição não atualiza. Se perder o celular, entre com a sua conta em outro aparelho.'))); return it;
   },
@@ -1511,7 +1514,7 @@ el('div', { className: 'fim' }, ...!custa ? [botao('asalva', T('Usar este avatar
     if (!am) it.push(st ? botao('iacanc', T('Pedido enviado. Cancelar?'), iaPedir(m.id), 'sec') : botao('iapedir', T('Pedir amizade'), iaPedir(m.id, true)), p(st && /^Dormindo/.test(a.faz) ? T`${m.nome} está dormindo e responde quando acordar.` : T('Amigos aparecem em qualquer lugar do mapa e mostram a rotina.')));
     it.push(teclas([['bmural', 'mural', T('Mural'), () => irMural('ia:' + m.id)], ...am ? [['irot', 'relogio', T('Rotina'), 'rotina'], ['isoc', 'grupo', T('Vida social'), 'social'], ['bmais', 'mais', T('Amizade'), 'mais']] : []]));
     if (am && secP == 'rotina') it.push(el('h3', { textContent: T('Rotina de hoje') }), el('div', { className: 'rotina' }, ...hj.flatMap((x, i) => { const at = Date.now() >= x.t && !(Date.now() >= hj[i + 1]?.t); return [el('small', { textContent: horaDe(x.t) }), el('span', { className: at ? 'ja' : '', textContent: TD(x.faz) })] })));
-    if (am && secP == 'social') it.push(...Object.entries(m.laços).map(([id, t]) => linhaIA(id, t)));
+    if (am && secP == 'social') it.push(...Object.entries(m.laços).filter(([id]) => MORADORES.includes(morador(id))).map(([id, t]) => linhaIA(id, t)));
     if (am && secP == 'mais') it.push(botao('iadesf', certeza == 'i' ? T('Toque de novo') : T('Desfazer amizade'), confirmar('i', iaPedir(m.id)), 'sec'));
     return it;
   },
@@ -1599,6 +1602,8 @@ function trocar(f, it) {
   const campo = document.activeElement, novo = n.id == id ? n : n.querySelector('#' + CSS.escape(id)); if (campo.value != novo.value) campo.value = novo.value;
   for (const e of [...f.children]) if (e != a) e.remove(); const i = it.indexOf(n); a.before(...it.slice(0, i)); a.after(...it.slice(i + 1));
 }
+let comBarra = false;
+larga.addEventListener('change', () => pintar());
 function pintar() {
   if (tela == 'pessoa' && !sel) tela = '';
   if (cad?.nasc && souCriador() && Date.now() - todasEm > 6e5) { todasEm = Date.now(); lerTodas().catch(e => console.warn(e)) } // pedidos de loja novos
@@ -1613,14 +1618,14 @@ function pintar() {
     const topo = f.scrollTop, fa = anterior == tela && $('falas'), lendo = fa && fa.scrollHeight - fa.scrollTop - fa.clientHeight > 120 ? fa.scrollTop : null; pintado = novo; trocar(f, it); f.hidden = !it.length;
     f.scrollTop = anterior == tela ? topo : 0; anterior = tela; const fl = $('falas'); if (fl) fl.scrollTop = lendo ?? fl.scrollHeight; for (const q of f.querySelectorAll('[data-p]')) olhos.observe(q); if (erro) f.querySelector('.erro')?.scrollIntoView({ block: 'nearest' });
   }
-  const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; $('app').classList.toggle('combarra', !$('abas').hidden);
+  const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; if ($('app').classList.toggle('combarra', !$('abas').hidden) != comBarra) { comBarra = !comBarra; mapa.invalidateSize({ animate: false }) }
   for (const b of $('abas').children) b.setAttribute('aria-current', b.dataset.t == (aba || 'mapa') ? 'page' : 'false');
   if (user) for (const [id, q] of [['namig', pedidos().length + propostas().length], ['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
   $('topo').hidden = !user || !temNome() || falta; $('bconf').classList.toggle('tem', pendentes().length > 0); const n = user ? pedidos().length + propostas().length + novidades().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');
   const eu = foto(user ? euFoto() : euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: T('Invisível'), amigos: T('Só amigos'), todos: T('Todos veem') }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = T('Escondido aqui') } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = T('Só amigos aqui'); else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? T('Todos até ') : T('Amigos até ')) + horaCurta(g.ate) }
-  $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;
-  if (!['lugar', 'socorro', 'achar', 'lojaform'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bbusca').hidden = $('bmaps').hidden = $('acoes').hidden;
+  $('bcentro').className = watch != null ? 'on' : ''; const tapa = !f.hidden && !pc(); $('bcentro').hidden = tapa; $('acoes').hidden = tapa || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;
+  if (!['lugar', 'socorro', 'achar', 'lojaform'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bmaps').hidden = $('acoes').hidden; $('bbusca').hidden = $('acoes').hidden || !f.hidden;
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? T('Em casa') : pal.tipo == 'trabalho' ? T('Chegou ao trabalho?') : T`Você está em ${pal.nome}?` : 'Check-in';
   const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += T(', tem prêmio para resgatar');
   abrirConvite(); abrirAmigo(); abrirToque(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
@@ -1632,6 +1637,8 @@ function pintar() {
 }
 mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
+L.control.zoom({ position: 'bottomright', zoomInTitle: T('Aproximar'), zoomOutTitle: T('Afastar') }).addTo(mapa);
+addEventListener('keydown', e => { if (e.key == 'Escape' && user && temNome() && tela && !pede()) ir('') });
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
 $('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });

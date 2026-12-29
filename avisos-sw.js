@@ -7,7 +7,7 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   let m = {}; try { m = e.data.json() } catch { } const n = m.notification || {}, d = m.data || {}, sos = d.tipo == 'sos';
   // Com o LiveCity aberto na frente, a própria tela já mostra a novidade. A Apple exige mostrar sempre
   if (!sos && d.tipo != 'teste' && !APPLE && (await janelas()).some(c => c.focused)) return;
-  const h = new Date(Date.now() - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa'].includes(d.tipo);
+  const h = new Date(Date.now() - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa', 'drop'].includes(d.tipo);
   await self.registration.showNotification(n.title || 'LiveCity', { body: n.body || '', icon: 'icone-192.png', tag: (d.tipo || 'aviso') + (d.de || ''), renotify: !quieto, silent: quieto, requireInteraction: sos, data: { tipo: d.tipo, de: d.de } });
 })()));
 self.addEventListener('notificationclick', e => {

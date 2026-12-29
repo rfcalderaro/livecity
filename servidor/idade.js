@@ -47,14 +47,17 @@ async function conferir(uid, env) {
   if (d.vendor_data != uid || d.workflow_id != fluxo(env)) return { r: 'nada', restam };
   if (d.status == 'In Review') return { r: 'analise', restam };
   const apagar = () => didit(env, 'DELETE', `session/${v.sessao}/delete/`).catch(() => { }); // selfie e documento não ficam guardados
+  const recusar = async () => { await banco(env, 'PATCH', 'verificacoes/' + uid, { sessao: '', recusas: v.recusas + 1 }); await apagar(); return { r: restam > 1 ? 'recusada' : 'limite', restam: restam - 1 } };
   if (d.status == 'Approved') {
     if (d.environment == 'sandbox' && !env.TESTE) throw new Falha(500, 'sandbox');
     // Não basta "aprovado": precisa ter havido selfie de pessoa viva e idade de 18 ou mais, estimada ou no documento
     const vivo = (d.liveness_checks || []).filter(x => x.status == 'Approved'), idade = x => typeof x.age_estimation == 'object' ? x.age_estimation?.age_estimation : x.age_estimation;
-    if (!vivo.length || !((d.id_verifications || []).some(x => x.status == 'Approved' && x.age >= 18) || vivo.some(x => idade(x) >= 18))) throw new Falha(500, 'fluxo');
+    // Se houve documento, vale a idade dele; só com a selfie, exige uma folga (21), porque a estimativa pode errar
+    const docs = d.id_verifications || [], maior = docs.length ? docs.some(x => x.status == 'Approved') && docs.every(x => x.status != 'Approved' || x.age >= 18) : vivo.some(x => idade(x) >= 21); if (!vivo.length) throw new Falha(500, 'fluxo');
+    if (!maior) return recusar();
     await banco(env, 'PATCH', 'verificado/' + uid, { em: new Date() }); await banco(env, 'PATCH', 'config/idade', { exige: true }); await banco(env, 'PATCH', 'verificacoes/' + uid, { sessao: '', recusas: v.recusas }); await apagar(); return { r: 'ok' };
   }
-  if (d.status == 'Declined') { await banco(env, 'PATCH', 'verificacoes/' + uid, { sessao: '', recusas: v.recusas + 1 }); await apagar(); return { r: restam > 1 ? 'recusada' : 'limite', restam: restam - 1 } }
+  if (d.status == 'Declined') return recusar();
   return { r: 'nada', restam };
 }
 async function iniciar(uid, env) {

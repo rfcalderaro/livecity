@@ -2,15 +2,15 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=15';
+import * as F from './vendor/firebase.js?v=16';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=15';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=15';
-import { achar, existe } from './opcoes-lugar.js?v=15';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=15';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=15';
-import { REDES, OK, usuario } from './redes.js?v=15';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=15';
+import { improprio, temLink } from './moderacao.js?v=16';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=16';
+import { achar, existe } from './opcoes-lugar.js?v=16';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=16';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=16';
+import { REDES, OK, usuario } from './redes.js?v=16';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=16';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -768,7 +768,7 @@ function pintar() {
   if (tela == 'pessoa' && !sel) tela = '';
   ouvirFalas(user && tela == 'placa' && placas.get(aberta)?.tipo == 'chat' ? aberta : null);
   verRedes(user && tela == 'pessoa' ? sel : null); ouvirTelas();
-  const pronto = !carregando || !user, f = $('folha'), it = pronto && TELAS[tela] ? TELAS[tela]() : [];
+  const pronto = !carregando, f = $('folha'), it = pronto && TELAS[tela] ? TELAS[tela]() : [];
   if (erro) it.push(p(erro, 'erro'));
   // Só troca a folha quando algo mudou, para não perder toques a cada leitura do GPS
   const novo = tela + sel + '|' + it.map(e => e.outerHTML).join('') + (rasc ? rasc.foto + rasc.cor + rasc.usaAv : '');
@@ -794,11 +794,12 @@ mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
 $('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bgente').onclick = () => ir('gente'); $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
+const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1000 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);
 setInterval(() => { if (user && !document.hidden) { publicar(); pintar() } }, 30000);
 if (guarda.get('lc_gps')) gps();
 pintar();
 if (cfg) {
   const app = F.initializeApp(cfg); auth = F.getAuth(app); db = F.getFirestore(app);
-  F.onAuthStateChanged(auth, u => { user = u; modo = 'nada'; ouvir(); const m = guarda.get('lc_modo'); if (u && temNome() && ['amigos', 'todos'].includes(m)) mudar(m)() });
-}
+  F.onAuthStateChanged(auth, u => { user = u; modo = 'nada'; ouvir(); fechaAbertura(); const m = guarda.get('lc_modo'); if (u && temNome() && ['amigos', 'todos'].includes(m)) mudar(m)() });
+} else fechaAbertura();

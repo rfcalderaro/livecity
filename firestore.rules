@@ -51,12 +51,29 @@ service cloud.firestore {
     }
     match /cadastro/{uid} {
       allow get: if google() && me() == uid;
+      allow list: if criador(); // painel do criador: quem entrou e quando
       allow create: if google() && me() == uid && novo().em == request.time && (
         novo().keys().hasOnly(['menor', 'em']) && novo().menor == true
         || novo().keys().hasOnly(['nasc', 'cpf', 'em']) && novo().nasc is int && novo().nasc >= 19000101 && hoje8() - novo().nasc >= 180000
           && novo().nasc % 10000 >= 101 && novo().nasc % 10000 <= 1231 && novo().nasc % 100 >= 1 && novo().nasc % 100 <= 31
           && (!('cpf' in novo()) || novo().cpf is string && cpfOk(novo().cpf)));
       allow delete: if saindo(uid) && !('menor' in resource.data);
+    }
+
+    // Uso por dia, para o painel do criador: 'acessos' conta as entradas de cada pessoa no dia, sem lugar nem horário anterior; 'dias' soma todos.
+    match /acessos/{id} {
+      allow read: if google() && (resource == null ? id == string(hoje8()) + '_' + me() : resource.data.uid == me());
+      allow create: if google() && id == string(hoje8()) + '_' + me() && novo().keys().hasOnly(['uid', 'd', 'n', 'em']) && novo().uid == me() && novo().d == hoje8() && novo().n == 1 && novo().em == request.time;
+      allow update: if google() && id == string(hoje8()) + '_' + me() && novo().diff(resource.data).affectedKeys().hasOnly(['n', 'em']) && novo().n == resource.data.n + 1 && novo().n <= 100 && novo().em == request.time;
+      allow delete: if google() && resource.data.uid == me() && (resource.data.d < hoje8() || saindo(me()));
+    }
+    match /dias/{d} {
+      function ac() { return /databases/$(db)/documents/acessos/$(d + '_' + me()); }
+      function antes(c) { return resource == null ? 0 : resource.data[c]; }
+      allow read: if criador();
+      allow create, update: if google() && d == string(hoje8()) && novo().keys().hasOnly(['d', 'e', 'u']) && novo().d == hoje8()
+        && novo().e == antes('e') + 1 && novo().u == antes('u') + (exists(ac()) ? 0 : 1)
+        && existsAfter(ac()) && getAfter(ac()).data.n == (exists(ac()) ? get(ac()).data.n : 0) + 1;
     }
 
     // Lojas do bairro: uma por conta. Só aparecem depois que o criador do app aprova.
@@ -225,7 +242,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229m'; }
+    match /versao/{v} { allow get: if v == '20261229n'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
@@ -438,7 +455,7 @@ service cloud.firestore {
 
     // Suporte: a pessoa manda uma mensagem por hora; quem cuida do app lê no console do Firebase
     match /suporte/{id} {
-      allow read, delete: if google() && me() == resource.data.uid;
+      allow read, delete: if google() && me() == resource.data.uid || criador();
       allow create: if google() && novo().uid == me() && id == me() + '_' + string(request.time.toMillis() / 3600000)
         && novo().keys().hasOnly(['uid', 'nome', 'texto', 'em']) && nomeOk(novo().nome) && novo().em == request.time
         && novo().texto is string && novo().texto.size() >= 5 && novo().texto.size() <= 1000;

@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=60';
-import * as F from './vendor/firebase.js?v=60';
+import cfg from './firebase-config.js?v=61';
+import * as F from './vendor/firebase.js?v=61';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=60';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=60';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=60';
-import { achar, existe } from './opcoes-lugar.js?v=60';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=60';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=60';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=60';
-import { cena } from './cenas.js?v=60';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=60';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=60';
-import { REDES, OK, usuario } from './redes.js?v=60';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=60';
+import { improprio, temLink } from './moderacao.js?v=61';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=61';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=61';
+import { achar, existe } from './opcoes-lugar.js?v=61';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=61';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=61';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=61';
+import { cena } from './cenas.js?v=61';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=61';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=61';
+import { REDES, OK, usuario } from './redes.js?v=61';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=61';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -575,7 +575,7 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
   for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('nomes', u)).catch(() => { }); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
-  await F.setDoc(D('perfis', u), { saindo: true }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const d of await lista('cupons', 'uid', '==').catch(() => [])) await tira(d.ref); for (const c of ['cadastro', 'verificado', 'verificacoes']) await tira(D(c, u)).catch(() => { }); await tira(D('perfis', u));
+  await F.setDoc(D('perfis', u), { saindo: true }); for (const d of await lista('acessos', 'uid', '==').catch(() => [])) await tira(d.ref).catch(() => { }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const d of await lista('cupons', 'uid', '==').catch(() => [])) await tira(d.ref); for (const c of ['cadastro', 'verificado', 'verificacoes']) await tira(D(c, u)).catch(() => { }); await tira(D('perfis', u));
   for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
@@ -1010,7 +1010,7 @@ function avisos() {
 }
 
 // ---- Desenho
-const ABAS = { mural: 'mural', qr: 'amigos', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', convidar: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', notif: 'config', tema: 'config', suporte: 'config' }; // telas cheias e a aba de cada uma
+const ABAS = { mural: 'mural', qr: 'amigos', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', convidar: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', notif: 'config', tema: 'config', suporte: 'config', painel: 'config' }; // telas cheias e a aba de cada uma
 const ir = t => {
   volta = null;
   aberta = null; rascF = ''; rascI = null; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
@@ -1207,7 +1207,7 @@ function ouvirCad() {
   cad = guarda.get('lc_cad') == user.uid ? { nasc: 1 } : undefined;
   ouvintes.push(F.onSnapshot(F.doc(db, 'cadastro', user.uid), { includeMetadataChanges: true }, d => {
     if (!d.exists() && d.metadata.fromCache || d.metadata.hasPendingWrites || apagando) return; if (!d.exists() && cadSalvo == user.uid) return; cad = d.data() || null; guarda.set('lc_cad', cad?.nasc ? user.uid : null);
-    if (cad?.menor && modo != 'nada') mudar('nada')(); if (cad?.nasc) carregarLojas(); pintar();
+    if (cad?.menor && modo != 'nada') mudar('nada')(); if (cad?.nasc) { carregarLojas(); contarEntrada() } pintar();
   }, e => { console.warn(e); if (e.code == 'permission-denied') cad = 'sem'; pintar() }));
   ouvintes.push(F.onSnapshot(F.doc(db, 'lojas', user.uid), d => { minhaL = d.exists() ? limpaLoja(d) : null; pintar() }, e => { console.warn(e); minhaL = undefined }));
 }
@@ -1281,6 +1281,45 @@ const irMinhaLoja = tentar(async () => {
 const usarCupom = c => unica(async () => { await F.updateDoc(F.doc(db, 'cupons', c.id), { usado: true }); c.usado = true });
 async function apagarLoja(u) { for (const d of (await F.getDocs(F.collection(db, 'lojas', u, 'dias')).catch(() => ({ docs: [] }))).docs) await F.deleteDoc(d.ref); for (const d of (await F.getDocs(F.query(F.collection(db, 'cupons'), F.where('loja', '==', u))).catch(() => ({ docs: [] }))).docs) await F.deleteDoc(d.ref); const b = F.writeBatch(db); b.delete(F.doc(db, 'lojasdoc', u)); b.delete(F.doc(db, 'lojas', u)); await b.commit() }
 
+// Uso por dia: conta uma entrada quando a pessoa abre o app ou volta depois de 30 minutos. Só o criador lê a soma
+const dia8 = ms => +new Date(ms - 108e5).toISOString().slice(0, 10).replace(/-/g, '');
+let contando = false, contaDep = 0;
+async function contarEntrada() {
+  if (!user || !cad?.nasc || document.hidden || contando || apagando || Date.now() < contaDep) return;
+  const u = user.uid, k = 'lc_ent_' + u, t = Date.now(), d = dia8(t); let a = {}; try { a = JSON.parse(guarda.get(k)) || {} } catch { }
+  if (a.d == d && t - a.t < 18e5) { guarda.set(k, JSON.stringify({ d, t })); return }
+  contando = true;
+  try {
+    const r = F.doc(db, 'acessos', d + '_' + u), ja = (await F.getDoc(r)).exists(), b = F.writeBatch(db), um = F.increment(1);
+    ja ? b.update(r, { n: um, em: F.serverTimestamp() }) : b.set(r, { uid: u, d, n: 1, em: F.serverTimestamp() }); b.set(F.doc(db, 'dias', String(d)), { d, e: um, ...ja ? {} : { u: um } }, { merge: true }); await b.commit();
+    guarda.set(k, JSON.stringify({ d, t })); if (a.d && a.d != d) F.deleteDoc(F.doc(db, 'acessos', a.d + '_' + u)).catch(() => { }); // o registro do dia anterior não serve mais
+  } catch (e) { console.warn(e); contaDep = Date.now() + 3e5 }
+  contando = false;
+}
+document.addEventListener('visibilitychange', contarEntrada);
+// Painel do criador: quem entrou, uso por dia e mensagens do suporte. O servidor só entrega estes dados à conta dele
+let painel = null, painelQ = 20, painelD = 0;
+const abrirPainel = tentar(async () => {
+  ir('painel'); painelQ = 20; painelD = 0; const q = (c, campo, n) => F.getDocs(F.query(F.collection(db, c), F.orderBy(campo, 'desc'), F.limit(n)));
+  try { const [g, s, m] = await Promise.all([q('cadastro', 'em', 300), q('dias', 'd', 14), q('suporte', 'em', 50)]); painel = { gente: g.docs.filter(d => !d.data().menor).map(d => ({ id: d.id, em: quando(d.data().em) })), dias: new Map(s.docs.map(d => [d.data().d, d.data()])), msgs: dados(m) } } // a data de nascimento não é guardada nem mostrada aqui
+  catch (e) { if (e.code != 'permission-denied') throw e; erro = T('O painel precisa das regras novas do servidor.') }
+});
+const resolvido = m => tentar(async () => { await F.deleteDoc(F.doc(db, 'suporte', m.id)); painel.msgs = painel.msgs.filter(x => x != m) });
+function telaPainel() {
+  const it = [cab(T('Painel do criador'), T('Só você vê'), voltar(() => ir('config')))]; if (!souCriador()) return it; if (!painel) return erro ? it : [...it, p(T('Carregando…'))];
+  const { gente, msgs } = painel, novos = new Map(); for (const g of gente) { const d = dia8(g.em); novos.set(d, (novos.get(d) || 0) + 1) }
+  const ds = [...Array(14)].map((_, i) => { const ms = Date.now() - (13 - i) * 864e5, d = dia8(ms), x = painel.dias.get(d); return { d, ms, e: x?.e || 0, u: x?.u || 0, n: novos.get(d) || 0 } }), at = ds.find(x => x.d == painelD) || ds[13], hj = ds[13];
+  const curto = ms => new Date(ms - 108e5).toLocaleDateString(LOC, { day: 'numeric', month: 'short', timeZone: 'UTC' }), num = n => n.toLocaleString(LOC);
+  const graf = (t, c) => { const max = Math.max(1, ...ds.map(x => x[c])); return el('div', { className: 'graf' }, el('div', { className: 'gtit' }, el('b', { textContent: t }), el('span', { textContent: `${at == hj ? T('Hoje') : curto(at.ms)}: ${num(at[c])}` })), el('div', { className: 'barras' }, ...ds.map(x => { const b = el('button', { id: 'g' + c + x.d, title: `${curto(x.ms)}: ${num(x[c])}`, ariaLabel: `${t}, ${curto(x.ms)}: ${num(x[c])}`, onclick: () => { painelD = x.d; pintar() } }, el('i')); b.setAttribute('aria-pressed', x == at); b.firstChild.style.height = x[c] ? Math.max(4, x[c] / max * 100) + '%' : '2px'; if (!x[c]) b.className = 'zero'; return b })), el('div', { className: 'geixo' }, el('small', { textContent: curto(ds[0].ms) }), el('small', { textContent: T`máximo ${num(max)}` }), el('small', { textContent: T('Hoje') }))) };
+  const tot = gente.length + (gente.length >= 300 ? '+' : ''), cel = (tag, l) => el('tr', {}, ...l.map(x => el(tag, { textContent: x })));
+  return [...it, el('div', { className: 'nums' }, ...[[tot, T('pessoas no total')], [hj.n, T('novas hoje')], [hj.u, T('usaram hoje')]].map(([n, t]) => el('div', {}, el('b', { textContent: n }), el('small', { textContent: t })))),
+    graf(T('Entradas por dia'), 'e'), graf(T('Usuários únicos por dia'), 'u'), graf(T('Novos cadastros por dia'), 'n'),
+    el('small', { textContent: T('Toque em uma barra para ver o dia. Uma entrada é abrir o app ou voltar depois de 30 minutos.') }),
+    el('details', {}, el('summary', { textContent: T('Ver em tabela') }), el('table', { className: 'tab' }, cel('th', [T('Dia'), T('Entradas'), T('Únicos'), T('Novos')]), ...[...ds].reverse().map(x => cel('td', [curto(x.ms), num(x.e), num(x.u), num(x.n)])))),
+    h3L(T('Quem entrou')), ...gente.slice(0, painelQ).map(g => { verPerfil(g.id); const q = perfis.get(g.id); return el('button', { id: 'pq' + g.id, className: 'linha', onclick: () => { if (g.id == user.uid) return ir('eu'); abrir(g.id) } }, foto(q || { nome: '?' }), el('span', {}, el('b', { textContent: g.id == user.uid ? T('Você') : q?.nome || T('Ainda sem nome') }), el('small', { textContent: T('Entrou em ') + new Date(g.em).toLocaleString(LOC, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }))) }),
+    ...gente.length > painelQ ? [botao('pmais', T('Ver mais'), () => { painelQ += 20; pintar() }, 'sec')] : [],
+    h3L(T('Mensagens do suporte')), ...msgs.length ? msgs.map(m => el('div', { className: 'recsup' }, el('b', { textContent: m.nome }), el('small', { textContent: ha(quando(m.em)) }), el('p', { textContent: m.texto }), botao('sr' + m.id, certeza == 'sr' + m.id ? T('Toque de novo para apagar') : T('Resolvido'), confirmar('sr' + m.id, resolvido(m)), 'sec'))) : [p(T('Nenhuma mensagem.'))], botao('patual', T('Atualizar'), abrirPainel, 'sec')];
+}
 // Área do criador: aprovar, renovar e pausar
 async function lerTodas() { const s = await F.getDocs(F.query(F.collection(db, 'lojas'), F.limit(200))); todasL = s.docs.map(limpaLoja).filter(Boolean); pintar() }
 const pendentes = () => (todasL || []).filter(l => l.status == 'pendente');
@@ -1533,7 +1572,7 @@ const TELAS = {
   config: () => {
     const deC = fn => () => { fn(); volta = ['config', comA, topA, postA, convA] }; // fechar volta para cá
     const sec = (t, ...l) => l.length ? [el('h3', { textContent: t }), el('div', { className: 'bloco' }, ...l)] : [], bl = [...amizades].filter(([, a]) => a.status == 'bloqueada' && a.por == user.uid);
-    const it = [cab(T('Configurações')),
+    const it = [cab(T('Configurações')), ...souCriador() ? sec(T('Criador'), opcao('opainel', T('Painel do criador'), T('Quem entrou, uso por dia e mensagens'), abrirPainel, 'certo')) : [],
       ...sec(T('Conta'), opcao('oeu', T('Editar perfil'), perfil.nome, () => ir('eu'), 'mais')),
       ...sec(T('Privacidade'), opcao('over', T('Quem pode ver você'), { nada: T('Invisível'), amigos: T('Só amigos'), todos: T('Todos') }[modo], deC(() => ir('ver')), 'olho'), ...nomePub === undefined ? [] : [el('label', { className: 'chave opcao' }, Object.assign(icone('lupa'), { className: 'ico' }), el('span', {}, el('b', { textContent: T('Me achar pelo nome') }), el('small', { textContent: T('Mostra só nome e foto, em qualquer cidade') })), el('input', { type: 'checkbox', id: 'obusca', checked: !nomePub?.off, onchange: e => mudarBusca(e.target.checked)() }))], opcao('omov', T('Meus movimentos'), meuC().para == 'nada' ? T('Ninguém vê') : T`Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos')), 'passos'), opcao('olug', T('Meus lugares'), T('Guardados só neste aparelho'), deC(() => ir('meuslug')), 'mapa')),
       ...sec(T('Segurança'), opcao('osos', 'SOS', T('Pedir ajuda à família'), deC(() => irSos()), 'escudo'), opcao('oachar', T('Achar meu celular'), apLigado() ? T('Ligado neste aparelho') : T('Desligado neste aparelho'), deC(irAchar), 'celular'),
@@ -1713,6 +1752,7 @@ Object.assign(TELAS, {
       h3L(T('Para os clientes')), c('lcup', T('Cupom de check-in (opcional)'), 'cupom', { maxLength: 60, placeholder: T('Ex.: 10% no café') }), c('lzap', T('WhatsApp com DDD'), 'zap', { inputMode: 'tel', maxLength: 20 }), c('linsta', 'Instagram', 'insta', { maxLength: 31, autocapitalize: 'none', placeholder: '@sualoja' }), c('lhor', T('Horário'), 'horario', { maxLength: 60, placeholder: T('Seg a sáb, 8h às 18h') }), c('lsobre', T('Sobre'), 'sobre', { maxLength: 200 }),
       botao('lenviar', minhaL ? T('Salvar') : T('Enviar para aprovação'), enviarLoja, enviando ? 'pri espera' : 'pri')];
   },
+  painel: telaPainel,
   aprovar: () => {
     const v = voltar(() => ir('config')), ps = pendentes(), outras = (todasL || []).filter(l => l.status != 'pendente'), d30 = l => Math.max(l.ate, Date.now()) + 30 * 864e5, dt = t => new Date(t).toLocaleDateString(LOC);
     return [cab(T('Lojas do bairro'), todasL ? T`${ps.length} para aprovar` : T('Carregando…'), v), ...ps.flatMap(l => [h3L(l.nome), p([tipoL(l.tipo), docsL.get(l.id) && (docsL.get(l.id).length == 11 ? 'CPF ' : 'CNPJ ') + mostraDoc(docsL.get(l.id)), l.zap && 'WhatsApp ' + l.zap, l.insta && '@' + l.insta, l.cupom && T('Cupom: ') + l.cupom, l.sobre].filter(Boolean).join(' · ')),
@@ -1781,7 +1821,7 @@ $('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1550 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);
-setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); carregarLojas(); pintar() } }, 30000);
+setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); carregarLojas(); contarEntrada(); pintar() } }, 30000);
 if (guarda.get('lc_gps')) gps();
 pintar();
 if (NATIVO) { appPronto(); verCelular(); setTimeout(verVersao, 4000) }

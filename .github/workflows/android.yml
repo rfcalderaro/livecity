@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['aplicativo/**', 'nativo.js', '.github/workflows/android.yml']
 permissions:
-  contents: read
+  contents: write # publicar o app em Releases
 jobs:
   montar:
     runs-on: ubuntu-latest
@@ -36,3 +36,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: env.ASSINADO == '1'
         with: { name: LiveCity, path: aplicativo/android/LiveCity.apk, retention-days: 30 }
+      # Link fixo para instalar: releases/latest/download/LiveCity.apk
+      - name: Publicar versão de teste
+        if: env.ASSINADO == '1'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "android-${{ github.run_number }}" android/LiveCity.apk --latest --target "$GITHUB_SHA" --title "LiveCity para Android, teste ${{ github.run_number }}" --notes "Versão de teste do LiveCity para Android. Baixe o LiveCity.apk."

@@ -1,4 +1,4 @@
-// Monta o app a partir do site. Uso: node preparar.mjs www (copia o site) | node preparar.mjs android (ajusta o projeto gerado pelo Capacitor)
+// Monta o app a partir do site. Uso: node preparar.mjs www (copia o site) | node preparar.mjs android (ajusta o projeto gerado pelo Capacitor) | node preparar.mjs loja (depois do android, para a Google Play)
 import { cpSync, rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,4 +34,10 @@ if (process.argv[2] == 'www') {
   // versão: cada montagem tem um número maior, para o celular aceitar a atualização
   const n = process.env.GITHUB_RUN_NUMBER || '1'; troca(join(app, 'build.gradle'), 'versionCode 1', 'versionCode ' + n); troca(join(app, 'build.gradle'), 'versionName "1.0"', `versionName "1.0.${n}"`);
   const g = join(AQUI, 'google-services.json'); if (existsSync(g)) cpSync(g, join(app, 'google-services.json')); else console.log('Sem google-services.json: o login do Google ainda não funciona.');
-} else throw Error('use: www ou android');
+  poe(join(res, 'values/loja.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <bool name="loja">false</bool>\n</resources>\n');
+} else if (process.argv[2] == 'loja') {
+  // versão da Google Play: sem o pedido direto de bateria sem limite; quem atualiza a parte nativa é a loja
+  const main = join(AQUI, 'android/app/src/main');
+  troca(join(main, 'AndroidManifest.xml'), '    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n', '');
+  troca(join(main, 'res/values/loja.xml'), 'false', 'true');
+} else throw Error('use: www, android ou loja');

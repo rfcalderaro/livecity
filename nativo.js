@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=56';
+import { T } from './idioma.js?v=57';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.();
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -54,10 +54,11 @@ export const montagem = async () => (await fetch('montagem.json')).json();
 export async function buscarVersao() {
   const r = await C.nativePromise('CapacitorHttp', 'request', { method: 'GET', url: RELEASES + 'download/site/site.json?' + Date.now(), connectTimeout: 15000, readTimeout: 15000 }); if (r.status != 200) throw Error('versão ' + r.status);
   const n = typeof r.data == 'string' ? JSON.parse(r.data) : r.data, eu = await montagem(); if (!/^[a-f0-9]{10}$/.test(n.id) || !/^[a-f0-9]{64}$/.test(n.sha256) || !String(n.url).startsWith(RELEASES + 'download/site/')) throw Error('versão inválida');
-  if (n.id == eu.id || n.v < eu.v) return { tipo: 'atual', v: eu.v }; if (+(await LU('getVersionCode')).versionCode < n.minimo) return { tipo: 'apk', v: n.v };
+  if (n.id == eu.id || n.v < eu.v) return { tipo: 'atual', v: eu.v }; if (+(await LU('getVersionCode')).versionCode < n.minimo) return { tipo: 'apk', v: n.v, loja: await naLoja() };
   if ((await LU('getBlockedBundles')).bundleIds?.includes(n.id)) return { tipo: 'atual', v: eu.v };
   if (!(await LU('getDownloadedBundles')).bundleIds?.includes(n.id)) await LU('downloadBundle', { url: n.url, bundleId: n.id, checksum: n.sha256 });
   await LU('setNextBundle', { bundleId: n.id }); return { tipo: 'pronta', v: n.v };
 }
 export const reabrir = async () => { const id = atual; parar(); if (id) await Promise.race([id, new Promise(ok => setTimeout(ok, 1500))]).then(() => new Promise(ok => setTimeout(ok, 300))).catch(() => { }); await LU('reload') };
-export const baixarApp = () => { location.href = RELEASES + 'latest/download/LiveCity.apk' };
+const naLoja = async () => !!(await celular('estado').catch(() => null))?.loja; // instalado pela Google Play: quem atualiza o app é ela
+export const baixarApp = async () => { location.href = await naLoja() ? 'https://play.google.com/store/apps/details?id=br.livecity.app' : RELEASES + 'latest/download/LiveCity.apk' };

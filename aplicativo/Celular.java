@@ -55,12 +55,15 @@ public class Celular extends Plugin {
             }
         }
         r.put("inicio", inicio);
+        r.put("loja", getContext().getResources().getBoolean(R.bool.loja));
         call.resolve(r);
     }
 
     @PluginMethod
     public void pedirBateria(PluginCall call) {
-        responder(call, abrir(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app())) || abrir(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app())));
+        // na Google Play, abre a lista do Android em vez do pedido direto, que a loja restringe
+        boolean loja = getContext().getResources().getBoolean(R.bool.loja);
+        responder(call, abrir(loja ? new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) : new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app())) || abrir(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app())));
     }
 
     @PluginMethod

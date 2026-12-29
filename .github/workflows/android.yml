@@ -33,6 +33,12 @@ jobs:
           "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$T/livre.apk"
           "$BT/apksigner" sign --key "$T/k.der" --cert "$T/cert.pem" --out LiveCity.apk "$T/livre.apk"
           "$BT/apksigner" verify --print-certs LiveCity.apk; echo "ASSINADO=1" >> "$GITHUB_ENV"
+          # Pacote da Google Play (.aab), assinado com a mesma chave
+          (cd .. && node preparar.mjs loja) && env -u CHAVE ./gradlew bundleRelease --no-daemon
+          export SENHA=$(openssl rand -hex 16); openssl pkey -in "$T/k.der" -inform DER -out "$T/k.pem"
+          openssl pkcs12 -export -inkey "$T/k.pem" -in "$T/cert.pem" -name livecity -passout env:SENHA -out "$T/k.p12"
+          jarsigner -keystore "$T/k.p12" -storetype PKCS12 -storepass:env SENHA -sigalg SHA256withRSA -digestalg SHA-256 -signedjar LiveCity.aab app/build/outputs/bundle/release/app-release.aab livecity >/dev/null
+          jarsigner -verify LiveCity.aab | grep "jar verified"
       - uses: actions/upload-artifact@v4
         if: env.ASSINADO == '1'
         with: { name: LiveCity, path: aplicativo/android/LiveCity.apk, retention-days: 30 }
@@ -40,4 +46,4 @@ jobs:
       - name: Publicar versão de teste
         if: env.ASSINADO == '1'
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "android-${{ github.run_number }}" android/LiveCity.apk --latest --target "$GITHUB_SHA" --title "LiveCity para Android, teste ${{ github.run_number }}" --notes "Versão de teste do LiveCity para Android. Baixe o LiveCity.apk."
+        run: gh release create "android-${{ github.run_number }}" android/LiveCity.apk android/LiveCity.aab --latest --target "$GITHUB_SHA" --title "LiveCity para Android, teste ${{ github.run_number }}" --notes "Versão de teste do LiveCity para Android. Baixe o LiveCity.apk."

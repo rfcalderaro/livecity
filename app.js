@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=56';
-import * as F from './vendor/firebase.js?v=56';
+import cfg from './firebase-config.js?v=57';
+import * as F from './vendor/firebase.js?v=57';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=56';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=56';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=56';
-import { achar, existe } from './opcoes-lugar.js?v=56';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=56';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=56';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=56';
-import { cena } from './cenas.js?v=56';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=56';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=56';
-import { REDES, OK, usuario } from './redes.js?v=56';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=56';
+import { improprio, temLink } from './moderacao.js?v=57';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=57';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=57';
+import { achar, existe } from './opcoes-lugar.js?v=57';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=57';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=57';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=57';
+import { cena } from './cenas.js?v=57';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=57';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=57';
+import { REDES, OK, usuario } from './redes.js?v=57';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=57';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -41,6 +41,7 @@ const codigoC = /^#criador=([a-f0-9-]{20,60})$/.exec(location.hash)?.[1]; try { 
 const convC = /^#com=([\w-]{3,80})$/.exec(location.hash)?.[1]; if (convC) guarda.set('lc_convite', convC);
 const amigoC = /^#amigo=([\w-]{5,128})$/.exec(location.hash)?.[1]; if (amigoC) guarda.set('lc_amigo', amigoC);
 const toqueC = /^#aviso=(msg|pedido|casa|sos)\.([\w-]{5,128})$/.exec(location.hash); // veio de uma notificação do navegador
+let querApagar = location.hash == '#conta'; // veio de apagar-conta.html
 if (location.hash) history.replaceState(null, '', location.pathname);
 let perfil = { nome: '', cor: CORES[3], foto: true };
 try { perfil = { ...perfil, ...JSON.parse(guarda.get('lc_perfil') || '{}') } } catch { }
@@ -1696,6 +1697,7 @@ function pintar() {
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden; lg.classList.toggle('liga', !minha); if (!lg.hidden) lg.lastElementChild.textContent = !minha ? semGps == 'sinal' ? T('Sem sinal de localização') : watch != null ? T('Procurando você…') : T('Ligar localização') : pal ? pal.tipo == 'casa' ? T('Em casa') : pal.tipo == 'trabalho' ? T('Chegou ao trabalho?') : T`Você está em ${pal.nome}?` : 'Check-in';
   $('bdisc').hidden = $('acoes').hidden || !f.hidden || !discLido || !!disc; // o teste DISC é opcional: o botão some quando a pessoa termina
   const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += T(', tem prêmio para resgatar');
+  if (querApagar && user && !carregando) { querApagar = false; return ir('conta') }
   acharMe(); abrirConvite(); abrirAmigo(); abrirToque(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
   if (!tela && !carregando && user && temNome() && modo == 'todos' && !perguntouT && !soArea() && guarda.get('lc_todos') != user.uid) { perguntouT = true; return ir('todosexato') }

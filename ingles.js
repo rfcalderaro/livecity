@@ -258,6 +258,7 @@ export default {
   'Já existe uma comunidade com esse nome. Tente outro, por exemplo com o nome do bairro.': 'A community with that name already exists. Try another, for example with the neighborhood name.',
   'Enviando': 'Sending',
   'Enviada': 'Sent',
+  'escrevendo…': 'typing…',
   'Lida': 'Read',
   'Colocar foto': 'Add photo',
   'Mudar foto': 'Change photo',

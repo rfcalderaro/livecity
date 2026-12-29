@@ -253,7 +253,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229p'; }
+    match /versao/{v} { allow get: if v == '20261229q'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -549,6 +549,12 @@ service cloud.firestore {
           && (!('img' in novo()) || novo().img is number && novo().img > 0.2 && novo().img < 5 && existsAfter(/databases/$(db)/documents/conversas/$(id)/fotos/$(m)))
           && getAfter(/databases/$(db)/documents/conversas/$(id)).data.ur == m;
         allow delete: if google() && me() == resource.data.de;
+      }
+      // "Escrevendo…": só a hora; cada um grava e apaga o seu, só os dois leem
+      match /digita/{uid} {
+        allow get: if google() && me() in dupla();
+        allow create, update: if google() && me() == uid && uid in dupla() && novo().keys().hasOnly(['em']) && novo().em == request.time && amigos();
+        allow delete: if google() && me() == uid;
       }
       // Foto da mensagem: gravada junto com ela, só os dois leem, não pode ser trocada
       match /fotos/{m} {

@@ -71,7 +71,8 @@ async function iniciar(uid, env) {
 async function situacao(env) {
   const l = [], diz = (ok, t) => l.push((ok ? '✅ ' : '❌ ') + t);
   try { await banco(env, 'GET', 'config/idade'); diz(1, 'Firebase ligado') } catch (e) { diz(0, 'FIREBASE_CONTA: cole o arquivo .json inteiro') }
-  try { const r = await didit(env, 'GET', `session/${crypto.randomUUID()}/decision/`); diz(r.status == 404, r.status == 404 ? 'Didit ligada' : 'DIDIT_CHAVE: confira a chave da API') } catch { diz(0, 'A Didit não respondeu') }
+  // Um fluxo que não existe: com a chave certa, a Didit reclama do fluxo (400); com a errada, recusa a chave (401 ou 403). Nada é criado.
+  try { const r = env.DIDIT_CHAVE && await didit(env, 'POST', 'session/', { workflow_id: crypto.randomUUID(), vendor_data: 'teste' }), ok = r && r.status == 400; diz(ok, ok ? 'Didit ligada' : 'DIDIT_CHAVE: confira a chave da API' + (r ? ` (${r.status})` : '')) } catch { diz(0, 'A Didit não respondeu') }
   diz(/^[0-9a-f-]{36}$/i.test(fluxo(env)), /^[0-9a-f-]{36}$/i.test(fluxo(env)) ? 'Fluxo informado' : 'DIDIT_FLUXO: cole o Workflow ID'); return 'LiveCity, verificação de idade\n\n' + l.join('\n') + '\n';
 }
 export default {

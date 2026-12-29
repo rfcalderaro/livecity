@@ -3,7 +3,7 @@
 const salvo = (() => { try { return localStorage.getItem('lc_lingua') } catch { } })();
 export const LINGUA = salvo == 'en' || salvo == 'pt' ? salvo : /^pt/i.test(globalThis.navigator?.language || 'pt') ? 'pt' : 'en';
 export const EN = LINGUA == 'en', LOC = EN ? 'en-GB' : 'pt-BR', HL = EN ? 'en' : 'pt-BR';
-const D = EN ? (await import('./ingles.js?v=72')).default : {};
+const D = EN ? (await import('./ingles.js?v=73')).default : {};
 const monta = (t, v) => t.replace(/\{(\d)\}/g, (_, i) => v[i]);
 // T('texto') ou T`texto com ${valor}`
 export const T = (s, ...v) => { const k = typeof s == 'string' ? s : s.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x); return monta(Object.hasOwn(D, k) ? D[k] : k, v) };

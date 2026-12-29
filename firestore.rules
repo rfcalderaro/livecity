@@ -136,6 +136,40 @@ service cloud.firestore {
       allow delete: if google() && me() == resource.data.loja || saindo(resource.data.uid);
     }
 
+    // Campanhas de cupons: a loja aprovada cria; depois só encerra. Pegar um cupom soma 1 em 'pegos', junto com o cupom da pessoa, até o total
+    match /campanhas/{id} {
+      function cp() { return resource.data; }
+      function mexeu() { return novo().diff(resource.data).affectedKeys(); }
+      function lojaAtiva(l) { let d = get(/databases/$(db)/documents/lojas/$(l)).data; return d.status == 'ativa' && d.ate > request.time; }
+      allow read: if google();
+      allow create: if google() && novo().loja == me() && novo().em == request.time
+        && novo().keys().hasOnly(['loja', 'tipo', 'titulo', 'regra', 'total', 'pegos', 'usados', 'onde', 'fim', 'ativa', 'em'])
+        && novo().tipo in ['pct', 'reais', 'brinde', 'leve', 'outro'] && textoOk(novo().titulo, 3, 60) && textoOk(novo().regra, 0, 120)
+        && novo().total is int && novo().total >= 1 && novo().total <= 1000 && novo().pegos == 0 && novo().usados == 0 && novo().onde in ['loja', 'longe'] && novo().ativa == true
+        && novo().fim is timestamp && novo().fim > request.time && novo().fim < request.time + duration.value(61, 'd') && lojaAtiva(me());
+      allow update: if google() && me() == cp().loja && (mexeu().hasOnly(['ativa']) && novo().ativa == false
+        || mexeu().hasOnly(['usados']) && novo().usados == cp().usados + 1 && novo().usados <= cp().pegos);
+      allow update: if google() && me() != cp().loja && mexeu().hasOnly(['pegos']) && novo().pegos == cp().pegos + 1 && novo().pegos <= cp().total && cp().ativa && cp().fim > request.time
+        && !exists(/databases/$(db)/documents/resgates/$(id + '_' + me())) && existsAfter(/databases/$(db)/documents/resgates/$(id + '_' + me()));
+      allow delete: if google() && me() == cp().loja;
+    }
+    // Cupom de campanha: um por pessoa. Só a loja marca como usado, uma vez, dentro da validade
+    match /resgates/{id} {
+      function camp() { return get(/databases/$(db)/documents/campanhas/$(novo().camp)).data; }
+      function lojaDele() { return get(/databases/$(db)/documents/lojas/$(novo().loja)).data; }
+      allow get: if google() && (resource == null || me() == resource.data.uid || me() == resource.data.loja);
+      allow list: if google() && (me() == resource.data.uid || me() == resource.data.loja);
+      allow create: if google() && adulto() && novo().keys().hasOnly(['camp', 'loja', 'uid', 'nome', 'lojan', 'titulo', 'regra', 'cod', 'em', 'ate', 'usado'])
+        && novo().uid == me() && novo().camp is string && id == novo().camp + '_' + me() && nomeOk(novo().nome) && novo().em == request.time && novo().usado == false
+        && novo().cod is string && novo().cod.matches('^[A-Z0-9]{6}$')
+        && camp().loja == novo().loja && camp().titulo == novo().titulo && camp().regra == novo().regra && camp().fim == novo().ate && camp().ativa && camp().fim > request.time
+        && getAfter(/databases/$(db)/documents/campanhas/$(novo().camp)).data.pegos == camp().pegos + 1
+        && lojaDele().status == 'ativa' && lojaDele().ate > request.time && lojaDele().nome == novo().lojan;
+      allow update: if google() && me() == resource.data.loja && resource.data.usado == false && resource.data.ate > request.time
+        && novo().diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoEm']) && novo().usado == true && novo().usadoEm == request.time;
+      allow delete: if google() && me() == resource.data.loja || saindo(resource.data.uid);
+    }
+
     // Redes sociais: só nomes de usuário (o app monta o link). A própria pessoa escolhe quem vê.
     match /redes/{uid} {
       function redeOk(k) { return !(k in novo()) || novo()[k] is string && novo()[k].matches('^[A-Za-z0-9._-]{1,60}$'); }
@@ -253,7 +287,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229q'; }
+    match /versao/{v} { allow get: if v == '20261229r'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.

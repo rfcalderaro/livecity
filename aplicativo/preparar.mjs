@@ -20,6 +20,8 @@ if (process.argv[2] == 'www') {
   // o aviso local entra com um pedido de alarme exato que o app não usa
   troca(join(main, 'AndroidManifest.xml'), '<manifest xmlns:android="http://schemas.android.com/apk/res/android"', '<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"');
   troca(join(main, 'AndroidManifest.xml'), '    <uses-permission android:name="android.permission.INTERNET" />', '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />');
+  // câmera para ler o QR dos cupons; aparelho sem câmera também instala
+  troca(join(main, 'AndroidManifest.xml'), '    <uses-permission android:name="android.permission.INTERNET" />', '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />');
   // pedir bateria sem limite e abrir as telas de ajuste
   troca(join(main, 'AndroidManifest.xml'), '    <uses-permission android:name="android.permission.INTERNET" />', '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />');
   const pac = join(main, 'java/br/livecity/app'); cpSync(join(AQUI, 'Celular.java'), join(pac, 'Celular.java'));

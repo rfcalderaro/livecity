@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=72';
-import * as F from './vendor/firebase.js?v=72';
+import cfg from './firebase-config.js?v=73';
+import * as F from './vendor/firebase.js?v=73';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=72';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=72';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=72';
-import { achar, existe } from './opcoes-lugar.js?v=72';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=72';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=72';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=72';
-import { cena } from './cenas.js?v=72';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=72';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=72';
-import { REDES, OK, usuario } from './redes.js?v=72';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=72';
+import { improprio, temLink } from './moderacao.js?v=73';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=73';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=73';
+import { achar, existe } from './opcoes-lugar.js?v=73';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=73';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=73';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=73';
+import { cena } from './cenas.js?v=73';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=73';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=73';
+import { REDES, OK, usuario } from './redes.js?v=73';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=73';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -43,7 +43,8 @@ const codigoC = /^#criador=([a-f0-9-]{20,60})$/.exec(location.hash)?.[1]; try { 
 const convC = /^#com=([\w-]{3,80})$/.exec(location.hash)?.[1]; if (convC) guarda.set('lc_convite', convC);
 const amigoC = /^#amigo=([\w-]{5,128})$/.exec(location.hash)?.[1]; if (amigoC) guarda.set('lc_amigo', amigoC);
 const dropC = /^#drop=([\w-]{10,40})$/.exec(location.hash)?.[1]; if (dropC) guarda.set('lc_drop', dropC);
-const toqueC = /^#aviso=(msg|pedido|casa|sos)\.([\w-]{5,128})$/.exec(location.hash); // veio de uma notificação do navegador
+const toqueC = /^#aviso=(msg|pedido|casa|sos|drop)\.([\w-]{5,128})$/.exec(location.hash); // veio de uma notificação do navegador
+const valeC = /^#cupom=([\w-]{8,160}\.[A-Z0-9]{6})$/.exec(location.hash)?.[1]; if (valeC) guarda.set('lc_vale', valeC); // QR de um cupom, lido pela câmera do celular da loja
 let querApagar = location.hash == '#conta'; // veio de apagar-conta.html
 if (location.hash) history.replaceState(null, '', location.pathname);
 let perfil = { nome: '', cor: CORES[3], foto: true };
@@ -166,7 +167,7 @@ function ouvir() {
   for (const f of ouvintes) f(); for (const f of ouvExato.values()) f();
   ouvintes = []; ouvG = ''; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; nomePub = undefined; nomeEnviado = ''; achadosN.clear(); achadoQ = ''; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); placas.clear(); aberta = null; ouvirFalas(null);
   tela = !user ? 'entrar' : temNome() ? '' : 'eu'; rasc = null; carregando = !!user; pintar(); if (!user) return;
-  lojas.clear(); lojasEm = 0; cupons.clear(); docsL.clear(); todasL = null; todasEm = 0; minhaL = undefined; ouvirCad();
+  lojas.clear(); lojasEm = 0; camps = new Map(); meusCup = minhasCamp = cupA = vale_ = null; cupons.clear(); docsL.clear(); todasL = null; todasEm = 0; minhaL = undefined; ouvirCad();
   const ruim = e => { carregando = false; falha(e); pintar() };
   // A escolha de mostrar só a área vale em todos os aparelhos da conta. O contrário não: mostrar o ponto exato é sempre escolha feita no aparelho.
   areaLida = false; ouvintes.push(F.onSnapshot(F.doc(db, 'publico', user.uid), d => {
@@ -320,6 +321,7 @@ function ouvirTelas() {
   canal('msgs', u && t == 'conversa' && convA && idPar(convA), () => F.query(F.collection(db, 'conversas', idPar(convA), 'msgs'), F.orderBy('em', 'desc'), F.limit(80)), s => { const pend = new Set(s?.docs.filter(d => d.metadata.hasPendingWrites).map(d => d.id)); msgs = dados(s)?.map(m => ({ ...m, pend: pend.has(m.id) })).reverse() ?? null });
   const p1 = u && (t == 'pessoa' ? sel : t == 'conversa' ? convA : null);
   canal('perfil', p1, () => F.doc(db, 'perfis', p1), d => { if (d) guardarPerfil(d.id, d.data()) });
+  canal('meucup', u && t == 'cupom' && cupA && valeCup(cupA) && cupA.id, () => F.doc(db, 'resgates', cupA.id), d => { if (!d?.exists() || cupA?.id != d.id) return; const c = guardaCup(d); if (c.usado) { cupA = { ...cupA, ...c }; meusCup?.set(c.camp, c) } });
   if (u && t == 'conversas') for (const a of amigos()) verPerfil(a);
   canal('delas', u && t == 'pessoa' && sel, () => F.query(F.collection(db, 'participa'), F.where('uid', '==', sel), F.limit(30)), s => { delasC = dados(s) });
 }
@@ -630,7 +632,7 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
   for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('nomes', u)).catch(() => { }); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); await tira(D('quemve', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
-  await F.setDoc(D('perfis', u), { saindo: true }); for (const d of await lista('acessos', 'uid', '==').catch(() => [])) await tira(d.ref).catch(() => { }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const d of await lista('cupons', 'uid', '==').catch(() => [])) await tira(d.ref); for (const c of ['cadastro', 'verificado', 'verificacoes']) await tira(D(c, u)).catch(() => { }); await tira(D('perfis', u));
+  await F.setDoc(D('perfis', u), { saindo: true }); for (const d of await lista('acessos', 'uid', '==').catch(() => [])) await tira(d.ref).catch(() => { }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const k of ['cupons', 'resgates']) for (const d of await lista(k, 'uid', '==').catch(() => [])) await tira(d.ref); for (const c of ['cadastro', 'verificado', 'verificacoes']) await tira(D(c, u)).catch(() => { }); await tira(D('perfis', u));
   for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_dropv_' + u, 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_filtro', 'lc_ult', 'lc_comeco', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
@@ -666,8 +668,8 @@ const chamarAmigo = async () => {
 };
 // Cartão QR: a câmera do outro celular abre o mesmo link do convite
 let qrM = null; // { k: link, d: desenho }
-async function fazerQr() {
-  const k = linkAmigo(); if (qrM?.k == k) return; qrM = { k, d: '' };
+async function fazerQr(k = linkAmigo()) {
+  if (qrM?.k == k) return; qrM = { k, d: '' };
   try { const { qrcode } = await import('./vendor/qrcode.js'), q = qrcode(0, 'M'); q.addData(k); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; qrM = { k, n, d } }
   catch (e) { console.warn(e); qrM = null; erro = T('Não consegui montar o QR. Veja a internet e tente de novo.') } pintar();
 }
@@ -784,9 +786,9 @@ const avisaCupom = () => guarda.get('lc_cupom_on') == user?.uid;
 function cupomPerto() {
   if (!user || !temNome() || !minha || minha.prec > 150 || cartaoM || !document.hidden && tela || document.hidden && !(NATIVO && avisaCupom())) return;
   let v = {}; try { v = JSON.parse(guarda.get('lc_cupom_v')) || {} } catch { } const t = Date.now();
-  const l = [...lojas.values()].filter(l => abertaL(l) && l.cupom && l.id != user.uid && !(t - v[l.id] < NOVO_CUPOM) && dist(l, minha) <= 200).sort((a, b) => dist(a, minha) - dist(b, minha))[0]; if (!l) return;
+  const l = [...lojas.values()].filter(l => abertaL(l) && cupomDe(l) && l.id != user.uid && !(t - v[l.id] < NOVO_CUPOM) && dist(l, minha) <= 200).sort((a, b) => dist(a, minha) - dist(b, minha))[0]; if (!l) return;
   for (const k in v) if (t - v[k] > NOVO_CUPOM) delete v[k]; v[l.id] = t; guarda.set('lc_cupom_v', JSON.stringify(v));
-  mostrarCartao([{ cupom: l }]); if (document.hidden) avisoLocal(l.nome, T('Cupom aqui perto: ') + l.cupom, { tipo: 'cupom', de: l.id });
+  mostrarCartao([{ cupom: l }]); if (document.hidden) avisoLocal(l.nome, T('Cupom aqui perto: ') + cupomDe(l), { tipo: 'cupom', de: l.id });
 }
 function chegou(c) { const primeira = !minha; if (erro == T('Procurando o sinal de localização.')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; if (semGps) { semGps = ''; if (tela == 'semgps') tela = '' } lembrarPos(); descobrir(); publicar(); passar(); procurar(); cupomPerto(); pintar(); if (primeira && tela == 'alerta') miraEmMim() }
 // O que amigos leem quando a pessoa está no trabalho, só se ela ligou isso em Lugares
@@ -1076,10 +1078,11 @@ function avisos() {
   const u = [...passosDe.keys()].find(sosDe), meuSos = meuC().sos; s.hidden = !u && !meuSos || ['sos', 'socorro'].includes(tela); s.textContent = u ? T`SOS de ${nomeDe(u)}. Toque para ver` : T('Seu SOS está ligado'); s.onclick = () => u ? verSos(u) : irSos();
   if (!abriu && !carregando && !tela) { abriu = true; setTimeout(() => { if (!user || cartaoM) return; const x = movs().find(x => !x.ia && lacoDe(x.u)?.ok); if (x && x.em > (+guarda.get('lc_movv_' + user.uid) || 0)) { mostrarCartao([x]); pintar() } }, 1500) }
   if (!carregando) conferirMedalhas();
-  c.hidden = !cartaoM || !!tela; $('longe').classList.toggle('sai', !c.hidden); if (c.hidden) return; c.classList.toggle('mini', !!cartaoM[0].u || !!cartaoM[0].versao); const k = cartaoM.map(x => x.versao || x.cupom?.id || x.medalha || x.prefeito || (x.u || x.ia.id) + x.em).join(); if (c.dataset.k == k) return; c.dataset.k = k;
+  c.hidden = !cartaoM || !!tela; $('longe').classList.toggle('sai', !c.hidden); if (c.hidden) return; c.classList.toggle('mini', !!cartaoM[0].u || !!cartaoM[0].versao); const k = cartaoM.map(x => x.ncup || x.versao || x.cupom?.id || x.medalha || x.prefeito || (x.u || x.ia.id) + x.em).join(); if (c.dataset.k == k) return; c.dataset.k = k;
   const x = redondo(SVG_X, '', T('Fechar'), () => { cartaoM = null; pintar() });
   if (cartaoM[0].versao) return c.replaceChildren(el('button', { className: 'mov', id: 'cversao', onclick: atualizar }, Object.assign(icone('baixar'), { className: 'ico' }), el('span', {}, el('b', { textContent: T('Nova versão pronta') })), el('b', { className: 'vai', textContent: versao?.tipo == 'apk' ? T('Baixar') : T('Atualizar agora') })));
-  if (cartaoM[0].cupom) { const l = cartaoM[0].cupom; return c.replaceChildren(el('div', {}, el('b', { textContent: T('Cupom aqui perto') }), x), el('button', { className: 'mov', id: 'ccupom', onclick: () => { cartaoM = null; irLoja(l.id) } }, Object.assign(icone('loja'), { className: 'ico' }), el('span', {}, el('b', { textContent: l.cupom }), el('br'), el('small', { textContent: l.nome + ' · ' + mostraDist(dist(l, minha)) })))) }
+  if (cartaoM[0].ncup) return c.replaceChildren(el('div', {}, el('b', { textContent: T('Cupons por perto') }), x), el('button', { className: 'mov', id: 'cncup', onclick: () => { cartaoM = null; irCupons() } }, Object.assign(icone('loja'), { className: 'ico' }), el('span', {}, el('b', { textContent: cartaoM[0].ncup })), el('b', { className: 'vai', textContent: T('Ver') })));
+  if (cartaoM[0].cupom) { const l = cartaoM[0].cupom; return c.replaceChildren(el('div', {}, el('b', { textContent: T('Cupom aqui perto') }), x), el('button', { className: 'mov', id: 'ccupom', onclick: () => { cartaoM = null; irLoja(l.id) } }, Object.assign(icone('loja'), { className: 'ico' }), el('span', {}, el('b', { textContent: cupomDe(l) }), el('br'), el('small', { textContent: l.nome + ' · ' + mostraDist(dist(l, minha)) })))) }
   if (cartaoM[0].prefeito) return c.replaceChildren(el('div', {}, el('b', { textContent: T('Você é o prefeito!') }), x), el('p', { textContent: cartaoM[0].prefeito }));
   if (cartaoM[0].medalha) return c.replaceChildren(el('div', {}, el('b', { textContent: T('Medalha nova') }), x), el('button', { className: 'mov', id: 'cmed', onclick: () => ir('medalhas') }, broche(cartaoM[0].cor, cartaoM[0].ic, 1), el('span', {}, el('b', { textContent: cartaoM[0].nome }))));
   const m = cartaoM[0]; c.replaceChildren(el('button', { className: 'mov', id: 'vermov', onclick: () => { cartaoM = null; m.drop ? abrirPlaca(m.drop) : ir('movimentos') } }, foto(quemE(m.u)), el('span', {}, el('b', {}, quemMov(m)), ' ' + (t => t.charAt(0).toLowerCase() + t.slice(1))(TD(m.txt))), el('small', { textContent: ha(m.em) })));
@@ -1218,7 +1221,7 @@ const marcaG = c => { pinoG?.remove(); return L.circleMarker(c, { radius: 10, co
 const vaiG = c => { mapa.setView(c, Math.max(17, mapa.getZoom()), { animate: false }); desviar(40) };
 // Modo Maps: mini ícones dos lugares da área na tela, só com o mapa bem perto
 let modoMaps = false, vezM = 0, esperaM = 0, erroM = false; const marcasM = new Map(), ZOOMM = 16;
-function alternarMaps() { modoMaps = !modoMaps; if (modoMaps && mapa.getZoom() < ZOOMM) { livre = true; mapa.setView(mapa.getCenter(), ZOOMM, { animate: false }) } verMaps() }
+function alternarMaps() { modoMaps = !modoMaps; if (modoMaps && mapa.getZoom() < ZOOMM) { livre = true; mapa.setView(mapa.getCenter(), ZOOMM, { animate: false }) } verMaps(); if (modoMaps) { const n = abertas().filter(([l]) => minha && dist(l, minha) < 5000).length; if (n) { mostrarCartao([{ ncup: conta(n, T('campanha com desconto'), T('campanhas com desconto')) }]); pintar() } } }
 async function verMaps() {
   $('bmaps').setAttribute('aria-pressed', modoMaps); const vez = ++vezM, perto = modoMaps && mapa.getZoom() >= ZOOMM; let l = [];
   if (perto) { const b = mapa.getBounds(); try { l = await lugaresEm(b.getSouth(), b.getWest(), b.getNorth(), b.getEast()); erroM = false } catch (e) { console.warn(e); erroM = true } if (vez != vezM) return }
@@ -1310,14 +1313,16 @@ const abertaL = l => l && l.status == 'ativa' && l.ate > Date.now() && !impropri
 // A lista fica 10 minutos no aparelho, para gastar poucas leituras do banco
 async function carregarLojas(ja) {
   if (!user || !cad?.nasc || !ja && Date.now() - lojasEm < 6e5) return; lojasEm = Date.now(); let c = null; if (!ja) try { c = JSON.parse(guarda.get('lc_lojas')) } catch { }
-  if (c && Date.now() - c.t < 6e5) { lojas = new Map(c.l.map(l => [l.id, l])); return desenharLojas() }
-  try { const s = await F.getDocs(F.query(F.collection(db, 'lojas'), F.where('status', '==', 'ativa'), F.limit(200))); lojas = new Map(s.docs.map(d => [d.id, limpaLoja(d)]).filter(x => abertaL(x[1]))); guarda.set('lc_lojas', JSON.stringify({ t: Date.now(), l: [...lojas.values()] })); desenharLojas(); pintar() } catch (e) { console.warn(e) }
+  if (c && Date.now() - c.t < 6e5) { lojas = new Map(c.l.map(l => [l.id, l])); camps = new Map((c.c || []).map(x => [x.id, x])); return desenharLojas() }
+  try { const s = await F.getDocs(F.query(F.collection(db, 'lojas'), F.where('status', '==', 'ativa'), F.limit(200))); lojas = new Map(s.docs.map(d => [d.id, limpaLoja(d)]).filter(x => abertaL(x[1])));
+    camps = new Map(); try { for (const d of (await F.getDocs(F.query(F.collection(db, 'campanhas'), F.where('fim', '>', new Date()), F.limit(300)))).docs) { const c = limpaCamp(d); if (c.ativa) camps.set(c.id, c) } } catch (e) { console.warn(e) } // regras antigas ainda não têm campanhas
+    guarda.set('lc_lojas', JSON.stringify({ t: Date.now(), l: [...lojas.values()], c: [...camps.values()] })); desenharLojas(); pintar() } catch (e) { console.warn(e) }
   todasEm = 0;
 }
 function desenharLojas() {
   if (!mapa) return; const z = mapa.getZoom(), b = mapa.getBounds().pad(.2), ficam = new Set();
   if (user && cad?.nasc && z >= 13) for (const l of lojas.values()) if (abertaL(l) && b.contains([l.lat, l.lng])) {
-    ficam.add(l.id); const of = z >= 15 ? ofertaHoje(l) : '', chave = [l.nome, l.tipo, of, l.lat, l.lng, z >= 15].join('|'), velha = marcasL.get(l.id); if (velha?.chave == chave) continue; velha?.remove();
+    ficam.add(l.id); const of = z >= 15 ? ofertaHoje(l) || campsDe(l)[0]?.titulo || '' : '', chave = [l.nome, l.tipo, of, l.lat, l.lng, z >= 15].join('|'), velha = marcasL.get(l.id); if (velha?.chave == chave) continue; velha?.remove();
     const [t, cor, d] = TIPOS_MAPA[l.tipo], i = el('i'), e = el('div', { className: T('loja parceira') + (z >= 15 ? ' comnome' : '') }, i, el('span', { textContent: l.nome }), ...of ? [el('em', { textContent: of })] : []); i.style.background = cor; i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     const m = L.marker([l.lat, l.lng], { icon: L.divIcon({ className: 'ploja', html: e, iconSize: [36, 36], iconAnchor: [18, 18] }), alt: T`${l.nome}, ${t}, loja parceira`, zIndexOffset: -300 }).addTo(mapa).on('click', () => irLoja(l.id)); m.chave = chave; marcasL.set(l.id, m);
   }
@@ -1327,6 +1332,7 @@ const somar = (l, k) => { if (l.id != user.uid) F.setDoc(F.doc(db, 'lojas', l.id
 function irLoja(id) {
   ir('loja'); lojaA = id; livre = true; const l = lojas.get(id) || minhaL; if (!l) return ir(''); pintar(); vaiG([l.lat, l.lng]);
   let v = {}; try { v = JSON.parse(guarda.get('lc_vl')) || {} } catch { } if (v.d != hoje()) v = { d: hoje(), l: [] }; if (!v.l.includes(id)) { v.l.push(id); guarda.set('lc_vl', JSON.stringify(v)); somar(l, 'v') }
+  lerCamps(id); lerMeusCup();
   if (l.cupom && id != user.uid && !cupons.has(id)) F.getDoc(F.doc(db, 'cupons', id + '_' + user.uid)).then(d => { cupons.set(id, d.data() || null); pintar() }, e => console.warn(e));
 }
 const pertoL = l => minha && dist(l, minha) <= PERTO_L;
@@ -1342,6 +1348,66 @@ function blocoCupom(l) {
   return pertoL(l) ? [botao('lcupom', T('Pegar cupom: ') + l.cupom, pegarCupom(l), enviando ? 'pri espera' : 'pri'), p(T('A loja vê seu nome no cupom.'), 'dica')] : [p(T`Cupom: ${l.cupom}. Chegue à loja para pegar.`)];
 }
 const aquiL = l => { const x = { id: 'l' + l.id, tipo: l.tipo, nome: l.nome, lat: l.lat, lng: l.lng }; return l.id == user.uid || !pertoL(l) ? [] : [jaFoi(x) ? p(T('Você já fez check-in aqui.')) : botao('laqui', T('Estou aqui'), () => { visitar(x)(); somar(l, 'c'); pintar() }, 'sec')] };
+
+// Campanhas de cupons: a loja cria uma quantidade, com validade; cada pessoa pega um por campanha e mostra o QR, que a loja valida uma vez só
+let camps = new Map(), meusCup = null, lendoCup = false, minhasCamp = null, rascCp = null, cupA = null, vale_ = null; const MAX_CAMP = 3;
+const TIPO_CP = { pct: T('% de desconto'), reais: T('R$ de desconto'), brinde: T('Brinde'), leve: T('Leve mais, pague menos'), outro: T('Outro') };
+const limpaCamp = d => { const x = d.data({ serverTimestamps: 'estimate' }), t = (k, n) => String(x[k] || '').slice(0, n), i = k => Math.max(0, Math.floor(+x[k]) || 0); return { id: d.id, loja: t('loja', 128), titulo: t('titulo', 60), regra: t('regra', 120), total: i('total'), pegos: i('pegos'), usados: i('usados'), onde: x.onde == 'loja' ? 'loja' : 'longe', fim: quando(x.fim), ativa: x.ativa === true, em: quando(x.em) } };
+const corre = c => c.ativa && c.fim > Date.now(), sobra = c => Math.max(0, c.total - c.pegos), campsDe = l => [...camps.values()].filter(c => c.loja == l.id && corre(c) && sobra(c) && !improprio(c.titulo + ' ' + c.regra)).sort((a, b) => b.em - a.em), cupomDe = l => l.cupom || campsDe(l)[0]?.titulo || '';
+const abertas = () => [...lojas.values()].filter(l => abertaL(l) && l.id != user?.uid).flatMap(l => campsDe(l).map(c => [l, c]));
+const lerCamps = async loja => { try { const s = await F.getDocs(F.query(F.collection(db, 'campanhas'), F.where('loja', '==', loja), F.limit(60))), l = s.docs.map(limpaCamp).sort((a, b) => b.em - a.em); for (const [k, c] of camps) if (c.loja == loja) camps.delete(k); for (const c of l) if (corre(c)) camps.set(c.id, c); if (loja == user?.uid) minhasCamp = l; pintar(); desenharLojas(); return l } catch (e) { console.warn(e); if (loja == user?.uid) { minhasCamp = 'sem'; pintar() } } };
+const guardaCup = d => { const x = d.data({ serverTimestamps: 'estimate' }); return { ...x, id: d.id, em: quando(x.em), ate: quando(x.ate), usadoEm: x.usadoEm ? quando(x.usadoEm) : 0 } };
+async function lerMeusCup() { if (meusCup || lendoCup || !user) return; lendoCup = true; const u = user.uid; try { const s = await F.getDocs(F.query(F.collection(db, 'resgates'), F.where('uid', '==', u), F.limit(200))); if (user?.uid == u) meusCup = new Map(s.docs.map(d => [d.data().camp, guardaCup(d)])) } catch (e) { console.warn(e) } finally { lendoCup = false; pintar() } }
+const diaMes = t => new Date(t).toLocaleDateString(LOC, { day: '2-digit', month: '2-digit' }), valeCup = c => !c.usado && c.ate > Date.now();
+const irCupons = () => { ir('cupons'); carregarLojas(); lerMeusCup() };
+const linkCup = c => `https://rfcalderaro.github.io/livecity/#cupom=${c.id}.${c.cod}`;
+const irCupom = (c, de) => { ir('cupom'); cupA = { ...c, de }; if (valeCup(c)) fazerQr(linkCup(c)); pintar() };
+const SEM_AMB = 'BCDFGHJKMNPQRSTVWXYZ23456789', codigo6 = () => [...crypto.getRandomValues(new Uint32Array(6))].map(n => SEM_AMB[n % SEM_AMB.length]).join('');
+const pegarCamp = (l, c) => unica(async () => {
+  if (c.onde == 'loja' && !pertoL(l)) return; const id = c.id + '_' + user.uid, b = F.writeBatch(db), d = { camp: c.id, loja: l.id, uid: user.uid, nome: perfil.nome, lojan: l.nome, titulo: c.titulo, regra: c.regra, cod: codigo6(), ate: new Date(c.fim), usado: false };
+  b.set(F.doc(db, 'resgates', id), { ...d, em: F.serverTimestamp() }); b.update(F.doc(db, 'campanhas', c.id), { pegos: F.increment(1) });
+  try { await b.commit() } catch (e) { if (e.code != 'permission-denied') throw e; meusCup = null; lerMeusCup(); await lerCamps(l.id); erro = T('Esse cupom acabou ou a campanha terminou.'); return }
+  c.pegos++; const m = { ...d, id, em: Date.now(), ate: c.fim }; (meusCup ??= new Map()).set(c.id, m); irCupom(m, 'loja');
+});
+function blocoCamps(l) {
+  const minhaA = l.id == user.uid, meus = minhaA ? [] : [...meusCup?.values() || []].filter(c => c.loja == l.id && valeCup(c)), livres = campsDe(l).filter(c => !meusCup?.has(c.id));
+  return [...meus.map(c => botao('vc' + c.camp, T('Ver meu cupom: ') + c.titulo, () => irCupom(c, 'loja'))), ...livres.map(c => el('div', { className: 'camp' }, el('b', { textContent: c.titulo }), ...c.regra ? [el('span', { textContent: c.regra })] : [], el('small', { textContent: T`Restam ${sobra(c)} de ${c.total} · até ${diaMes(c.fim)}` }),
+    ...minhaA ? [] : c.onde == 'loja' && !pertoL(l) ? [el('small', { textContent: T('Chegue à loja para pegar.') })] : [botao('pc' + c.id, T('Pegar cupom'), pegarCamp(l, c), enviando ? 'pri espera' : 'pri')])), ...livres.length && !minhaA ? [p(T('A loja vê seu nome no cupom.'), 'dica')] : []];
+}
+// Lado da loja: criar, encerrar e validar
+const novaCp = () => { ir('novacamp'); rascCp = { tipo: 'pct', valor: '', em: '', leve: T('Leve 2, pague 1'), outro: '', regra: '', total: '50', dias: '7', onde: 'longe' }; pintar() };
+const tituloCp = r => { const v = parseInt(so(r.valor)) || 0, em = junta(r.em); return (r.tipo == 'pct' ? v && v + T('% de desconto') + (em && ' ' + em) : r.tipo == 'reais' ? v && T`R$ ${v} de desconto` + (em && ' ' + em) : r.tipo == 'brinde' ? em && T('Grátis: ') + em : junta(r[r.tipo])) || '' };
+const criarCp = unica(async () => {
+  const r = rascCp, titulo = tituloCp(r), regra = junta(r.regra), total = parseInt(so(r.total)) || 0, v = parseInt(so(r.valor)) || 0;
+  erro = ['pct', 'reais'].includes(r.tipo) && !v ? T('Escreva o valor do desconto.') : r.tipo == 'pct' && v > 100 ? T('O desconto vai até 100%.') : titulo.length < 3 ? T('Escreva o que a pessoa ganha.') : titulo.length > 60 ? T('A frase ficou longa. Encurte um pouco.') : reprova(titulo) || (regra ? reprova(regra) : '') || (total < 1 || total > 1000 ? T('Escolha de 1 a 1000 cupons.') : ''); if (erro) return;
+  await F.addDoc(F.collection(db, 'campanhas'), { loja: user.uid, tipo: r.tipo, titulo, regra, total, pegos: 0, usados: 0, onde: r.onde, fim: new Date(Date.now() + r.dias * 864e5), ativa: true, em: F.serverTimestamp() });
+  guarda.set('lc_lojas', null); await lerCamps(user.uid); ir('minhaloja');
+});
+const encerrarCp = c => confirmar('cp' + c.id, unica(async () => { await F.updateDoc(F.doc(db, 'campanhas', c.id), { ativa: false }); guarda.set('lc_lojas', null); await lerCamps(user.uid) }));
+let camV = null, camS = null, camT = 0, camErro = '', lendoQ = false;
+const irValidar = () => { ir('validar'); vale_ = null; camErro = ''; pintar(); ligarCam() };
+function pararCam() { clearTimeout(camT); camS?.getTracks().forEach(t => t.stop()); camS = null; if (camV) camV.srcObject = null }
+const videoQ = () => { if (!camV) { camV = el('video', { id: 'qrvid', muted: true, ariaLabel: T('Câmera') }); camV.setAttribute('playsinline', ''); camV.addEventListener('pause', () => { if (camS) camV.play().catch(() => { }) }) } return camV };
+async function ligarCam() {
+  pararCam(); try {
+    if (!navigator.mediaDevices?.getUserMedia) throw Error('sem câmera'); const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    if (tela != 'validar' || vale_) return s.getTracks().forEach(t => t.stop()); pararCam(); camS = s; videoQ().srcObject = s; pintar(); await camV.play().catch(() => { }); const { jsQR } = await import('./vendor/jsqr.js'), q = el('canvas'), x = q.getContext('2d', { willReadFrequently: true });
+    const olhar = () => { if (camS != s) return; const w = camV.videoWidth, h = camV.videoHeight; if (w) { const e = Math.min(1, 640 / Math.max(w, h)); q.width = w * e; q.height = h * e; x.drawImage(camV, 0, 0, q.width, q.height); const r = jsQR(x.getImageData(0, 0, q.width, q.height).data, q.width, q.height, { inversionAttempts: 'dontInvert' }); if (r?.data && leuQr(r.data)) return } camT = setTimeout(olhar, 180) }; olhar();
+  } catch (e) { console.warn(e); if (tela == 'validar') { camErro = T('A câmera não abriu. Tire uma foto do QR ou digite o código.'); pintar() } }
+}
+const lerVale = t => /#cupom=([\w-]{8,160})\.([A-Z0-9]{6})$/.exec(t);
+function leuQr(t) { const m = lerVale(t); if (!m) { if (t && camErro != T('Esse QR não é de um cupom do LiveCity.')) { camErro = T('Esse QR não é de um cupom do LiveCity.'); pintar() } return false } camErro = ''; pararCam(); navigator.vibrate?.(60); conferirVale(m[1], m[2]); return true }
+const fotoQr = async a => { if (!a) return; try { const b = await createImageBitmap(a), e = Math.min(1, 1200 / Math.max(b.width, b.height)), q = el('canvas'); q.width = b.width * e; q.height = b.height * e; const x = q.getContext('2d'); x.drawImage(b, 0, 0, q.width, q.height); const { jsQR } = await import('./vendor/jsqr.js'), r = jsQR(x.getImageData(0, 0, q.width, q.height).data, q.width, q.height); if (!r?.data) { camErro = T('Não achei um QR nessa foto. Chegue mais perto.'); return pintar() } leuQr(r.data) } catch (e) { falha(e); pintar() } };
+async function conferirVale(id, cod) {
+  if (lendoQ) return; lendoQ = true; vale_ = { lendo: true }; pintar(); let v;
+  try {
+    let d; if (id) { const s = await F.getDoc(F.doc(db, 'resgates', id)); d = s.exists() && s } else d = (await F.getDocs(F.query(F.collection(db, 'resgates'), F.where('loja', '==', user.uid), F.where('cod', '==', cod), F.limit(1)))).docs[0];
+    const c = d && guardaCup(d); v = !c || c.loja != user.uid || c.cod != cod ? { ruim: id ? T('Esse cupom não é da sua loja.') : T('Não achei esse código na sua loja.') } : c.usado ? { ruim: T`Esse cupom já foi usado em ${hora(c.usadoEm)}.`, c } : c.ate <= Date.now() ? { ruim: T('Esse cupom venceu.'), c } : { c };
+  } catch (e) { console.warn(e); v = { ruim: e.code == 'permission-denied' ? T('Esse cupom não é da sua loja.') : T('Não deu certo. Confira a internet e tente de novo.') } }
+  lendoQ = false; vale_ = v; pararCam(); pintar();
+}
+const usarVale = unica(async () => { const c = vale_?.c; if (!c) return; const b = F.writeBatch(db); b.update(F.doc(db, 'resgates', c.id), { usado: true, usadoEm: F.serverTimestamp() }); b.update(F.doc(db, 'campanhas', c.camp), { usados: F.increment(1) }); try { await b.commit() } catch (e) { if (e.code != 'permission-denied') throw e; return await conferirVale(c.id, c.cod) } vale_ = { ok: true, c } });
+function abrirVale() { const v = guarda.get('lc_vale'); if (!v || !user || !temNome() || pede() || tela || minhaL === undefined) return; guarda.set('lc_vale', null); const [id, cod] = v.split('.'); ir('validar'); minhaL?.status == 'ativa' ? conferirVale(id, cod) : (vale_ = { ruim: T('Só a loja que fez a campanha valida este cupom.') }, pintar()) }
 
 // Área do lojista
 const novaL = () => ({ nome: '', tipo: 'loja', doc: '', zap: '', insta: '', sobre: '', horario: '', cupom: '', fim: '', lat: null, lng: null });
@@ -1362,12 +1428,12 @@ const enviarLoja = unica(async () => {
 function mudouL(l) { l ? lojas.set(user.uid, l) : lojas.delete(user.uid); guarda.set('lc_lojas', null); lojasEm = 0; desenharLojas() }
 const publicarOferta = unica(async () => { const t = junta(rascO); erro = t ? reprova(t) : ''; if (erro) return; await F.updateDoc(F.doc(db, 'lojas', user.uid), { oferta: t.slice(0, 80), ofdia: hoje(), em: F.serverTimestamp() }); mudouL({ ...minhaL, oferta: t.slice(0, 80), ofdia: hoje() }) });
 const irMinhaLoja = tentar(async () => {
-  ir('minhaloja'); rascO = minhaL ? ofertaHoje(minhaL) : ''; numerosL = cuponsL = null; if (!minhaL || minhaL.status != 'ativa') return; pintar();
+  ir('minhaloja'); rascO = minhaL ? ofertaHoje(minhaL) : ''; numerosL = cuponsL = null; if (!minhaL || minhaL.status != 'ativa') return; pintar(); lerCamps(user.uid);
   const [n, c] = await Promise.all([F.getDocs(F.collection(db, 'lojas', user.uid, 'dias')), F.getDocs(F.query(F.collection(db, 'cupons'), F.where('loja', '==', user.uid)))]);
   numerosL = n.docs.map(d => ({ dia: +d.id, v: d.data().v || 0, c: d.data().c || 0 })); cuponsL = c.docs.map(d => ({ id: d.id, ...d.data(), em: quando(d.data().em) })).sort((a, b) => b.em - a.em);
 });
 const usarCupom = c => unica(async () => { await F.updateDoc(F.doc(db, 'cupons', c.id), { usado: true }); c.usado = true });
-async function apagarLoja(u) { for (const d of (await F.getDocs(F.collection(db, 'lojas', u, 'dias')).catch(() => ({ docs: [] }))).docs) await F.deleteDoc(d.ref); for (const d of (await F.getDocs(F.query(F.collection(db, 'cupons'), F.where('loja', '==', u))).catch(() => ({ docs: [] }))).docs) await F.deleteDoc(d.ref); const b = F.writeBatch(db); b.delete(F.doc(db, 'lojasdoc', u)); b.delete(F.doc(db, 'lojas', u)); await b.commit() }
+async function apagarLoja(u) { for (const k of ['resgates', 'campanhas']) for (const d of (await F.getDocs(F.query(F.collection(db, k), F.where('loja', '==', u))).catch(() => ({ docs: [] }))).docs) await F.deleteDoc(d.ref); for (const d of (await F.getDocs(F.collection(db, 'lojas', u, 'dias')).catch(() => ({ docs: [] }))).docs) await F.deleteDoc(d.ref); for (const d of (await F.getDocs(F.query(F.collection(db, 'cupons'), F.where('loja', '==', u))).catch(() => ({ docs: [] }))).docs) await F.deleteDoc(d.ref); const b = F.writeBatch(db); b.delete(F.doc(db, 'lojasdoc', u)); b.delete(F.doc(db, 'lojas', u)); await b.commit() }
 
 // Uso por dia: conta uma entrada quando a pessoa abre o app ou volta depois de 30 minutos. Só o criador lê a soma
 const dia8 = ms => +new Date(ms - 108e5).toISOString().slice(0, 10).replace(/-/g, '');
@@ -1688,7 +1754,7 @@ const TELAS = {
       ...sec(T('Privacidade'), opcao('over', T('Quem pode ver você'), { nada: T('Invisível'), amigos: T('Só amigos'), todos: T('Todos') }[modo], deC(() => ir('ver')), 'olho'), ...nomePub === undefined ? [] : [el('label', { className: 'chave opcao' }, Object.assign(icone('lupa'), { className: 'ico' }), el('span', {}, el('b', { textContent: T('Me achar pelo nome') }), el('small', { textContent: T('Mostra só nome e foto, em qualquer cidade') })), el('input', { type: 'checkbox', id: 'obusca', checked: !nomePub?.off, onchange: e => mudarBusca(e.target.checked)() }))], opcao('omov', T('Meus movimentos'), meuC().para == 'nada' ? T('Ninguém vê') : T`Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos')), 'passos'), opcao('olug', T('Meus lugares'), T('Guardados só neste aparelho'), deC(() => ir('meuslug')), 'mapa')),
       ...sec(T('Segurança'), opcao('osos', 'SOS', T('Pedir ajuda à família'), deC(() => irSos()), 'escudo'), opcao('oachar', T('Achar meu celular'), apLigado() ? T('Ligado neste aparelho') : T('Desligado neste aparelho'), deC(irAchar), 'celular'),
         ...bl.map(([u]) => el('div', { className: 'linha opcao' }, Object.assign(icone('bloqueio'), { className: 'ico' }), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: T('Pessoa bloqueada') })), botao('de' + u, T('Desbloquear'), apagar(u), 'sec')))),
-      ...sec(T('Loja'), ...minhaL === undefined ? [] : [opcao('oloja', T('Minha loja'), minhaL ? minhaL.nome : T('Coloque seu comércio no mapa'), deC(irMinhaLoja), 'loja')], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', T('Lojas do bairro'), todasL ? T`${pendentes().length} para aprovar` : T('Aprovar e renovar'), irAprovar, 'certo')] : []),
+      ...sec(T('Loja'), opcao('ocupons', T('Cupons'), T('Descontos das lojas e os seus'), irCupons, 'loja'), ...minhaL === undefined ? [] : [opcao('oloja', T('Minha loja'), minhaL ? minhaL.nome : T('Coloque seu comércio no mapa'), deC(irMinhaLoja), 'loja')], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', T('Lojas do bairro'), todasL ? T`${pendentes().length} para aprovar` : T('Aprovar e renovar'), irAprovar, 'certo')] : []),
       ...sec(T('Aplicativo'), opcao('otema', T('Aparência'), { claro: T('Claro'), escuro: T('Escuro') }[guarda.get('lc_tema')] || T('Automático'), () => ir('tema'), 'tema'), ...AVISOS ? [opcao('onotif', T('Notificações'), NATIVO ? permN === false ? T('Desligadas no celular') : '' : ligadaN() && !telaNotifWeb() ? T('Ligadas neste aparelho') : T('Desligadas neste aparelho'), () => { ir('notif'); if (NATIVO) ligarNotif(true) }, 'sino')] : [], ...NATIVO ? [opcao('oversao', T('Atualizar o app'), vendoV ? T('Procurando…') : versao?.tipo == 'pronta' ? T('Versão nova pronta. Toque para usar') : versao?.tipo == 'apk' ? T('Versão nova. Toque para baixar') : versao?.tipo == 'atual' ? T`Versão ${versao.v}, a mais recente` : versao?.tipo == 'erro' ? T('Não deu para procurar agora') : '', atualizar, 'baixar')] : [], opcao('oidioma', T('Idioma'), EN ? 'English' : 'Português', () => ir('idioma'), 'idioma'),
         ...!MORADORES.length ? [] : [el('label', { className: 'chave opcao' }, Object.assign(icone('ia'), { className: 'ico' }), el('span', { textContent: T('Mostrar moradores de IA') }), el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } }))]),
       ...sec(T('Ajuda'), opcao('otuto', 'Tutorial', T('Como usar em 6 passos'), () => { passo = 0; ir('tutorial') }, 'livro'), opcao('oajuda', T('Perguntas frequentes'), '', () => ir('ajuda'), 'ajuda'), ...podeTestar() ? [opcao('otester', T('Testar na Play Store'), T('Ajude o app a entrar na loja'), () => ir('tester'), 'baixar')] : [], opcao('osup', T('Falar com o suporte'), '', () => { enviado = false; ir('suporte') }, 'conversa'), opcao('opriv', T('Política de privacidade'), '', () => { location.href = EN ? 'privacy.html' : 'privacidade.html' }, 'cadeado'), opcao('oterm', T('Termos de uso'), '', () => { location.href = EN ? 'terms.html' : 'termos.html' }, 'papel'))];
@@ -1856,7 +1922,7 @@ Object.assign(TELAS, {
   },
   loja: () => {
     const l = lojas.get(lojaA) || (lojaA == user.uid ? minhaL : null); if (!l) return [cab(T('Loja')), p(T('Esta loja saiu do mapa.'))]; const of = ofertaHoje(l);
-    return [cab(l.nome, tipoL(l.tipo) + T(' · Loja parceira')), ...of ? [el('div', { className: 'oferta' }, el('small', { textContent: T('Oferta de hoje') }), el('b', { textContent: of }))] : [], ...l.sobre ? [p(l.sobre)] : [], ...l.horario ? [p(T('Horário: ') + l.horario)] : [], ...blocoCupom(l), ...aquiL(l),
+    return [cab(l.nome, tipoL(l.tipo) + T(' · Loja parceira')), ...of ? [el('div', { className: 'oferta' }, el('small', { textContent: T('Oferta de hoje') }), el('b', { textContent: of }))] : [], ...l.sobre ? [p(l.sobre)] : [], ...l.horario ? [p(T('Horário: ') + l.horario)] : [], ...blocoCamps(l), ...blocoCupom(l), ...aquiL(l),
       ...l.zap ? [el('a', { className: 'bt', href: 'https://wa.me/' + l.zap, target: '_blank', rel: 'noopener', textContent: T('Chamar no WhatsApp') })] : [], ...l.insta ? [el('a', { className: 'bt clara', href: 'https://www.instagram.com/' + l.insta, target: '_blank', rel: 'noopener', textContent: 'Instagram' })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: T('Como chegar') })];
   },
   minhaloja: () => {
@@ -1864,17 +1930,51 @@ Object.assign(TELAS, {
     if (l.status != 'ativa') return [cab(l.nome, { pendente: T('Em análise'), recusada: T('Não aprovada'), pausada: T('Pausada') }[l.status] || '', v), p({ pendente: T('Recebemos seu pedido. A loja aparece no mapa assim que for aprovada.'), recusada: T('Confira os dados e envie de novo.'), pausada: T('Sua loja está fora do mapa. Fale com o suporte para voltar.') }[l.status] || ''), ...l.status == 'pausada' ? [] : [botao('leditar', T('Editar dados'), editarLoja, 'sec')], botao('lapagar', certeza == 'loja' ? T('Toque de novo para apagar') : T('Apagar minha loja'), confirmar('loja', tentar(() => apagarLoja(user.uid))), 'per')];
     const dias = Math.ceil((l.ate - Date.now()) / 864e5), sete = (numerosL || []).filter(n => n.dia > hoje() - 7), soma = k => sete.reduce((s, n) => s + n[k], 0), cs = cuponsL || [], valem = cs.filter(c => !c.usado && Date.now() - c.em < 864e5), novos = cs.filter(c => Date.now() - c.em < NOVO_CUPOM);
     return [cab(l.nome, dias > 0 ? T`No mapa por mais ${conta(dias, T('dia'), T('dias'))}` : T('O prazo no mapa acabou'), v), ...dias > 0 ? [] : [p(T('Fale com o suporte para renovar.'))], h3L(T('Últimos 7 dias')),
-      numerosL ? el('div', { className: 'numeros numl' }, ...[[soma('v'), T('viram')], [soma('c'), 'check-ins'], [novos.length, T('cupons')], [novos.filter(c => c.usado).length, T('usados')]].map(([n, t]) => el('div', {}, el('b', { textContent: n }), el('small', { textContent: t })))) : p(T('Carregando…')),
+      numerosL ? el('div', { className: 'numeros numl' }, ...[[soma('v'), T('viram')], [soma('c'), 'check-ins'], ...l.cupom ? [[novos.length, T('cupons')], [novos.filter(c => c.usado).length, T('usados')]] : []].map(([n, t]) => el('div', {}, el('b', { textContent: n }), el('small', { textContent: t })))) : p(T('Carregando…')),
       el('label', {}, T('Oferta de hoje'), el('input', { id: 'loferta', className: 'txt', maxLength: 80, autocomplete: 'off', placeholder: T('Ex.: Pão quente às 17h'), value: rascO, oninput: e => { rascO = e.target.value } })), botao('lpubo', ofertaHoje(l) ? T('Atualizar oferta') : T('Publicar oferta'), publicarOferta, enviando ? 'pri espera' : 'pri'), p(T('Aparece no mapa até meia-noite.'), 'dica'),
+      h3L(T('Campanhas de cupons')), botao('cpvalidar', T('Validar cupom'), irValidar), ...minhasCamp === null ? [p(T('Carregando…'))] : minhasCamp == 'sem' ? [p(T('As campanhas ainda não foram liberadas. Tente mais tarde.'))] : [
+        ...minhasCamp.filter(corre).length < MAX_CAMP ? [botao('cpnova', T('Nova campanha'), novaCp, 'sec')] : [p(T`Dá para ter ${MAX_CAMP} campanhas ao mesmo tempo. Encerre uma para criar outra.`, 'dica')],
+        ...minhasCamp.slice(0, 12).map(c => el('div', { className: 'linha cpl' }, el('span', {}, el('b', { textContent: c.titulo }), el('small', { textContent: T`${c.pegos} de ${c.total} pegos · ${c.usados} usados` }), el('small', { textContent: corre(c) ? sobra(c) ? T('Até ') + diaMes(c.fim) : T('Esgotada') : T('Encerrada') })), ...corre(c) ? [botao('ce' + c.id, certeza == 'cp' + c.id ? T('Toque de novo') : T('Encerrar'), encerrarCp(c), 'sec')] : []))],
       ...l.cupom ? [h3L(T('Cupons para usar')), ...valem.length ? valem.map(c => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: c.cod + ' · ' + c.nome }), el('small', { textContent: c.texto })), botao('cu' + c.id, T('Usar'), usarCupom(c), 'pri'))) : [p(T('Nenhum cupom esperando. Confira o código do cliente aqui.'))], botao('lreler', T('Atualizar lista'), irMinhaLoja, 'sec')] : [],
       botao('lver', T('Ver como cliente'), () => irLoja(user.uid), 'sec'), botao('leditar', T('Editar dados'), editarLoja, 'sec'), botao('lapagar', certeza == 'loja' ? T('Toque de novo para apagar') : T('Apagar minha loja'), confirmar('loja', tentar(async () => { await apagarLoja(user.uid); mudouL(null) })), 'per')];
+  },
+  novacamp: () => {
+    const r = rascCp; if (!r) return [p(T('Carregando…'))]; const c = (id, t, k, o = {}) => el('label', {}, t, el('input', { id, className: 'txt', autocomplete: 'off', value: r[k], oninput: e => { r[k] = e.target.value; const v = $('cpprev'); if (v) v.textContent = tituloCp(r) || '…' }, ...o })), num = { inputMode: 'numeric', maxLength: 4 };
+    const sel = (id, t, k, ops) => { const s = el('select', { id, className: 'txt', onchange: e => { r[k] = e.target.value; pintar() } }, ...ops.map(([v, n]) => { const o = el('option', { value: v, textContent: n }); if (v == r[k]) o.setAttribute('selected', ''); return o })); return el('label', {}, t, s) };
+    return [cab(T('Nova campanha'), T('A pessoa pega o cupom no app e mostra o QR na loja.'), voltar(irMinhaLoja)), sel('cptipo', T('O que a pessoa ganha'), 'tipo', Object.entries(TIPO_CP)),
+      ...['pct', 'reais'].includes(r.tipo) ? [c('cpval', r.tipo == 'pct' ? T('Desconto em %') : T('Desconto em R$'), 'valor', { ...num, placeholder: r.tipo == 'pct' ? '20' : '10' }), c('cpem', T('Em quê? (opcional)'), 'em', { maxLength: 35, placeholder: T('no açaí') })] : r.tipo == 'brinde' ? [c('cpem', T('O que é grátis'), 'em', { maxLength: 45, placeholder: T('uma casquinha') })] : [c('cptxt', T('Escreva a promoção'), r.tipo, { maxLength: 60 })],
+      el('div', { className: 'camp' }, el('small', { textContent: T('Vai aparecer assim') }), el('b', { id: 'cpprev', textContent: tituloCp(r) || '…' })),
+      c('cptot', T('Quantos cupons'), 'total', num), sel('cpdias', T('Vale por'), 'dias', [1, 3, 7, 15, 30, 60].map(n => [String(n), conta(n, T('dia'), T('dias'))])), sel('cponde', T('Quem pode pegar'), 'onde', [['longe', T('Qualquer pessoa, de onde estiver')], ['loja', T('Só quem já está na loja')]]),
+      c('cpregra', T('Condições (opcional)'), 'regra', { maxLength: 120, placeholder: T('Ex.: de segunda a quinta') }), p(T('Cada pessoa pega um cupom. Depois de criada, a campanha não muda; se você encerrar antes, quem já pegou ainda pode usar.'), 'dica'), botao('cpcria', T('Criar campanha'), criarCp, enviando ? 'pri espera' : 'pri')];
+  },
+  validar: () => {
+    const v = voltar(minhaL?.status == 'ativa' ? irMinhaLoja : () => ir('')), x = vale_, outro = (t = T('Validar outro')) => botao('voutro', t, irValidar, 'sec'); if (!x && minhaL?.status != 'ativa') return [cab(T('Validar cupom'), '', v), p(T('Só lojas aprovadas validam cupons.'))];
+    if (x?.lendo) return [cab(T('Validar cupom'), '', v), p(T('Conferindo…'))];
+    const dados = c => [el('b', { textContent: c.titulo }), ...c.regra ? [el('span', { textContent: c.regra })] : [], el('span', { textContent: c.nome + ' · ' + c.cod })];
+    if (x?.ok) return [cab(T('Validar cupom'), '', v), el('div', { className: 'camp bom' }, el('strong', { textContent: T('✓ Cupom validado') }), ...dados(x.c)), outro()];
+    if (x?.ruim) return [cab(T('Validar cupom'), '', v), el('div', { className: 'camp mau' }, el('strong', { textContent: x.ruim }), ...x.c ? dados(x.c) : []), ...minhaL?.status == 'ativa' ? [outro(T('Tentar outro'))] : []];
+    if (x?.c) return [cab(T('Validar cupom'), '', v), el('div', { className: 'camp bom' }, el('strong', { textContent: T('Cupom válido') }), ...dados(x.c), el('small', { textContent: T('Vale até ') + diaMes(x.c.ate) })), botao('vusar', T('Confirmar uso'), usarVale, enviando ? 'pri espera' : 'pri'), outro(T('Cancelar'))];
+    const f = el('form', { className: 'fala' }, el('input', { id: 'vcod', className: 'txt', maxLength: 6, autocomplete: 'off', autocapitalize: 'characters', placeholder: T('Código do cupom'), ariaLabel: T('Código do cupom') }), el('button', { className: 'pri', textContent: T('Conferir') })); f.onsubmit = e => { e.preventDefault(); const c = $('vcod').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length == 6) conferirVale('', c); else { camErro = T('O código tem 6 letras e números.'); pintar() } };
+    const i = el('input', { type: 'file', accept: 'image/*', hidden: true, id: 'vfoto' }); i.setAttribute('capture', 'environment'); i.onchange = () => fotoQr(i.files[0]);
+    return [cab(T('Validar cupom'), T('Aponte para o QR do cliente.'), v), ...camS ? [el('div', { className: 'mira' }, videoQ())] : [], ...camErro ? [p(camErro)] : [], f, el('label', { className: 'bt clara', tabIndex: 0 }, T('Tirar foto do QR'), i)];
+  },
+  cupom: () => {
+    const c = cupA; if (!c) return [p(T('Carregando…'))]; const v = voltar(c.de == 'loja' && lojas.has(c.loja) ? () => irLoja(c.loja) : irCupons), k = linkCup(c);
+    if (!valeCup(c)) return [cab(c.lojan, '', v), el('div', { className: 'camp ' + (c.usado ? 'bom' : 'mau') }, el('strong', { textContent: c.usado ? T('✓ Cupom usado') : T('Esse cupom venceu.') }), el('b', { textContent: c.titulo }))];
+    const q = el('div', { id: 'qrimg', ariaLabel: T('QR do cupom') }); if (qrM?.k == k && qrM.d) q.innerHTML = `<svg viewBox="-3 -3 ${qrM.n + 6} ${qrM.n + 6}" role="img" shape-rendering="crispEdges"><path fill="#101113" d="${qrM.d}"/></svg>`;
+    return [cab(c.lojan, T('Mostre este QR no caixa.'), v), el('div', { className: 'qr' }, el('b', { textContent: c.titulo }), q, el('b', { className: 'cod', textContent: c.cod }), ...c.regra ? [p(c.regra)] : [], p(T('Vale até ') + diaMes(c.ate) + ', ' + horaCurta(c.ate), 'dica'))];
+  },
+  cupons: () => {
+    const v = voltar(() => ir('config')), meus = [...meusCup?.values() || []].sort((a, b) => valeCup(b) - valeCup(a) || b.em - a.em), l = abertas().filter(([, c]) => !meusCup?.has(c.id)).sort((a, b) => minha ? dist(a[0], minha) - dist(b[0], minha) : 0).slice(0, 40);
+    return [cab(T('Cupons'), '', v), ...meus.length ? [h3L(T('Meus cupons')), ...meus.slice(0, 20).map(c => opcao('mc' + c.camp, c.titulo, c.lojan + ' · ' + (c.usado ? T('Usado') : valeCup(c) ? T('Vale até ') + diaMes(c.ate) : T('Venceu')), () => irCupom(c), 'loja'))] : [],
+      h3L(T('Para pegar')), ...l.length ? l.map(([l, c]) => opcao('ac' + c.id, c.titulo, [l.nome, minha && mostraDist(dist(l, minha)), T('Restam ') + sobra(c)].filter(Boolean).join(' · '), () => irLoja(l.id), 'loja')) : [p(T('Nenhum cupom aberto agora. As lojas do bairro publicam aqui.'))]];
   },
   lojaform: () => {
     if (!rascL) return [p(T('Carregando…'))]; const c = (id, r, k, o = {}) => el('label', {}, r, el('input', { id, className: 'txt', autocomplete: 'off', value: rascL[k], oninput: e => { rascL[k] = e.target.value }, ...o }));
     const s = el('select', { id: 'ltipo', className: 'txt', onchange: e => { rascL.tipo = e.target.value } }, ...Object.entries(TIPOS_MAPA).filter(([k]) => k != 'empresa').map(([k, [t]]) => el('option', { value: k, textContent: t }))); s.value = rascL.tipo;
     return [cab(minhaL ? T('Editar loja') : T('Cadastrar loja'), T('Nome, tipo, documento e lugar passam por aprovação.'), voltar(irMinhaLoja)), c('lnome', T('Nome da loja'), 'nome', { maxLength: 40 }), el('label', {}, T('Tipo'), s), c('ldoc', T('CNPJ, ou CPF se for autônomo'), 'doc', { maxLength: 18, placeholder: T('Só a administração do app vê') }),
       h3L(T('Onde fica')), botao('laquilo', rascL.lat != null ? T('✓ Lugar marcado. Marcar onde estou') : T('Estou na loja agora'), () => { if (minha) return marcarL([minha.lat, minha.lng]); erro = T('Ligue sua localização ou digite o endereço.'); pintar() }, 'sec'), c('lfim', T('Ou digite o endereço'), 'fim', { maxLength: 150, placeholder: T('Rua, número, bairro, cidade') }), botao('lachar', T('Achar no mapa'), acharFim, 'sec'),
-      h3L(T('Para os clientes')), c('lcup', T('Cupom de check-in (opcional)'), 'cupom', { maxLength: 60, placeholder: T('Ex.: 10% no café') }), c('lzap', T('WhatsApp com DDD'), 'zap', { inputMode: 'tel', maxLength: 20 }), c('linsta', 'Instagram', 'insta', { maxLength: 31, autocapitalize: 'none', placeholder: '@sualoja' }), c('lhor', T('Horário'), 'horario', { maxLength: 60, placeholder: T('Seg a sáb, 8h às 18h') }), c('lsobre', T('Sobre'), 'sobre', { maxLength: 200 }),
+      h3L(T('Para os clientes')), ...minhaL?.cupom ? [c('lcup', T('Cupom de check-in (opcional)'), 'cupom', { maxLength: 60, placeholder: T('Ex.: 10% no café') })] : [], c('lzap', T('WhatsApp com DDD'), 'zap', { inputMode: 'tel', maxLength: 20 }), c('linsta', 'Instagram', 'insta', { maxLength: 31, autocapitalize: 'none', placeholder: '@sualoja' }), c('lhor', T('Horário'), 'horario', { maxLength: 60, placeholder: T('Seg a sáb, 8h às 18h') }), c('lsobre', T('Sobre'), 'sobre', { maxLength: 200 }),
       botao('lenviar', minhaL ? T('Salvar') : T('Enviar para aprovação'), enviarLoja, enviando ? 'pri espera' : 'pri')];
   },
   painel: telaPainel,
@@ -1929,7 +2029,7 @@ function pintar() {
   $('bdisc').hidden = $('acoes').hidden || !f.hidden || !discLido || !!disc; // o teste DISC é opcional: o botão some quando a pessoa termina
   const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += T(', tem prêmio para resgatar');
   if (querApagar && user && !carregando) { querApagar = false; return ir('conta') }
-  acharMe(); abrirConvite(); abrirAmigo(); abrirDrop(); abrirToque(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
+  acharMe(); abrirConvite(); abrirAmigo(); abrirDrop(); abrirVale(); abrirToque(); if (tela != 'validar' && camS) pararCam(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
   if (!tela && !carregando && user && temNome() && modo == 'todos' && !perguntouT && !soArea() && guarda.get('lc_todos') != user.uid) { perguntouT = true; return ir('todosexato') }
   if (!tela && !carregando && user && temNome() && !falta && modo == 'nada' && !perguntouI && !semGps && !['amigos', 'todos'].includes(guarda.get('lc_modo')) && guarda.get('lc_comeco') != user.uid) { perguntouI = true; return ir('comeca') }

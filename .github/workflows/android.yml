@@ -1,0 +1,25 @@
+name: App Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['aplicativo/**', 'nativo.js', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: aplicativo } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --no-audit --no-fund
+      - run: node preparar.mjs www && npx cap add android && node preparar.mjs android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: aplicativo/android
+      - uses: actions/upload-artifact@v4
+        with: { name: livecity-teste, path: aplicativo/android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 7 }

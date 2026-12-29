@@ -1,0 +1,10 @@
+{
+  "appId": "br.livecity.app",
+  "appName": "LiveCity",
+  "webDir": "www",
+  "backgroundColor": "#101113",
+  "android": { "useLegacyBridge": true },
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] }
+  }
+}

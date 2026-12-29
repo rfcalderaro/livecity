@@ -1,0 +1,28 @@
+// Monta o app a partir do site. Uso: node preparar.mjs www (copia o site) | node preparar.mjs android (ajusta o projeto gerado pelo Capacitor)
+import { cpSync, rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const AQUI = dirname(fileURLToPath(import.meta.url)), SITE = join(AQUI, '..');
+const troca = (arq, de, para) => { const t = readFileSync(arq, 'utf8'); if (!t.includes(de)) throw Error(`não achei "${de}" em ${arq}`); writeFileSync(arq, t.replace(de, para)) };
+const poe = (arq, t) => { mkdirSync(dirname(arq), { recursive: true }); writeFileSync(arq, t) };
+if (process.argv[2] == 'www') {
+  const www = join(AQUI, 'www'); rmSync(www, { recursive: true, force: true }); mkdirSync(www);
+  for (const n of readdirSync(SITE)) if (/\.(js|css|html|png)$/.test(n) || ['vendor', 'dados'].includes(n)) cpSync(join(SITE, n), join(www, n), { recursive: true });
+} else if (process.argv[2] == 'android') {
+  const app = join(AQUI, 'android/app'), main = join(app, 'src/main'), res = join(main, 'res'), gota = 'M110 168C67 124 43 97 43 63a67 67 0 0 1 134 0c0 34-24 61-67 105Z';
+  // login do Google dentro do app
+  troca(join(AQUI, 'android/variables.gradle'), 'ext {', 'ext {\n    rgcfaIncludeGoogle = true');
+  // sem cópia dos dados do app na nuvem do aparelho; permissão para o aviso fixo da localização
+  troca(join(main, 'AndroidManifest.xml'), 'android:allowBackup="true"', 'android:allowBackup="false"');
+  troca(join(main, 'AndroidManifest.xml'), '    <uses-permission android:name="android.permission.INTERNET" />', '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />');
+  // ícone, abertura e aviso com a gota
+  const vetor = (cor, risco, esc, x, y, lado) => `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="${lado}dp" android:height="${lado}dp" android:viewportWidth="${lado}" android:viewportHeight="${lado}">\n  <group android:scaleX="${esc}" android:scaleY="${esc}" android:translateX="${x}" android:translateY="${y}">\n    <path android:fillColor="${cor}" android:pathData="${gota}"/>${risco ? '\n    <path android:strokeColor="#2FC26F" android:strokeWidth="13" android:strokeLineCap="round" android:pathData="M71 63a39 39 0 0 1 39-39"/>' : ''}\n  </group>\n</vector>\n`;
+  poe(join(res, 'drawable/gota.xml'), vetor('#FFFFFF', true, .3, 21, 29.4, 108));
+  poe(join(res, 'drawable/aviso.xml'), vetor('#FFFFFF', false, .125, -1.75, 1.75, 24));
+  poe(join(res, 'values/livecity.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="fundo">#101113</color>\n  <string name="capacitor_background_geolocation_notification_channel_name">Localização ligada</string>\n  <string name="capacitor_background_geolocation_notification_icon">drawable/aviso</string>\n  <string name="capacitor_background_geolocation_notification_color">#2FC26F</string>\n</resources>\n');
+  for (const n of ['ic_launcher', 'ic_launcher_round']) poe(join(res, `mipmap-anydpi-v26/${n}.xml`), '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n  <background android:drawable="@color/fundo"/>\n  <foreground android:drawable="@drawable/gota"/>\n  <monochrome android:drawable="@drawable/gota"/>\n</adaptive-icon>\n');
+  troca(join(res, 'values/styles.xml'), '<item name="android:background">@drawable/splash</item>', '<item name="windowSplashScreenBackground">@color/fundo</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/gota</item>\n        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>');
+  // versão: cada montagem tem um número maior, para o celular aceitar a atualização
+  const n = process.env.GITHUB_RUN_NUMBER || '1'; troca(join(app, 'build.gradle'), 'versionCode 1', 'versionCode ' + n); troca(join(app, 'build.gradle'), 'versionName "1.0"', `versionName "1.0.${n}"`);
+  const g = join(AQUI, 'google-services.json'); if (existsSync(g)) cpSync(g, join(app, 'google-services.json')); else console.log('Sem google-services.json: o login do Google ainda não funciona.');
+} else throw Error('use: www ou android');

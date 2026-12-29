@@ -1,19 +1,20 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=37';
-import * as F from './vendor/firebase.js?v=37';
+import cfg from './firebase-config.js?v=38';
+import * as F from './vendor/firebase.js?v=38';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=37';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=37';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=37';
-import { achar, existe } from './opcoes-lugar.js?v=37';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=37';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=37';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=37';
-import { cena } from './cenas.js?v=37';
-import { REDES, OK, usuario } from './redes.js?v=37';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=37';
+import { improprio, temLink } from './moderacao.js?v=38';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=38';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=38';
+import { achar, existe } from './opcoes-lugar.js?v=38';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=38';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=38';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=38';
+import { cena } from './cenas.js?v=38';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes } from './nativo.js?v=38';
+import { REDES, OK, usuario } from './redes.js?v=38';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=38';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -418,7 +419,7 @@ function marcarLida() { const c = tela == 'conversa' && !document.hidden && conv
 
 // ---- Apagar a conta e o que é da pessoa
 const apagarConta = tentar(async () => {
-  await F.reauthenticateWithPopup(user, new F.GoogleAuthProvider()); const u = user.uid, D = (...k) => F.doc(db, ...k), tira = r => F.deleteDoc(r), lista = async (col, campo, op) => (await F.getDocs(F.query(F.collection(db, col), F.where(campo, op, u)))).docs;
+  NATIVO ? await F.reauthenticateWithCredential(user, F.GoogleAuthProvider.credential(await tokenGoogle())) : await F.reauthenticateWithPopup(user, new F.GoogleAuthProvider()); const u = user.uid, D = (...k) => F.doc(db, ...k), tira = r => F.deleteDoc(r), lista = async (col, campo, op) => (await F.getDocs(F.query(F.collection(db, col), F.where(campo, op, u)))).docs;
   apagando = true; try {
   modo = 'nada'; guarda.set('lc_modo', null); pararGps(); ultExato = ultArea = null;
   for (const d of await lista('placas', 'de', '==')) await tira(d.ref);
@@ -493,6 +494,11 @@ function convidar() { convida = true; guarda.set('lc_disc_visto', user.uid); ir(
 
 // ---- GPS: nada sai do aparelho enquanto o modo for "nada"
 function gps() {
+  if (NATIVO) {
+    if (!guarda.get('lc_gpsok')) { if (tela != 'gpsaviso') queueMicrotask(() => ir('gpsaviso')); return false }
+    if (watch == null) { watch = 'nativo'; seguir(chegou, k => { if (k == 1) { pararGps(); mudar('nada')(); erro = 'O LiveCity está sem permissão de localização.'; ir('gpsnegado') } else if (!minha) erro = 'Procurando o sinal de localização.'; pintar() }) }
+    guarda.set('lc_gps', '1'); return true;
+  }
   if (!navigator.geolocation) { erro = 'Este navegador não informa localização.'; return false }
   if (watch != null) navigator.geolocation.clearWatch(watch);
   watch = navigator.geolocation.watchPosition(q => chegou(q.coords), e => {
@@ -500,7 +506,7 @@ function gps() {
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
   guarda.set('lc_gps', '1'); return true;
 }
-function pararGps() { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; minha = null; guarda.set('lc_gps', null) }
+function pararGps() { if (NATIVO) parar(); else if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; minha = null; guarda.set('lc_gps', null) }
 function chegou(c) { const primeira = !minha; if (erro.startsWith('Procurando')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; descobrir(); publicar(); passar(); procurar(); pintar(); if (primeira && tela == 'alerta') miraEmMim() }
 // O que amigos leem quando a pessoa está no trabalho, só se ela ligou isso em Lugares
 let semExtra = false;
@@ -611,16 +617,16 @@ const ligarAp = tentar(async () => {
 const mudar = m => tentar(async () => {
   if (m != 'nada' && !temNome()) return ir('eu');
   modo = m; guarda.set('lc_modo', m); ultExato = ultArea = null; someAntes = 0; if (user && m == 'nada' && meuA().ate) { meuA().ate = 0; guardarA() }
-  if (m == 'nada') { trava?.release?.().catch(() => { }); trava = null } else { if (watch == null) gps(); publicar(); navigator.wakeLock?.request('screen').then(w => { trava = w }, () => { }) }
+  if (m == 'nada') { trava?.release?.().catch(() => { }); trava = null } else { if (watch == null) gps(); publicar(); if (!NATIVO) navigator.wakeLock?.request('screen').then(w => { trava = w }, () => { }) }
   if (!user) return;
   if (m != 'todos') await F.deleteDoc(F.doc(db, 'publico', user.uid));
   if (m == 'nada') await F.deleteDoc(F.doc(db, 'exato', user.uid));
   if (meuC().para != 'nada') { passar(); await mandarPassos() }
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && watch != null) { gps(); if (modo != 'nada') navigator.wakeLock?.request('screen').then(w => { trava = w }, () => { }) } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && watch != null) { gps(); if (modo != 'nada' && !NATIVO) navigator.wakeLock?.request('screen').then(w => { trava = w }, () => { }) } });
 
-const entrar = tentar(() => F.signInWithPopup(auth, new F.GoogleAuthProvider()));
-const deslogar = tentar(async () => { await mudar('nada')(); await F.signOut(auth) });
+const entrar = tentar(async () => NATIVO ? F.signInWithCredential(auth, F.GoogleAuthProvider.credential(await tokenGoogle())) : F.signInWithPopup(auth, new F.GoogleAuthProvider()));
+const deslogar = tentar(async () => { await mudar('nada')(); await F.signOut(auth); if (NATIVO) sairGoogle() });
 
 // ---- Teste DISC (uma vez só; o servidor recusa a segunda)
 const mistura = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
@@ -1062,6 +1068,8 @@ const TELAS = {
   },
   lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? 'Fotos, horários e avaliações' : 'Abrir no Google Maps' }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', 'Buscar outro', () => ir('busca'), 'sec')]],
   entrar: () => voltouS ? [h('Pronto'), p('Agora volte para o LiveCity no seu celular. O resultado aparece lá.'), botao('ventrar', 'Entrar por aqui', entrar, 'sec')] : [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar), textos('Ao entrar, você aceita os ')],
+  gpsaviso: () => [cab('Sua localização no LiveCity'), p('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.'), p('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.'), botao('gpsim', 'Continuar', () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), botao('gpnao', 'Agora não', async () => { await mudar('nada')(); ir('') }, 'sec')],
+  gpsnegado: () => [cab('Localização desligada'), p('Nos ajustes do celular, permita a localização para o LiveCity e volte para o app.'), botao('gpajuste', 'Abrir ajustes', ajustes)],
   ver: () => [cab('Quem pode ver você?'), ...[['nada', 'Invisível', 'Ninguém vê você no mapa.'], ['amigos', 'Só amigos', 'Amigos veem seu ponto exato.'], ['todos', 'Todos', 'Qualquer pessoa com login vê seu ponto exato, mesmo sem ser sua amiga. Inclusive na sua casa.']].map(([m, t, d]) => {
     const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { if (m == 'todos') guarda.set('lc_todos', user.uid); await mudar(m)(); if (!erro && tela == 'ver') ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
   }), ...modo == 'nada' ? [] : [el('h3', { textContent: 'Por quanto tempo?' }), chips([[0, 'Sem prazo'], [1, '1 hora'], ['dia', 'Até o fim do dia']], meuA().ate ? meuA().prazo : 0, mudarPrazo, 'pz'), ...meuA().ate ? [p(`Às ${horaCurta(meuA().ate)} você fica Invisível.`)] : []],

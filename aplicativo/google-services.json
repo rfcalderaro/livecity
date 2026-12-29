@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1062121063228",
+    "project_id": "livecity-e6625",
+    "storage_bucket": "livecity-e6625.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1062121063228:android:24f5638d8ef618f6799439",
+        "android_client_info": {
+          "package_name": "br.livecity.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1062121063228-p1oqh135brp59rofc6d5hp2testr19mp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFT-G6y5JNlNBZ2qIUety52VoWPI7qD2c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1062121063228-p1oqh135brp59rofc6d5hp2testr19mp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

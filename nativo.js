@@ -1,4 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e nada aqui é usado.
+import { T } from './idioma.js?v=40';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.();
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -11,7 +12,7 @@ export const sairGoogle = () => C.nativePromise('FirebaseAuthentication', 'signO
 let vez = 0, atual = null;
 export function seguir(chegou, falhou) {
   parar(); const minhaVez = ++vez;
-  atual = C.nativeCallback('BackgroundGeolocation', 'addWatcher', { backgroundTitle: 'LiveCity', backgroundMessage: 'Sua localização está ligada. Desligue em "Quem pode ver você".', requestPermissions: true, stale: false, distanceFilter: 10 }, (l, e) => {
+  atual = C.nativeCallback('BackgroundGeolocation', 'addWatcher', { backgroundTitle: 'LiveCity', backgroundMessage: T('Sua localização está ligada. Desligue em "Quem pode ver você".'), requestPermissions: true, stale: false, distanceFilter: 10 }, (l, e) => {
     if (minhaVez != vez) return; if (e) return falhou(e.code == 'NOT_AUTHORIZED' ? 1 : 2); if (l) chegou({ latitude: l.latitude, longitude: l.longitude, accuracy: l.accuracy });
   });
 }

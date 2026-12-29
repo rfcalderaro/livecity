@@ -1,9 +1,10 @@
 // Moradores de IA: personagens de teste, com casa, trabalho, horários e amigos. Não são pessoas nem usam o servidor:
 // a posição é calculada pela hora de Brasília, então todo mundo vê a mesma cena ao mesmo tempo.
 // Ruas em moradores-ruas.js, geradas por ferramentas/ruas.py (dados © OpenStreetMap, via Overture Maps).
-import { LUGARES, RUAS } from './moradores-ruas.js?v=39';
+import { LUGARES, RUAS } from './moradores-ruas.js?v=40';
 export { LUGARES };
-import { AV, PARTES, codigo } from './avatar.js?v=39';
+import { EN, T } from './idioma.js?v=40';
+import { AV, PARTES, codigo } from './avatar.js?v=40';
 
 // Lugares reais do bairro (Overture Maps): nome, artigo, tipo no modo Maps e a palavra genérica usada nas agendas. As casas são inventadas.
 export const REAIS = {
@@ -83,6 +84,7 @@ export const MORADORES = [
     dias: { u: [['09:10', 'danca', 'Dando aula de dança'], ['12:10', 'casaY', 'Almoçando em casa'], ['14:20', 'danca', 'Dando aula de dança'], ['20:00', 'casaY', 'Alongando em casa'], ['23:00', 'casaY', 'Dormindo']], 5: [['09:10', 'danca', 'Dando aula de dança'], ['12:10', 'casaY', 'Almoçando em casa'], ['16:30', 'teatro', 'Se apresentando no teatro'], ['22:10', 'casaY', 'Dormindo']], 6: [['09:30', 'danca', 'Aula aberta de sábado'], ['12:30', 'casaY', 'Descansando em casa'], ['16:10', 'parque', 'Passeando com o Téo'], ['19:00', 'casaY', 'Vendo filme'], ['23:20', 'casaY', 'Dormindo']], 0: [['10:00', 'casaY', 'Criando uma coreografia'], ['22:40', 'casaY', 'Dormindo']] },
     posts: [[2, '20:30', 'Turma nova hoje. Ninguém acertou o ritmo e todo mundo riu. Aula perfeita.', 'danca'], [5, '15:40', 'Dia de palco! Frio na barriga do tamanho de Campo Grande.']] }
 ];
+if (EN) for (const m of MORADORES) { m.oficio = T(m.oficio); m.bio = T(m.bio); for (const k in m.laços) m.laços[k] = T(m.laços[k]); for (const x of m.posts) x[2] = T(x[2]) }
 const POR = Object.fromEntries(MORADORES.map(m => [m.id, m])), DIA = 864e5, FUSO = 3 * 36e5;
 // Rosto de cada um, na ordem de PARTES (avatar.js)
 const ROSTOS = { tereza: [2, 9, 6, 0, 0, 0, 2, 1, 3], nina: [2, 8, 1, 0, 0, 1, 1, 6, 1], caio: [4, 1, 0, 4, 0, 1, 4, 2, 0], livia: [1, 7, 5, 0, 1, 0, 2, 4, 4], bento: [3, 2, 1, 5, 2, 2, 5, 3, 5], rui: [1, 0, 7, 2, 1, 0, 2, 3, 2], sofia: [4, 10, 0, 0, 0, 2, 1, 4, 0], davi: [5, 12, 0, 1, 0, 3, 3, 2, 3], iara: [4, 8, 0, 0, 0, 1, 0, 4, 2], otto: [1, 7, 3, 5, 3, 2, 0, 0, 7],

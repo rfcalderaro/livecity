@@ -1,21 +1,23 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=39';
-import * as F from './vendor/firebase.js?v=39';
+import cfg from './firebase-config.js?v=40';
+import * as F from './vendor/firebase.js?v=40';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=39';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=39';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=39';
-import { achar, existe } from './opcoes-lugar.js?v=39';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=39';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=39';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=39';
-import { cena } from './cenas.js?v=39';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora } from './nativo.js?v=39';
-import { REDES, OK, usuario } from './redes.js?v=39';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=39';
+import { improprio, temLink } from './moderacao.js?v=40';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=40';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=40';
+import { achar, existe } from './opcoes-lugar.js?v=40';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=40';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=40';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=40';
+import { cena } from './cenas.js?v=40';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora } from './nativo.js?v=40';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=40';
+import { REDES, OK, usuario } from './redes.js?v=40';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=40';
 
+traduzPagina();
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
 ajusta(); addEventListener('resize', ajusta);
@@ -43,28 +45,28 @@ const botao = (id, txt, fn, cls = 'pri') => el('button', { id, textContent: txt,
 const p = (t, c = '') => el('p', { textContent: t, className: c }), h = t => el('h2', { textContent: t });
 const MSG = {
   'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '',
-  'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Permita pop-ups e tente de novo.',
-  'auth/unauthorized-domain': 'Falta autorizar este endereço no Firebase.',
-  'permission-denied': 'O servidor não permitiu. Se acabou de atualizar o LiveCity, falta publicar as regras novas no Firebase.'
+  'auth/popup-blocked': T('O navegador bloqueou a janela do Google. Permita pop-ups e tente de novo.'),
+  'auth/unauthorized-domain': T('Falta autorizar este endereço no Firebase.'),
+  'permission-denied': T('O servidor não permitiu. Se acabou de atualizar o LiveCity, falta publicar as regras novas no Firebase.')
 };
 addEventListener('input', () => { const e = $('folha').querySelector('.erro'); if (e) { erro = ''; pintado = pintado.replace(e.outerHTML, ''); e.remove() } });
-const falha = e => { console.warn(e); erro = MSG[e.code] ?? 'Não deu certo. Confira a internet e tente de novo.' };
+const falha = e => { console.warn(e); erro = MSG[e.code] ?? T('Não deu certo. Confira a internet e tente de novo.') };
 const tentar = fn => async () => { erro = ''; try { await fn() } catch (e) { falha(e) } pintar() };
 const junta = t => t.trim().replace(/\s+/g, ' ');
 const unica = fn => tentar(async () => { if (enviando) return; enviando = true; try { await fn() } finally { enviando = false } });
 
 export function dist(a, b) { const r = Math.PI / 180, s = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(s)) }
-const mostraDist = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`;
-const ha = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `há ${Math.floor(m / 1440)} d` };
+const mostraDist = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString(LOC, { maximumFractionDigits: 1 })} km`;
+const ha = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? T('agora') : m < 60 ? T`há ${m} min` : m < 1440 ? T`há ${Math.floor(m / 60)} h` : T`há ${Math.floor(m / 1440)} d` };
 const arred = x => Math.round(x * GRADE) / GRADE;
 const temNome = () => !!perfil.nome;
 const minhaFoto = p => p.usaAv && ler(p.avatar) ? p.avatar : p.foto && FOTO.test(user?.photoURL || '') ? user.photoURL : '';
-const euPessoa = () => ({ nome: perfil.nome || 'Você', cor: perfil.cor, foto: minhaFoto(perfil), disc: disc?.cor || '' });
+const euPessoa = () => ({ nome: perfil.nome || T('Você'), cor: perfil.cor, foto: minhaFoto(perfil), disc: disc?.cor || '' });
 const imagem = u => !u ? '' : u.startsWith(AV) ? desenho(u) : u; // avatar é desenhado aqui; foto do Google vem da internet
 function foto(q, cls = '') { const im = imagem(q.foto), f = el('div', { className: 'foto ' + cls, textContent: im ? '' : (q.nome || '?').trim().charAt(0).toUpperCase() }); f.style.backgroundColor = q.cor || CORES[3]; if (im) f.style.backgroundImage = `url("${im}")`; if (TIPOS[q.disc]) { f.style.setProperty('--disc', TIPOS[q.disc].cor); f.classList.add('disc') } const s = q.uid || q.de, e = s && user ? estrelaDe(s) : 0; if (e) f.append(selinho(e)); return f }
 // ---- Estrelas: níveis pagos com rubis; a preta é única, do criador
-const ESTRELAS = [null, ['Azul', 'Comum', 100, '#1769ff'], ['Verde', 'Raro', 500, '#12a150'], ['Amarela', 'Lendário', 1000, '#f5b72e'], ['Roxa', 'Mítico', 3000, '#8b3ff0'], ['Preta', 'Criador', 0, '#101113']], estrelas = new Map();
-const selinho = n => { const i = el('i', { className: 'est', title: `Estrela ${ESTRELAS[n][0].toLowerCase()}, ${ESTRELAS[n][1].toLowerCase()}` }); i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9Z" fill="${ESTRELAS[n][3]}" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"/></svg>`; return i };
+const ESTRELAS = [null, [T('Azul'), T('Comum'), 100, '#1769ff'], [T('Verde'), T('Raro'), 500, '#12a150'], [T('Amarela'), T('Lendário'), 1000, '#f5b72e'], [T('Roxa'), T('Mítico'), 3000, '#8b3ff0'], [T('Preta'), T('Criador'), 0, '#101113']], estrelas = new Map();
+const selinho = n => { const i = el('i', { className: 'est', title: T`Estrela ${ESTRELAS[n][0].toLowerCase()}, ${ESTRELAS[n][1].toLowerCase()}` }); i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9Z" fill="${ESTRELAS[n][3]}" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"/></svg>`; return i };
 const estrelaEm = new Map();
 function estrelaDe(u) { // relê a cada 15 minutos por pessoa
   if (!estrelas.has(u) || Date.now() - (estrelaEm.get(u) || 0) > 9e5) { estrelaEm.set(u, Date.now()); if (!estrelas.has(u)) estrelas.set(u, 0); F.getDoc(F.doc(db, 'estrelas', u)).then(d => { const t = d.data()?.t; if (ESTRELAS[t]) { estrelas.set(u, t); pintar() } }, () => { if (u == user?.uid) estrelaEm.set(u, Date.now() - 84e4) }) }
@@ -79,7 +81,7 @@ const comprarE = n => unica(async () => {
 });
 const virarCriador = unica(async () => {
   const u = user.uid; try { await F.setDoc(F.doc(db, 'criador', 'unico'), { uid: u, codigo: sessionStorage.getItem('lc_criador') }) } catch (e) { if (e.code != 'permission-denied') throw e } // já criado numa tentativa anterior
-  try { await F.setDoc(F.doc(db, 'estrelas', u), { t: 5 }) } catch (e) { if (e.code != 'permission-denied') throw e; erro = 'Ainda não deu. Confira se as regras novas já foram coladas e se o código é o certo.'; return }
+  try { await F.setDoc(F.doc(db, 'estrelas', u), { t: 5 }) } catch (e) { if (e.code != 'permission-denied') throw e; erro = T('Ainda não deu. Confira se as regras novas já foram coladas e se o código é o certo.'); return }
   estrelas.set(u, 5); sessionStorage.removeItem('lc_criador'); ir('estrelas');
 });
 
@@ -88,7 +90,7 @@ const idPar = u => [user.uid, u].sort().join('_');
 const outro = a => a.membros.find(m => m != user.uid);
 function limpa(d) {
   if (!d || !isFinite(d.lat) || !isFinite(d.lng)) return null;
-  return { lat: +d.lat, lng: +d.lng, prec: +d.prec || 0, nome: String(d.nome || 'Alguém').slice(0, 16), cor: CORES.includes(d.cor) ? d.cor : CORES[3], foto: FOTO.test(d.foto || '') ? d.foto : '', disc: Object.hasOwn(TIPOS, d.disc) ? d.disc : '', faz: improprio(d.faz || '') ? '' : String(d.faz || '').slice(0, 60), st: improprio(d.st || '') || temLink(d.st || '') ? '' : String(d.st || '').slice(0, 40), ate: d.ate?.toMillis?.() || 0, q: Number.isInteger(d.q) && d.q > 0 ? d.q : 0, em: d.em?.toMillis?.() ?? Date.now() };
+  return { lat: +d.lat, lng: +d.lng, prec: +d.prec || 0, nome: String(d.nome || T('Alguém')).slice(0, 16), cor: CORES.includes(d.cor) ? d.cor : CORES[3], foto: FOTO.test(d.foto || '') ? d.foto : '', disc: Object.hasOwn(TIPOS, d.disc) ? d.disc : '', faz: improprio(d.faz || '') ? '' : String(d.faz || '').slice(0, 60), st: improprio(d.st || '') || temLink(d.st || '') ? '' : String(d.st || '').slice(0, 40), ate: d.ate?.toMillis?.() || 0, q: Number.isInteger(d.q) && d.q > 0 ? d.q : 0, em: d.em?.toMillis?.() ?? Date.now() };
 }
 const venceu = x => x.ate && x.ate < Date.now();
 // Espalha dentro da área quem cai no mesmo quadrado
@@ -108,14 +110,14 @@ const pedir = u => tentar(async () => {
   if (!temNome()) return ir('eu')
   await F.setDoc(F.doc(db, 'amizades', idPar(u)), { membros: [user.uid, u].sort(), de: user.uid, status: 'pendente', nomes: { [user.uid]: perfil.nome }, em: F.serverTimestamp() });
 });
-const aceitar = u => tentar(() => F.updateDoc(F.doc(db, 'amizades', idPar(u)), { status: 'aceita', ['nomes.' + user.uid]: perfil.nome || 'Amizade' }));
+const aceitar = u => tentar(() => F.updateDoc(F.doc(db, 'amizades', idPar(u)), { status: 'aceita', ['nomes.' + user.uid]: perfil.nome || T('Amizade') }));
 const tirarDoMural = async u => { for (const x of (await F.getDocs(F.query(F.collection(db, 'posts'), F.where('de', '==', user.uid)))).docs) if (x.data().ve.includes(u)) await F.updateDoc(x.ref, { ve: F.arrayRemove(u) }) };
 const apagar = u => tentar(async () => { const era = amizades.get(u)?.status == 'aceita'; await F.deleteDoc(F.doc(db, 'amizades', idPar(u))); if (era) await tirarDoMural(u) });
 const confirmar = (chave, fn) => () => { if (certeza != chave) { certeza = chave; return pintar() } certeza = null; fn() };
 const bloquear = u => tentar(async () => {
   const r = F.doc(db, 'amizades', idPar(u));
   if (amizades.has(u)) { const era = amizades.get(u).status == 'aceita'; await F.updateDoc(r, { status: 'bloqueada', por: user.uid }); if (era) tirarDoMural(u).catch(e => console.warn(e)) }
-  else await F.setDoc(r, { membros: [user.uid, u].sort(), de: user.uid, status: 'bloqueada', por: user.uid, nomes: { [user.uid]: perfil.nome || 'Alguém' }, em: F.serverTimestamp() });
+  else await F.setDoc(r, { membros: [user.uid, u].sort(), de: user.uid, status: 'bloqueada', por: user.uid, nomes: { [user.uid]: perfil.nome || T('Alguém') }, em: F.serverTimestamp() });
   sel = null; tela = '';
 });
 
@@ -169,7 +171,7 @@ function verRedes(u) {
   const o = ouvDela = { chave, f: () => { } }; o.f = F.onSnapshot(F.doc(db, 'redes', u), d => { if (ouvDela == o) { dela = d.data() || null; pintar() } }, () => { });
 }
 const salvarRedes = tentar(async () => {
-  const d = { para: rascR.para }; for (const k in REDES) { const v = usuario(k, rascR[k] || ''); if (v === null) { erro = `Confira o ${REDES[k][0]}: use o @ ou o link do perfil.`; return } if (v) d[k] = v }
+  const d = { para: rascR.para }; for (const k in REDES) { const v = usuario(k, rascR[k] || ''); if (v === null) { erro = T`Confira o ${REDES[k][0]}: use o @ ou o link do perfil.`; return } if (v) d[k] = v }
   await (Object.keys(d).length > 1 ? F.setDoc(F.doc(db, 'redes', user.uid), d) : F.deleteDoc(F.doc(db, 'redes', user.uid))); ir('eu');
 });
 const links = r => Object.keys(REDES).filter(k => OK.test(r?.[k] || '')).map(k => el('a', { className: 'rede', href: REDES[k][1] + r[k], target: '_blank', rel: 'noopener noreferrer' }, el('b', { textContent: REDES[k][0] }), ' @' + r[k]));
@@ -183,7 +185,7 @@ function limparAntigo() {
 // ---- Rubis e alertas (o servidor confere cada ganho e cada gasto)
 const diaDe = ms => Math.floor((ms - 10800000) / 86400000), hoje = () => diaDe(Date.now());
 const amigos = () => [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u);
-const MISSOES = [['dia', 'Entrar hoje', 1, () => true], ['disc', 'Descobrir sua cor no teste DISC', 3, () => !!disc, 'disc'], ['amigo', 'Fazer o primeiro amigo', 2, () => amigos().length > 0, 'gente'], ['mapa', 'Aparecer no mapa', 1, () => modo != 'nada' && !!ultExato, 'ver'], ['redes', 'Adicionar uma rede social', 1, () => !!redes, 'redes'], ['comunidade', 'Entrar em uma comunidade', 1, () => !!minhasC?.length, 'comunidades'], ['visita', 'Visitar um lugar', 1, () => meus().visitas.some(v => v.tipo != 'casa' && diaDe(v.em) == hoje()), 'lugares']];
+const MISSOES = [['dia', T('Entrar hoje'), 1, () => true], ['disc', T('Descobrir sua cor no teste DISC'), 3, () => !!disc, 'disc'], ['amigo', T('Fazer o primeiro amigo'), 2, () => amigos().length > 0, 'gente'], ['mapa', T('Aparecer no mapa'), 1, () => modo != 'nada' && !!ultExato, 'ver'], ['redes', T('Adicionar uma rede social'), 1, () => !!redes, 'redes'], ['comunidade', T('Entrar em uma comunidade'), 1, () => !!minhasC?.length, 'comunidades'], ['visita', T('Visitar um lugar'), 1, () => meus().visitas.some(v => v.tipo != 'casa' && diaDe(v.em) == hoje()), 'lugares']];
 const DIARIA = { dia: 'dia', visita: 'diav' };
 // Itens do avatar: o básico é grátis, o resto se compra uma vez e fica
 const tenho = (k, i) => !preco(k, i) || !!carteira?.itens?.includes(item(k, i));
@@ -191,7 +193,7 @@ const faltam = () => PARTES.filter(([k]) => !tenho(k, avEd[k])).map(([k]) => [k,
 const comprarAvatar = async () => {
   if (enviando || !carteira) return; enviando = true;
   try { for (const [k, i] of faltam()) { const ref = item(k, i), c = { ...carteira, saldo: carteira.saldo - preco(k, i), itens: [...carteira.itens || [], ref], op: 'avatar', ref }; await F.setDoc(F.doc(db, 'carteiras', user.uid), c); carteira = c } erro = '' }
-  catch (e) { console.warn(e); erro = 'Não deu para comprar agora. Tente de novo mais tarde.' } finally { enviando = false } pintar();
+  catch (e) { console.warn(e); erro = T('Não deu para comprar agora. Tente de novo mais tarde.') } finally { enviando = false } pintar();
 };
 const feita = op => DIARIA[op] ? (carteira[DIARIA[op]] || 0) >= hoje() : carteira.feitas.includes(op);
 const resgatar = ([op, , valor]) => tentar(async () => {
@@ -207,20 +209,20 @@ function limpaPlaca(d) {
 // "Quem topa?": um Drop com hora e vagas, que fica no mapa até uma hora depois do horário
 const acaba = a => (a.tipo == 'topa' ? a.hora : a.em) + HORA;
 const faltam_ = a => Math.max(0, a.vagas - a.vao.length);
-const horaTopa = ms => { const d = new Date(ms); return `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}` };
-const letreiro = a => a.tipo != 'topa' ? a.titulo : `${a.titulo} · ${horaTopa(a.hora)} · ${faltam_(a) ? (faltam_(a) == 1 ? 'falta 1' : 'faltam ' + faltam_(a)) : 'fechou'}`;
-function avisarTopa(era, a) { if (!era || a?.tipo != 'topa' || a.de != user.uid) return; const u = a.vao.find(v => !era.vao.includes(v)); if (u) { verPerfil(u); mostrarCartao([{ u, em: Date.now(), txt: 'Topou: ' + a.titulo }]) } }
+const horaTopa = ms => { const d = new Date(ms); if (EN) return horaCurta(ms); return `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}` };
+const letreiro = a => a.tipo != 'topa' ? a.titulo : `${a.titulo} · ${horaTopa(a.hora)} · ${faltam_(a) ? (faltam_(a) == 1 ? T('falta 1') : T('faltam ') + faltam_(a)) : T('fechou')}`;
+function avisarTopa(era, a) { if (!era || a?.tipo != 'topa' || a.de != user.uid) return; const u = a.vao.find(v => !era.vao.includes(v)); if (u) { verPerfil(u); mostrarCartao([{ u, em: Date.now(), txt: T('Topou: ') + a.titulo }]) } }
 const topar = a => unica(() => F.updateDoc(F.doc(db, 'placas', a.id), { vao: a.vao.includes(user.uid) ? F.arrayRemove(user.uid) : F.arrayUnion(user.uid) }));
 const proximaHora = t => { const m = /^(\d\d):(\d\d)$/.exec(t); if (!m) return 0; const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return +d };
 const vale = a => a && Date.now() < acaba(a) && a.denuncias.length < DENUNCIAS && !a.denuncias.includes(user?.uid) && amizades.get(a.de)?.status != 'bloqueada' && !improprio(a.titulo + ' ' + a.texto);
 const visiveis = () => [...placas.values()].filter(vale);
-const resta = a => `Some em ${Math.max(1, Math.ceil((acaba(a) - Date.now()) / 60000))} min`;
-const reprova = t => improprio(t) ? 'Esse texto tem palavra que não é permitida aqui.' : temLink(t) ? 'Links não são permitidos aqui.' : '';
+const resta = a => T`Some em ${Math.max(1, Math.ceil((acaba(a) - Date.now()) / 60000))} min`;
+const reprova = t => improprio(t) ? T('Esse texto tem palavra que não é permitida aqui.') : temLink(t) ? T('Links não são permitidos aqui.') : '';
 // O Drop (no código: placa) sai sempre de onde a pessoa está, nunca de outro ponto do mapa
-const semLugar = () => !minha ? 'Ligue a localização para deixar um Drop.' : minha.prec > 300 ? 'Sua localização está pouco precisa agora. Tente pelo celular ou perto de uma janela.' : '';
+const semLugar = () => !minha ? T('Ligue a localização para deixar um Drop.') : minha.prec > 300 ? T('Sua localização está pouco precisa agora. Tente pelo celular ou perto de uma janela.') : '';
 const publicarPlaca = tentar(async () => {
   if (enviando) return; const { tipo } = rascA, titulo = rascA.titulo.trim().replace(/\s+/g, ' '), texto = rascA.texto.trim().replace(/\s+/g, ' ');
-  erro = titulo.length < 2 ? 'Escreva a frase do Drop.' : reprova(titulo) || reprova(texto) || semLugar(); const h = tipo == 'topa' && proximaHora(rascA.hora); if (h === 0) erro ||= 'Escolha o horário.'; if (erro) return;
+  erro = titulo.length < 2 ? T('Escreva a frase do Drop.') : reprova(titulo) || reprova(texto) || semLugar(); const h = tipo == 'topa' && proximaHora(rascA.hora); if (h === 0) erro ||= T('Escolha o horário.'); if (erro) return;
   enviando = true; const r = F.doc(F.collection(db, 'placas')), b = F.writeBatch(db);
   try {
     b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...h ? { vagas: rascA.vagas, hora: new Date(h), vao: [] } : {}, ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() });
@@ -239,7 +241,7 @@ function ouvirFalas(id) {
   const o = ouvFalas = { id, f: () => { } }; o.f = F.onSnapshot(F.query(F.collection(db, 'placas', id, 'falas'), F.orderBy('em', 'desc'), F.limit(50)), s => { if (ouvFalas != o) return; falas = s.docs.map(d => ({ id: d.id, ...d.data() })).reverse(); pintar() }, e => console.warn(e));
 }
 // ---- Laços entre amigos: um propõe, o outro confirma
-const LACOS = { namoro: 'Namoro', casamento: 'Casamento', familia: 'Família', melhor: 'Melhor amizade' };
+const LACOS = { namoro: T('Namoro'), casamento: T('Casamento'), familia: T('Família'), melhor: T('Melhor amizade') };
 const lacoDe = u => { const a = amizades.get(u); return a?.status == 'aceita' && a.laco && Object.hasOwn(LACOS, a.laco.tipo) ? a.laco : null };
 const propostas = () => [...amizades.keys()].filter(u => { const l = lacoDe(u); return l && !l.ok && l.de != user.uid });
 const laco = (u, v) => tentar(() => F.updateDoc(F.doc(db, 'amizades', idPar(u)), { laco: v || F.deleteField() }));
@@ -272,7 +274,7 @@ function ouvirTelas() {
   canal('delas', u && t == 'pessoa' && sel, () => F.query(F.collection(db, 'participa'), F.where('uid', '==', sel), F.limit(30)), s => { delasC = dados(s) });
 }
 // ---- Perfil público (nome, foto, cor e frase)
-const limpaPerfil = d => d && !d.saindo ? { nome: String(d.nome || 'Alguém').slice(0, 16), cor: /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : CORES[3], foto: FOTO.test(d.foto || '') ? d.foto : '', disc: Object.hasOwn(TIPOS, d.disc) ? d.disc : '', frase: improprio(d.frase || '') ? '' : String(d.frase || '').slice(0, 100) } : null;
+const limpaPerfil = d => d && !d.saindo ? { nome: String(d.nome || T('Alguém')).slice(0, 16), cor: /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : CORES[3], foto: FOTO.test(d.foto || '') ? d.foto : '', disc: Object.hasOwn(TIPOS, d.disc) ? d.disc : '', frase: improprio(d.frase || '') ? '' : String(d.frase || '').slice(0, 100) } : null;
 const guardarPerfil = (u, d) => perfis.set(u, limpaPerfil(d));
 const verPerfil = u => { if (perfis.has(u)) return; perfis.set(u, null); F.getDoc(F.doc(db, 'perfis', u)).then(d => { guardarPerfil(u, d.data()); pintar() }, e => console.warn(e)) };
 let perfilEnviado = '', apagando = false;
@@ -305,7 +307,7 @@ function desenharFotos() {
   for (const x of l) {
     if (!fotosP.has(x.id)) baixarFoto(x.id); const url = fotosP.get(x.id) || ''; if (marcasF[x.id]?.url == url) continue; marcasF[x.id]?.m.remove();
     const e = el('div', { className: 'retrato' }); if (url) e.style.backgroundImage = `url("${url}")`;
-    marcasF[x.id] = { url, m: L.marker(x.pt, { icon: L.divIcon({ className: 'pretrato', html: e, iconSize: [54, 62], iconAnchor: [27, 62] }), alt: 'Foto de ' + x.nome, zIndexOffset: -400 }).addTo(mapa).on('click', () => irPost(x.id)) };
+    marcasF[x.id] = { url, m: L.marker(x.pt, { icon: L.divIcon({ className: 'pretrato', html: e, iconSize: [54, 62], iconAnchor: [27, 62] }), alt: T('Foto de ') + x.nome, zIndexOffset: -400 }).addTo(mapa).on('click', () => irPost(x.id)) };
   }
   for (const id in marcasF) if (!vivas.has(id)) { marcasF[id].m.remove(); delete marcasF[id] }
   for (const x of user && meusP || []) if (x.pt && Date.now() - quando(x.em) > DIA24 && !tirados.has(x.id)) { tirados.add(x.id); F.updateDoc(F.doc(db, 'posts', x.id), { pt: F.deleteField() }).catch(e => console.warn(e)) } // passou de um dia: apaga o lugar também no servidor
@@ -320,7 +322,7 @@ const reais = () => {
   return [...m.values()];
 };
 const publicarPost = unica(async () => {
-  const texto = junta(rascP.texto), f = rascP.foto; if (rascP.vendo) return; erro = texto ? reprova(texto) : f ? '' : 'Escreva algo ou escolha uma foto.'; if (erro) return;
+  const texto = junta(rascP.texto), f = rascP.foto; if (rascP.vendo) return; erro = texto ? reprova(texto) : f ? '' : T('Escreva algo ou escolha uma foto.'); if (erro) return;
   const r = F.doc(db, 'posts', topoId()), b = F.writeBatch(db);
   const todos = rascP.para == 'todos', lugar = { ...todos && rascP.bairro !== false && minha ? regiao(minha) : {}, ...f && podeNoMapa() && rascP.mapa ? { pt: { lat: +minha.lat.toFixed(5), lng: +minha.lng.toFixed(5) } } : {} };
   b.set(r, { ...lugar, de: user.uid, ...euPessoa(), texto, ve: rascP.para == 'todos' ? ['todos'] : [user.uid, ...amigos()].slice(0, 500), em: F.serverTimestamp(), curtidas: [], n: 0, ur: '', denuncias: [], ...f ? { img: f.r } : {} });
@@ -329,8 +331,8 @@ const publicarPost = unica(async () => {
 });
 const escolherFoto = async arq => {
   if (!arq || !rascP) return; const eu = rascP; eu.foto = null; eu.vendo = true; erro = ''; pintar();
-  try { const f = await preparar(arq); if (await barrada(f.c)) erro = 'Essa foto parece imprópria e não pode ser publicada aqui.'; else eu.foto = { d: f.d, r: f.r, url: emUrl(f.d) } }
-  catch (e) { console.warn(e); erro = e.message == 'imagem' ? 'Não consegui abrir essa imagem.' : 'Não consegui conferir a foto. Veja a internet e tente de novo.' }
+  try { const f = await preparar(arq); if (await barrada(f.c)) erro = T('Essa foto parece imprópria e não pode ser publicada aqui.'); else eu.foto = { d: f.d, r: f.r, url: emUrl(f.d) } }
+  catch (e) { console.warn(e); erro = e.message == 'imagem' ? T('Não consegui abrir essa imagem.') : T('Não consegui conferir a foto. Veja a internet e tente de novo.') }
   eu.vendo = false; pintar();
 };
 // Fotos do mural: cada uma é baixada só quando aparece na tela
@@ -341,7 +343,7 @@ async function baixarFoto(id) {
   pintar();
 }
 const quadro = (url, r, alt) => { const q = el('div', { className: 'quadro' }, ...url ? [el('img', { src: url, alt, decoding: 'sync' })] : []); q.style.aspectRatio = r; return q };
-const fotoPost = x => { if (!(x.img > 0)) return []; const q = quadro(fotosP.get(x.id), Math.min(2, Math.max(.75, x.img)), 'Foto de ' + x.nome); if (!fotosP.has(x.id)) q.dataset.p = x.id; return [q] };
+const fotoPost = x => { if (!(x.img > 0)) return []; const q = quadro(fotosP.get(x.id), Math.min(2, Math.max(.75, x.img)), T('Foto de ') + x.nome); if (!fotosP.has(x.id)) q.dataset.p = x.id; return [q] };
 const apagarPost = (id, volta) => tentar(async () => { const r = F.doc(db, 'posts', id), b = F.writeBatch(db); b.delete(F.doc(r, 'midia', 'foto')); b.delete(r); await b.commit(); volta?.() });
 const curtir = x => tentar(() => F.updateDoc(F.doc(db, 'posts', x.id), { curtidas: x.curtidas.includes(user.uid) ? F.arrayRemove(user.uid) : F.arrayUnion(user.uid) }));
 const comentar = tentar(async () => {
@@ -361,15 +363,15 @@ const lerVistos = () => { if (vistos?.uid != user.uid) { vistos = { uid: user.ui
 const novasEm = x => { const [c, n] = lerVistos()[x.id] || [0, 0], cs = x.curtidas.filter(u => u != user.uid).length; return [Math.max(0, cs - c), Math.max(0, x.n - n)] };
 const novidades = () => (meusP || []).map(x => [x, ...novasEm(x)]).filter(([, a, b]) => a || b);
 function verPost(x) { if (x?.de != user.uid) return; const v = lerVistos(), a = [x.curtidas.filter(u => u != user.uid).length, x.n]; if (v[x.id]?.join() != a.join()) { v[x.id] = a; const vivos = new Set((meusP || []).map(p => p.id)); for (const k in v) if (!vivos.has(k)) delete v[k]; guarda.set('lc_vistos_' + user.uid, JSON.stringify(v)) } }
-const seloIA = () => el('i', { className: 'ia', textContent: 'IA' });
+const seloIA = () => el('i', { className: 'ia', textContent: T('IA') });
 const camera = () => { const s = el('span'); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4ZM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600Z"/></svg>'; return s };
-const cartaoIA = x => { const m = morador(x.ia); return el('article', { className: 'post' }, el('button', { id: 'pa' + x.id, className: 'linha', onclick: () => irIA(m.id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: ha(x.em) + ' · personagem de teste' }))), el('p', { className: 'dito', textContent: x.texto }), ...x.cena ? [quadro(cena(x.cena, m.foto), 1, 'Ilustração publicada por ' + m.nome)] : []) };
+const cartaoIA = x => { const m = morador(x.ia); return el('article', { className: 'post' }, el('button', { id: 'pa' + x.id, className: 'linha', onclick: () => irIA(m.id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: ha(x.em) + T(' · personagem de teste') }))), el('p', { className: 'dito', textContent: x.texto }), ...x.cena ? [quadro(cena(x.cena, m.foto), 1, T('Ilustração publicada por ') + m.nome)] : []) };
 function cartao(x, inteiro) {
   if (x.ia) return cartaoIA(x);
   const meu = x.de == user.uid, curti = x.curtidas.includes(user.uid), so = !x.ve.includes('todos');
-  const c = botao('cu' + x.id, '', curtir(x), 'acao' + (curti ? ' curti' : '')); c.innerHTML = CORACAO; c.append(String(x.curtidas.length || '')); c.ariaLabel = `${curti ? 'Descurtir' : 'Curtir'}, ${conta(x.curtidas.length, 'curtida', 'curtidas')}`; c.setAttribute('aria-pressed', curti);
-  const m = botao('cm' + x.id, '', () => irPost(x.id), 'acao'); m.innerHTML = BALAO; m.append(String(x.n || '')); m.ariaLabel = conta(x.n, 'comentário', 'comentários');
-  return el('article', { className: 'post' }, el('button', { id: 'pa' + x.id, className: 'linha', onclick: () => meu ? ir('eu') : abrir(x.de) }, foto(autor(x)), el('span', {}, el('b', { textContent: meu ? 'Você' : x.nome }), el('small', { textContent: ha(quando(x.em)) + (so ? ' · só amigos' : '') }))),
+  const c = botao('cu' + x.id, '', curtir(x), 'acao' + (curti ? ' curti' : '')); c.innerHTML = CORACAO; c.append(String(x.curtidas.length || '')); c.ariaLabel = `${curti ? T('Descurtir') : T('Curtir')}, ${conta(x.curtidas.length, T('curtida'), T('curtidas'))}`; c.setAttribute('aria-pressed', curti);
+  const m = botao('cm' + x.id, '', () => irPost(x.id), 'acao'); m.innerHTML = BALAO; m.append(String(x.n || '')); m.ariaLabel = conta(x.n, T('comentário'), T('comentários'));
+  return el('article', { className: 'post' }, el('button', { id: 'pa' + x.id, className: 'linha', onclick: () => meu ? ir('eu') : abrir(x.de) }, foto(autor(x)), el('span', {}, el('b', { textContent: meu ? T('Você') : x.nome }), el('small', { textContent: ha(quando(x.em)) + (so ? T(' · só amigos') : '') }))),
     ...!x.texto ? [] : [inteiro ? el('p', { className: 'dito', textContent: x.texto }) : el('button', { id: 'pt' + x.id, className: 'dito', textContent: x.texto, onclick: () => irPost(x.id) })], ...fotoPost(x), el('div', { className: 'acoes' }, c, m));
 }
 
@@ -393,7 +395,7 @@ function moverIA() {
     const dorme = a.faz.startsWith('Dormindo'); txt += a.faz; let k = pinosIA[m.id];
     if (!k) {
       const caixa = el('div', { className: 'morador' }, foto(m), el('span', {}, m.nome, seloIA()));
-      k = pinosIA[m.id] = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), alt: m.nome + ', personagem de IA', zIndexOffset: -200 }).addTo(mapa).on('click', () => irIA(m.id));
+      k = pinosIA[m.id] = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), alt: m.nome + T(', personagem de IA'), zIndexOffset: -200 }).addTo(mapa).on('click', () => irIA(m.id));
     }
     k.setLatLng([a.lat, a.lng]); const c = k.getElement()?.firstChild; if (c) { c.classList.toggle('dorme', dorme); c.classList.toggle('on', !dorme); c.classList.toggle('anda', a.andando); c.classList.toggle('amigo', am) }
     if (tela == 'ia' && iaA == m.id && a.andando) seguirIA();
@@ -401,7 +403,7 @@ function moverIA() {
   agrupar(); if (txt != iaTxt) { iaTxt = txt; if (['ia', 'gente'].includes(tela)) pintar() }
 }
 const horaDe = ms => new Date(ms - 10800000).toISOString().slice(11, 16);
-const linhaIA = (id, sub) => { const m = morador(id); return el('button', { id: 'ia' + id, className: 'linha' + (iaStatus(id) == 'amigo' ? ' am' : ''), onclick: () => irIA(id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: sub || (iaStatus(id) == 'amigo' ? iaAgora(m).faz : iaStatus(id) == 'pedido' ? 'Pedido enviado' : m.oficio) }))) };
+const linhaIA = (id, sub) => { const m = morador(id); return el('button', { id: 'ia' + id, className: 'linha' + (iaStatus(id) == 'amigo' ? ' am' : ''), onclick: () => irIA(id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: sub || (iaStatus(id) == 'amigo' ? TD(iaAgora(m).faz) : iaStatus(id) == 'pedido' ? T('Pedido enviado') : m.oficio) }))) };
 
 // ---- Conversas entre amigos
 const convDe = u => convs?.find(c => c.id == idPar(u));
@@ -436,8 +438,8 @@ const apagarConta = tentar(async () => {
 let menuC = '', copiou = '';
 const convidarCom = c => async () => {
   const url = `${location.origin}${location.pathname}#com=${c.id}`;
-  if (navigator.share) return navigator.share({ title: c.nome, text: `Entre na comunidade "${c.nome}" no LiveCity.`, url }).catch(() => { });
-  try { await navigator.clipboard.writeText(url); copiou = c.id; pintar(); setTimeout(() => { copiou = ''; pintar() }, 5000) } catch { erro = 'Não consegui copiar o link.'; pintar() }
+  if (navigator.share) return navigator.share({ title: c.nome, text: T`Entre na comunidade "${c.nome}" no LiveCity.`, url }).catch(() => { });
+  try { await navigator.clipboard.writeText(url); copiou = c.id; pintar(); setTimeout(() => { copiou = ''; pintar() }, 5000) } catch { erro = T('Não consegui copiar o link.'); pintar() }
 };
 // Link de convite: abre a comunidade depois que a pessoa entra e termina o cadastro
 function abrirConvite() { const c = guarda.get('lc_convite'); if (!c || !user || !temNome() || pede() || tela) return; guarda.set('lc_convite', null); irCom('com', c) }
@@ -445,11 +447,11 @@ const irCom = (t, c, top) => { menuC = ''; ir(t); comA = c; topA = top || null; 
 // Comunidade do bairro guarda só a região (~2 km), nunca o ponto de quem criou
 const regiao = q => ({ lat: Math.round(q.lat * 50) / 50, lng: Math.round(q.lng * 50) / 50 });
 const distCom = c => minha && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? dist(minha, c) : Infinity;
-const IDEIAS = [['Vizinhos daqui', 'Novidades e ajuda entre quem mora perto', 1], ['Onde comer por aqui', 'Dicas de lugares bons e baratos', 1], ['Cachorros do bairro', 'Passeios, fotos e cães perdidos', 1], ['Futebol de fim de semana', 'Para fechar o time', 1], ['Mães e pais do bairro', 'Escola, passeio e desabafo', 1], ['Eu odeio acordar cedo', 'Só mais cinco minutos']];
+const IDEIAS = [[T('Vizinhos daqui'), T('Novidades e ajuda entre quem mora perto'), 1], [T('Onde comer por aqui'), T('Dicas de lugares bons e baratos'), 1], [T('Cachorros do bairro'), T('Passeios, fotos e cães perdidos'), 1], [T('Futebol de fim de semana'), T('Para fechar o time'), 1], [T('Mães e pais do bairro'), T('Escola, passeio e desabafo'), 1], [T('Eu odeio acordar cedo'), T('Só mais cinco minutos')]];
 const sou = c => !!minhasC?.some(m => m.com == c);
 const ficha = (c, titulo, tom) => { const { nome, cor, foto } = euPessoa(); return { uid: user.uid, com: c, titulo, tom, nome, cor, foto, em: F.serverTimestamp() } };
 const criarCom = unica(async () => {
-  const nome = junta(rascC.nome), sobre = junta(rascC.sobre); erro = nome.length < 3 ? 'O nome precisa de pelo menos 3 letras.' : reprova(nome) || reprova(sobre); if (erro) return;
+  const nome = junta(rascC.nome), sobre = junta(rascC.sobre); erro = nome.length < 3 ? T('O nome precisa de pelo menos 3 letras.') : reprova(nome) || reprova(sobre); if (erro) return;
   const usados = new Set((minhasC || []).map(m => m.com)); let n = +guarda.get('lc_ncom_' + user.uid) || 0;
   for (; n < 20; n++) {
     const id = user.uid + '_' + n; if (usados.has(id) || (await F.getDoc(F.doc(db, 'comunidades', id))).exists()) continue;
@@ -457,14 +459,14 @@ const criarCom = unica(async () => {
     b.set(F.doc(db, 'participa', id + '_' + user.uid), ficha(id, nome, rascC.cor)); await b.commit();
     guarda.set('lc_ncom_' + user.uid, n + 1); rascC = null; return irCom('com', id);
   }
-  erro = 'Você já criou o máximo de 20 comunidades.';
+  erro = T('Você já criou o máximo de 20 comunidades.');
 });
 const entrarSair = c => unica(async () => {
   const dentro = sou(c.id), b = F.writeBatch(db), m = F.doc(db, 'participa', c.id + '_' + user.uid);
   b.update(F.doc(db, 'comunidades', c.id), { total: F.increment(dentro ? -1 : 1) }); dentro ? b.delete(m) : b.set(m, ficha(c.id, c.nome, c.cor)); await b.commit();
 });
 const criarTop = unica(async () => {
-  const titulo = junta(rascT.titulo), texto = junta(rascT.texto); erro = titulo.length < 3 ? 'Escreva o assunto do tópico.' : reprova(titulo) || reprova(texto); if (erro) return;
+  const titulo = junta(rascT.titulo), texto = junta(rascT.texto); erro = titulo.length < 3 ? T('Escreva o assunto do tópico.') : reprova(titulo) || reprova(texto); if (erro) return;
   const t = F.serverTimestamp(), r = await F.addDoc(F.collection(db, 'comunidades', comA, 'topicos'), { de: user.uid, nome: perfil.nome, titulo, texto, em: t, ult: t, n: 0, ur: '', denuncias: [] }); rascT = null; irCom('topico', comA, r.id);
 });
 const responderTop = tentar(async () => {
@@ -479,7 +481,7 @@ const encerrar = c => tentar(async () => { await F.updateDoc(F.doc(db, 'comunida
 const selo = (nome, cor, cls = '') => { const f = el('div', { className: 'foto selo ' + cls, textContent: String(nome || '?').trim().charAt(0).toUpperCase() }); f.style.backgroundColor = /^#[0-9a-f]{6}$/i.test(cor) ? cor : CORES[3]; return f };
 const SVG_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg>', SVG_V = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6 8.500 12l6 6"/></svg>';
 const redondo = (svg, id, nome, fn) => { const b = el('button', { className: 'x', ariaLabel: nome, onclick: fn }); if (id) b.id = id; b.innerHTML = svg; return b };
-const voltar = fn => redondo(SVG_V, 'volta', 'Voltar', fn);
+const voltar = fn => redondo(SVG_V, 'volta', T('Voltar'), fn);
 const conta = (n, um, varios) => `${n} ${n == 1 ? um : varios}`;
 const linhaCom = (id, nome, cor, sub) => el('button', { id: 'co' + id, className: 'linha', onclick: () => irCom('com', id) }, selo(nome, cor), el('span', {}, el('b', { textContent: nome }), ...sub ? [el('small', { textContent: sub })] : []));
 
@@ -496,18 +498,18 @@ function convidar() { convida = true; guarda.set('lc_disc_visto', user.uid); ir(
 function gps() {
   if (NATIVO) {
     if (!guarda.get('lc_gpsok')) { if (tela != 'gpsaviso') queueMicrotask(() => ir('gpsaviso')); return false }
-    if (watch == null) { watch = 'nativo'; seguir(chegou, k => { if (k == 1) { pararGps(); mudar('nada')(); erro = 'O LiveCity está sem permissão de localização.'; ir('gpsnegado') } else if (!minha) erro = 'Procurando o sinal de localização.'; pintar() }) }
+    if (watch == null) { watch = 'nativo'; seguir(chegou, k => { if (k == 1) { pararGps(); mudar('nada')(); erro = T('O LiveCity está sem permissão de localização.'); ir('gpsnegado') } else if (!minha) erro = T('Procurando o sinal de localização.'); pintar() }) }
     guarda.set('lc_gps', '1'); return true;
   }
-  if (!navigator.geolocation) { erro = 'Este navegador não informa localização.'; return false }
+  if (!navigator.geolocation) { erro = T('Este navegador não informa localização.'); return false }
   if (watch != null) navigator.geolocation.clearWatch(watch);
   watch = navigator.geolocation.watchPosition(q => chegou(q.coords), e => {
-    if (e.code == 1) { pararGps(); mudar('nada')(); erro = 'Localização bloqueada. Permita a localização para este site nos ajustes do navegador ou do celular.' } else if (!minha) erro = 'Procurando o sinal de localização.'; pintar();
+    if (e.code == 1) { pararGps(); mudar('nada')(); erro = T('Localização bloqueada. Permita a localização para este site nos ajustes do navegador ou do celular.') } else if (!minha) erro = T('Procurando o sinal de localização.'); pintar();
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
   guarda.set('lc_gps', '1'); return true;
 }
 function pararGps() { if (NATIVO) parar(); else if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; minha = null; guarda.set('lc_gps', null) }
-function chegou(c) { const primeira = !minha; if (erro.startsWith('Procurando')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; descobrir(); publicar(); passar(); procurar(); pintar(); if (primeira && tela == 'alerta') miraEmMim() }
+function chegou(c) { const primeira = !minha; if (erro == T('Procurando o sinal de localização.')) erro = ''; minha = { lat: c.latitude, lng: c.longitude, prec: c.accuracy || 0 }; descobrir(); publicar(); passar(); procurar(); pintar(); if (primeira && tela == 'alerta') miraEmMim() }
 // O que amigos leem quando a pessoa está no trabalho, só se ela ligou isso em Lugares
 let semExtra = false;
 const fraseTrab = t => `Trabalhando ${t.prep} ${t.nome}`;
@@ -544,7 +546,7 @@ const statusAgora = () => { const g = meuA(); return g.st && g.stAte > Date.now(
 const republicar = () => { ultExato = ultArea = null; publicar(); pintar() };
 function escondido() { const g = meuA(), m = meus(); return minha ? Math.max(0, ...['casa', 'trabalho'].map(k => m[k] && dist(m[k], minha) < 200 ? g.some[k] || 0 : 0)) : 0 } // 0 visível, 1 some para desconhecidos, 2 some para todos
 const mudarPrazo = h => () => { const g = meuA(), f = new Date(); f.setHours(23, 59, 59, 0); g.ate = h == 'dia' ? +f : h ? Date.now() + h * 36e5 : 0; g.prazo = h; guardarA(); republicar() };
-const horaCurta = ms => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const horaCurta = ms => new Date(ms).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
 const chips = (l, atual, fn, pre) => el('div', { className: 'partes' }, ...l.map(([k, t]) => { const b = botao(pre + k, t, fn(k), 'esc'); b.setAttribute('aria-pressed', atual == k); return b }));
 // ---- Prefeito do lugar: quem mais dias fez check-in ali. Só entra na disputa quem ligou; saúde, igreja, escola, casa e trabalho ficam fora
 const SEM_PREF = ['casa', 'trabalho', 'saude', 'farmacia', 'igreja', 'escola', 'estudo'], disputo = () => guarda.get('lc_pref') == user.uid;
@@ -564,23 +566,23 @@ const mudarDisputa = tentar(async () => {
   for (const c of ['prefeitos', 'visitas']) for (const d of (await F.getDocs(F.query(F.collection(db, c), F.where('uid', '==', user.uid)))).docs) await F.deleteDoc(d.ref);
   guarda.set('lc_pref', null); minhasP = null; prefs.clear();
 });
-const chaveDisputa = () => el('label', { className: 'chave' }, 'Disputar a prefeitura dos lugares', el('input', { type: 'checkbox', id: 'lpref', checked: disputo(), onchange: mudarDisputa }));
+const chaveDisputa = () => el('label', { className: 'chave' }, T('Disputar a prefeitura dos lugares'), el('input', { type: 'checkbox', id: 'lpref', checked: disputo(), onchange: mudarDisputa }));
 function blocoPref(l) {
   const k = chaveL(l); if (!k) return []; const q = prefeito(k); if (q === null) return []; const eu = q && q.uid == user.uid;
-  return [el('h3', { textContent: 'Prefeito do lugar' }), q && !improprio(String(q.nome)) ? el('button', { id: 'gpref', className: 'linha', onclick: () => eu ? ir('eu') : abrir(q.uid) }, foto({ ...limpaPerfil(q), uid: q.uid }), el('span', {}, el('b', { textContent: eu ? 'Você' : String(q.nome).slice(0, 16) }), el('small', { textContent: conta(q.n, 'dia', 'dias') + ' de visita' }))) : p('Ninguém ainda. Faça check-in em 2 dias diferentes e o cargo é seu.'), ...disputo() ? [] : [chaveDisputa(), p('Todos veem seu nome e quantos dias você foi ao lugar.')]];
+  return [el('h3', { textContent: T('Prefeito do lugar') }), q && !improprio(String(q.nome)) ? el('button', { id: 'gpref', className: 'linha', onclick: () => eu ? ir('eu') : abrir(q.uid) }, foto({ ...limpaPerfil(q), uid: q.uid }), el('span', {}, el('b', { textContent: eu ? T('Você') : String(q.nome).slice(0, 16) }), el('small', { textContent: conta(q.n, T('dia'), T('dias')) + T(' de visita') }))) : p(T('Ninguém ainda. Faça check-in em 2 dias diferentes e o cargo é seu.')), ...disputo() ? [] : [chaveDisputa(), p(T('Todos veem seu nome e quantos dias você foi ao lugar.'))]];
 }
 // ---- Medalhas: calculadas dos check-ins e do uso, só neste aparelho. Depois de ganha, não se perde
 const difer = f => new Set(meus().visitas.filter(f).map(v => v.id)).size, vis = f => meus().visitas.filter(f).length, horaV = v => new Date(v.em).getHours();
 const MEDALHAS = [
-  ['fogo7', 'Uma semana', 'Abra o app 7 dias seguidos', 7, () => seq().max, '#e8710a', 'M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.500 1.500 2 2 2C11 8 11 5.500 12 3Z'],
-  ['fogo30', 'Um mês inteiro', 'Abra o app 30 dias seguidos', 30, () => seq().max, '#d93025', 'M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.500 1.500 2 2 2C11 8 11 5.500 12 3Z'],
-  ['padaria', 'Pão quentinho', 'Faça check-in em 10 padarias ou cafés', 10, () => difer(v => ['padaria', 'cafe', 'Cafeteria', 'Café'].includes(v.tipo) || /padaria|panificadora/i.test(v.nome)), '#a4561c', 'M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 10.500h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3'],
-  ['praca', 'Rei da praça', 'Faça check-in em 5 praças ou parques', 5, () => difer(v => v.tipo == 'parque' || /pra[çc]a|parque/i.test(v.nome)), '#188038', 'M12 21v-7M12 3 6 14h12Z'],
-  ['treino', 'Tá pago', 'Faça 10 check-ins na academia', 10, () => vis(v => v.tipo == 'academia' || /academia|crossfit/i.test(v.nome)), '#00838f', 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'],
-  ['garfo', 'Bom de garfo', 'Conheça 10 restaurantes', 10, () => difer(v => v.tipo == 'comida'), '#1a73e8', 'M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 3c-2 1-3 3.500-3 6.500V13h3M17 3v18'],
-  ['mapa100', 'Desbravador', 'Descubra 100 pedaços do mapa', 100, () => descobertos().size, '#6b46c9', 'M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7ZM9 4v13M15 7v13'],
-  ['cedo', 'Madrugador', 'Rara: check-in entre 4h e 6h da manhã', 1, () => vis(v => horaV(v) >= 4 && horaV(v) < 6), '#c2399a', 'M12 5v3M5 9l2 2M19 9l-2 2M4 17h16M7 17a5 5 0 0 1 10 0M8 21h8'],
-  ['virada', 'Virada 2027', 'Rara: abra o app na virada do ano', 1, () => +(Date.now() >= new Date(2026, 11, 31, 22) && Date.now() < new Date(2027, 0, 1, 6)), '#f5b72e', 'M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3']];
+  ['fogo7', T('Uma semana'), T('Abra o app 7 dias seguidos'), 7, () => seq().max, '#e8710a', 'M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.500 1.500 2 2 2C11 8 11 5.500 12 3Z'],
+  ['fogo30', T('Um mês inteiro'), T('Abra o app 30 dias seguidos'), 30, () => seq().max, '#d93025', 'M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.500 1.500 2 2 2C11 8 11 5.500 12 3Z'],
+  ['padaria', T('Pão quentinho'), T('Faça check-in em 10 padarias ou cafés'), 10, () => difer(v => ['padaria', 'cafe', 'Cafeteria', 'Café'].includes(v.tipo) || /padaria|panificadora/i.test(v.nome)), '#a4561c', 'M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 10.500h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3'],
+  ['praca', T('Rei da praça'), T('Faça check-in em 5 praças ou parques'), 5, () => difer(v => v.tipo == 'parque' || /pra[çc]a|parque/i.test(v.nome)), '#188038', 'M12 21v-7M12 3 6 14h12Z'],
+  ['treino', T('Tá pago'), T('Faça 10 check-ins na academia'), 10, () => vis(v => v.tipo == 'academia' || /academia|crossfit/i.test(v.nome)), '#00838f', 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'],
+  ['garfo', T('Bom de garfo'), T('Conheça 10 restaurantes'), 10, () => difer(v => v.tipo == 'comida'), '#1a73e8', 'M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 3c-2 1-3 3.500-3 6.500V13h3M17 3v18'],
+  ['mapa100', T('Desbravador'), T('Descubra 100 pedaços do mapa'), 100, () => descobertos().size, '#6b46c9', 'M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7ZM9 4v13M15 7v13'],
+  ['cedo', T('Madrugador'), T('Rara: check-in entre 4h e 6h da manhã'), 1, () => vis(v => horaV(v) >= 4 && horaV(v) < 6), '#c2399a', 'M12 5v3M5 9l2 2M19 9l-2 2M4 17h16M7 17a5 5 0 0 1 10 0M8 21h8'],
+  ['virada', T('Virada 2027'), T('Rara: abra o app na virada do ano'), 1, () => +(Date.now() >= new Date(2026, 11, 31, 22) && Date.now() < new Date(2027, 0, 1, 6)), '#f5b72e', 'M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3']];
 let medG = null, seqG = null;
 const lerG = k => { try { return JSON.parse(guarda.get(k + user.uid)) } catch { return null } };
 function seq() { if (seqG?.uid != user.uid) seqG = { dia: 0, n: 0, max: 0, ...lerG('lc_seq_'), uid: user.uid }; const h = hoje(); if (seqG.dia != h) { seqG.n = seqG.dia == h - 1 ? seqG.n + 1 : 1; seqG.dia = h; seqG.max = Math.max(seqG.max, seqG.n); guarda.set('lc_seq_' + user.uid, JSON.stringify(seqG)) } return seqG }
@@ -606,14 +608,14 @@ function desenharNevoa() {
 let ultAp = 0, aparelhos = null, apA = null;
 const idAp = () => { let i = guarda.get('lc_aparelho'); if (!/^[a-z0-9]{6,16}$/.test(i || '')) guarda.set('lc_aparelho', i = Math.random().toString(36).slice(2, 12).padEnd(6, '0')); return user.uid + '_' + i };
 const apLigado = () => guarda.get('lc_achar') == user.uid;
-const nomeAp = () => { const a = navigator.userAgent; return /iPhone/.test(a) ? 'iPhone' : /iPad/.test(a) ? 'iPad' : /Android/.test(a) ? 'Celular Android' : /Windows/.test(a) ? 'Computador Windows' : /Mac/.test(a) ? 'Mac' : 'Outro aparelho' };
+const nomeAp = () => { const a = navigator.userAgent; return /iPhone/.test(a) ? 'iPhone' : /iPad/.test(a) ? 'iPad' : /Android/.test(a) ? T('Celular Android') : /Windows/.test(a) ? T('Computador Windows') : /Mac/.test(a) ? 'Mac' : T('Outro aparelho') };
 const salvarAp = () => grava(F.doc(db, 'aparelhos', idAp()), { uid: user.uid, nome: nomeAp(), lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec), em: F.serverTimestamp(), ...bateria == null ? {} : { bat: bateria } });
 function aparelho(t) { if (!apLigado() || t - ultAp < 60000) return; ultAp = t; salvarAp().catch(e => console.warn(e)) }
 async function verAps() { try { const s = await F.getDocs(F.query(F.collection(db, 'aparelhos'), F.where('uid', '==', user.uid))); aparelhos = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => Number.isFinite(d.lat) && Number.isFinite(d.lng)).sort((a, b) => quando(b.em) - quando(a.em)) } catch (e) { falha(e); aparelhos = [] } pintar() }
 const irAchar = () => { ir('achar'); aparelhos = null; if (watch == null && apLigado()) gps(); verAps() };
 const ligarAp = tentar(async () => {
   if (apLigado()) { await F.deleteDoc(F.doc(db, 'aparelhos', idAp())); guarda.set('lc_achar', null) }
-  else { if (!minha) { if (watch == null) gps(); erro = erro || 'Procurando sua localização. Toque de novo em alguns segundos.'; return } await salvarAp(); ultAp = Date.now(); guarda.set('lc_achar', user.uid) }
+  else { if (!minha) { if (watch == null) gps(); erro = erro || T('Procurando sua localização. Toque de novo em alguns segundos.'); return } await salvarAp(); ultAp = Date.now(); guarda.set('lc_achar', user.uid) }
   await verAps();
 });
 const mudar = m => tentar(async () => {
@@ -649,9 +651,9 @@ function recebeDisc(x) { disc = x; prova = null; guarda.set('lc_prova', null); u
 
 // ---- Lugares: visitas e trabalho ficam só neste aparelho, separados por conta
 let lug = null, mapaLug = null, buscando = false, semBusca = 0;
-const FIXOS = [['casa', 'Sua casa', 'Minha casa é aqui', 'Esquecer minha casa'], ['trabalho', 'Seu trabalho', 'Meu trabalho é aqui', 'Esquecer meu trabalho']];
+const FIXOS = [['casa', 'Sua casa', T('Minha casa é aqui'), T('Esquecer minha casa')], ['trabalho', 'Seu trabalho', T('Meu trabalho é aqui'), T('Esquecer meu trabalho')]];
 const VAZIO = () => ({ ligado: false, casa: null, trabalho: null, visitas: [], marcados: [] });
-const nomeTipo = t => Object.hasOwn(TIPOS_LUGAR, t) ? TIPOS_LUGAR[t] : TIPOS_MAPA[t]?.[0] || t; // lugar marcado à mão usa o próprio nome como tipo
+const nomeTipo = t => TD(Object.hasOwn(TIPOS_LUGAR, t) ? TIPOS_LUGAR[t] : TIPOS_MAPA[t]?.[0] || t); // lugar marcado à mão usa o próprio nome como tipo
 let buscaLug = '';
 function meus() { if (lug?.uid != user.uid) { lug = { ...VAZIO(), uid: user.uid }; try { Object.assign(lug, JSON.parse(guarda.get('lc_lugares_' + user.uid)) || {}) } catch { } } return lug }
 const guardarLug = () => guarda.set('lc_lugares_' + user.uid, JSON.stringify(lug));
@@ -680,24 +682,24 @@ function contarLugar(l) {
 const conquistar = tentar(async () => {
   if (enviando || !carteira || novosLug() < META) return; enviando = true; pintar();
   try {
-    if ((carteira.diac || 0) >= hoje()) { erro = 'Só dá para resgatar uma conquista por dia. Volte amanhã.'; return }
+    if ((carteira.diac || 0) >= hoje()) { erro = T('Só dá para resgatar uma conquista por dia. Volte amanhã.'); return }
     await F.setDoc(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo + 1, conq: (carteira.conq || 0) + 1, diac: hoje(), op: 'lugares', ref: '' });
     meus().pagos = (meus().pagos || 0) + 1; guardarLug(); ir('conquista');
   } finally { enviando = false }
 });
-const explorador = () => { const n = Math.min(novosLug(), META), b = el('i'); b.style.width = n / META * 100 + '%'; return el('div', { className: 'meta' }, el('div', {}, el('b', { textContent: 'Conquista Explorador' + (carteira?.conq ? ' ' + (carteira.conq + 1) : '') }), el('small', { textContent: `${n} de ${META} lugares novos` })), el('div', { className: 'prog' }, b), n < META ? el('small', { textContent: 'Vale 1 rubi. Cada lugar conta uma vez.' }) : botao('mconq', 'Resgatar 1 rubi', conquistar, enviando ? 'pri espera' : 'pri')) };
+const explorador = () => { const n = Math.min(novosLug(), META), b = el('i'); b.style.width = n / META * 100 + '%'; return el('div', { className: 'meta' }, el('div', {}, el('b', { textContent: T('Conquista Explorador') + (carteira?.conq ? ' ' + (carteira.conq + 1) : '') }), el('small', { textContent: T`${n} de ${META} lugares novos` })), el('div', { className: 'prog' }, b), n < META ? el('small', { textContent: T('Vale 1 rubi. Cada lugar conta uma vez.') }) : botao('mconq', T('Resgatar 1 rubi'), conquistar, enviando ? 'pri espera' : 'pri')) };
 const medalha = n => { const s = el('i', { className: 'medalha' }); s.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#f5b72e"/><circle cx="60" cy="60" r="44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><path d="M60 92C44 74 36 64 36 52a24 24 0 0 1 48 0c0 12-8 22-24 40Z" fill="#fff"/><path d="M60 40l3.700 7.600 8.300 1.200-6 5.900 1.400 8.300L60 59l-7.400 4 1.400-8.300-6-5.900 8.300-1.200Z" fill="#f5b72e"/></svg>'; return s };
 // Nome do trabalho: a frase só vai para os amigos se a pessoa tocar em mostrar
 let rascTr = null;
 const guardarTrab = mostra => () => {
-  const nome = junta(rascTr.nome).slice(0, 30); erro = nome.length < 2 ? 'Escreva o nome do trabalho.' : reprova(nome); if (erro) return pintar();
+  const nome = junta(rascTr.nome).slice(0, 30); erro = nome.length < 2 ? T('Escreva o nome do trabalho.') : reprova(nome); if (erro) return pintar();
   Object.assign(meus().trabalho, { nome, prep: rascTr.prep, mostra }); rascTr = null; guardarLug(); ultExato = null; publicar(); pintar();
 };
 function blocoTrab(t) {
-  if (t.nome && !rascTr) return [el('h3', { textContent: 'Seu trabalho' }), el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: fraseTrab(t) }), el('small', { textContent: t.mostra ? 'Amigos veem quando você está lá com o app aberto' : 'Só você vê' })), botao('tmuda', 'Mudar', () => { rascTr = { nome: t.nome, prep: t.prep }; pintar() }, 'sec'))];
-  rascTr ??= { nome: '', prep: 'na' }; const v = () => `${perfil.nome} está ${fraseTrab({ nome: junta(rascTr.nome) || '…', prep: rascTr.prep }).toLowerCase().slice(0, 12)}${fraseTrab({ nome: junta(rascTr.nome) || '…', prep: rascTr.prep }).slice(12)}`;
-  return [el('h3', { textContent: 'Onde você trabalha?' }), el('input', { id: 'tnome', className: 'txt', maxLength: 30, autocomplete: 'off', placeholder: 'Nome do trabalho', ariaLabel: 'Nome do trabalho', value: rascTr.nome, oninput: e => { rascTr.nome = e.target.value; const x = $('tfrase'); if (x) x.textContent = v() } }),
-    el('div', { className: 'partes' }, ...['na', 'no', 'em'].map(k => { const b = botao('tp' + k, k, () => { rascTr.prep = k; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascTr.prep == k); return b })), el('p', { id: 'tfrase', textContent: v() }), botao('tmostra', 'Mostrar para amigos quando eu estiver lá', guardarTrab(true)), botao('tso', 'Guardar só para mim', guardarTrab(false), 'sec')];
+  if (t.nome && !rascTr) return [el('h3', { textContent: T('Seu trabalho') }), el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: TD(fraseTrab(t)) }), el('small', { textContent: t.mostra ? T('Amigos veem quando você está lá com o app aberto') : T('Só você vê') })), botao('tmuda', T('Mudar'), () => { rascTr = { nome: t.nome, prep: t.prep }; pintar() }, 'sec'))];
+  rascTr ??= { nome: '', prep: EN ? 'em' : 'na' }; const v = () => EN ? `${perfil.nome} is working at ${junta(rascTr.nome) || '…'}` : `${perfil.nome} está ${fraseTrab({ nome: junta(rascTr.nome) || '…', prep: rascTr.prep }).toLowerCase().slice(0, 12)}${fraseTrab({ nome: junta(rascTr.nome) || '…', prep: rascTr.prep }).slice(12)}`;
+  return [el('h3', { textContent: T('Onde você trabalha?') }), el('input', { id: 'tnome', className: 'txt', maxLength: 30, autocomplete: 'off', placeholder: T('Nome do trabalho'), ariaLabel: T('Nome do trabalho'), value: rascTr.nome, oninput: e => { rascTr.nome = e.target.value; const x = $('tfrase'); if (x) x.textContent = v() } }),
+    ...EN ? [] : [el('div', { className: 'partes' }, ...['na', 'no', 'em'].map(k => { const b = botao('tp' + k, k, () => { rascTr.prep = k; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascTr.prep == k); return b }))], el('p', { id: 'tfrase', textContent: v() }), botao('tmostra', T('Mostrar para amigos quando eu estiver lá'), guardarTrab(true)), botao('tso', T('Guardar só para mim'), guardarTrab(false), 'sec')];
 }
 const jaFoi = l => meus().visitas.some(v => v.id == l.id && Date.now() - v.em < 4 * 3600000);
 const palpite = () => {
@@ -712,10 +714,10 @@ const marcar = nome => {
 };
 const visitar = l => () => { const m = meus(); if (!jaFoi(l)) m.visitas = [{ id: l.id, tipo: l.tipo, nome: l.nome, em: Date.now() }, ...m.visitas].slice(0, 300); contarLugar(l); guardarLug(); contarVisita(l).catch(e => console.warn(e)); if (!['casa', 'trabalho'].includes(l.tipo) && !reprova(l.nome)) anotar(`Fez check-in: ${l.nome}`); pintar() };
 const ligarLug = () => { meus().ligado = true; guardarLug(); semBusca = 0; if (watch == null) gps(); procurar(); pintar() };
-const dia = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+const dia = ms => new Date(ms).toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
 
 // ---- Últimos movimentos e SOS. O registro nasce neste aparelho, com o app aberto, e só vai para quem a pessoa escolher
-const QUEM = { familia: 'sua família', amigos: 'todos os seus amigos' }, DIA24 = 864e5;
+const QUEM = { familia: T('sua família'), amigos: T('todos os seus amigos') }, DIA24 = 864e5;
 let perguntouT = false, viuC = false, meuP = null, ouvPassos = new Map(), passosDe = new Map(), bateria = null, batEnv = null, sosA = null, sosT = 0, cartaoM = null, cartaoT = 0, abriu = false, confirmados = new Set();
 function meuC() { if (meuP?.uid != user.uid) { meuP = { para: 'nada', l: [], onde: '', visto: 0, sos: null }; try { Object.assign(meuP, JSON.parse(guarda.get('lc_passos_' + user.uid)) || {}) } catch { } meuP.uid = user.uid } return meuP }
 const guardarC = () => guarda.set('lc_passos_' + user.uid, JSON.stringify(meuC()));
@@ -742,7 +744,7 @@ function movs() {
   return g.sort((a, b) => b.em - a.em);
 }
 const quemMov = x => x.ia ? x.ia.nome : nomeDe(x.u);
-const resumoMov = () => { const g = movs(), x = g.find(x => x.fam) || g.find(x => !x.ia) || g[0]; return x ? `${quemMov(x)}: ${x.txt}, ${ha(x.em)}` : 'Chegadas, saídas e check-ins' };
+const resumoMov = () => { const g = movs(), x = g.find(x => x.fam) || g.find(x => !x.ia) || g[0]; return x ? `${quemMov(x)}: ${TD(x.txt)}, ${ha(x.em)}` : T('Chegadas, saídas e check-ins') };
 async function mandarPassos() {
   const c = meuC(), r = F.doc(db, 'passos', user.uid), vis = c.para != 'nada' && modo != 'nada', para = c.sos?.para || c.para;
   if (!vis && !c.sos) return F.deleteDoc(r);
@@ -782,14 +784,14 @@ navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.le
 function mostrarCartao(l) { cartaoM = l; clearTimeout(cartaoT); cartaoT = setTimeout(() => { cartaoM = null; pintar() }, 14000) }
 function avisos() {
   const c = $('cartao'), s = $('faixasos'); if (!user || !temNome()) { c.hidden = s.hidden = true; return }
-  const u = [...passosDe.keys()].find(sosDe), meuSos = meuC().sos; s.hidden = !u && !meuSos || ['sos', 'socorro'].includes(tela); s.textContent = u ? `SOS de ${nomeDe(u)}. Toque para ver` : 'Seu SOS está ligado'; s.onclick = () => u ? verSos(u) : irSos();
+  const u = [...passosDe.keys()].find(sosDe), meuSos = meuC().sos; s.hidden = !u && !meuSos || ['sos', 'socorro'].includes(tela); s.textContent = u ? T`SOS de ${nomeDe(u)}. Toque para ver` : T('Seu SOS está ligado'); s.onclick = () => u ? verSos(u) : irSos();
   if (!abriu && !carregando && !tela && !convida) { abriu = true; setTimeout(() => { if (!user || cartaoM) return; const g = movs(), re = g.filter(x => !x.ia); re.sort((a, b) => !!b.fam - !!a.fam || b.em - a.em); const l = [...re.slice(0, 3), ...g.filter(x => x.ia)].slice(0, 3); if (l.length) { mostrarCartao(l); pintar() } }, 1500) }
   if (!carregando) conferirMedalhas();
   c.hidden = !cartaoM || !!tela; $('longe').classList.toggle('sai', !c.hidden); if (c.hidden) return; const k = cartaoM.map(x => x.medalha || x.prefeito || (x.u || x.ia.id) + x.em).join(); if (c.dataset.k == k) return; c.dataset.k = k;
-  const x = redondo(SVG_X, '', 'Fechar', () => { cartaoM = null; pintar() });
-  if (cartaoM[0].prefeito) return c.replaceChildren(el('div', {}, el('b', { textContent: 'Você é o prefeito!' }), x), el('p', { textContent: cartaoM[0].prefeito }));
-  if (cartaoM[0].medalha) return c.replaceChildren(el('div', {}, el('b', { textContent: 'Medalha nova' }), x), el('button', { className: 'mov', id: 'cmed', onclick: () => ir('medalhas') }, broche(cartaoM[0].cor, cartaoM[0].ic, 1), el('span', {}, el('b', { textContent: cartaoM[0].nome }))));
-  c.replaceChildren(el('div', {}, el('b', { textContent: 'Últimos movimentos' }), el('button', { id: 'vermov', textContent: 'Ver todos', onclick: () => ir('movimentos') }), x), ...cartaoM.map(m => el('button', { className: 'mov', onclick: () => m.ia ? irIA(m.ia.id) : abrir(m.u) }, foto(m.ia || quemE(m.u)), el('span', {}, el('b', {}, quemMov(m), ...m.ia ? [seloIA()] : []), ' ' + m.txt.charAt(0).toLowerCase() + m.txt.slice(1)), el('small', { textContent: ha(m.em) }))));
+  const x = redondo(SVG_X, '', T('Fechar'), () => { cartaoM = null; pintar() });
+  if (cartaoM[0].prefeito) return c.replaceChildren(el('div', {}, el('b', { textContent: T('Você é o prefeito!') }), x), el('p', { textContent: cartaoM[0].prefeito }));
+  if (cartaoM[0].medalha) return c.replaceChildren(el('div', {}, el('b', { textContent: T('Medalha nova') }), x), el('button', { className: 'mov', id: 'cmed', onclick: () => ir('medalhas') }, broche(cartaoM[0].cor, cartaoM[0].ic, 1), el('span', {}, el('b', { textContent: cartaoM[0].nome }))));
+  c.replaceChildren(el('div', {}, el('b', { textContent: T('Últimos movimentos') }), el('button', { id: 'vermov', textContent: T('Ver todos'), onclick: () => ir('movimentos') }), x), ...cartaoM.map(m => el('button', { className: 'mov', onclick: () => m.ia ? irIA(m.ia.id) : abrir(m.u) }, foto(m.ia || quemE(m.u)), el('span', {}, el('b', {}, quemMov(m), ...m.ia ? [seloIA()] : []), ' ' + (t => t.charAt(0).toLowerCase() + t.slice(1))(TD(m.txt))), el('small', { textContent: ha(m.em) }))));
 }
 
 // ---- Desenho
@@ -800,7 +802,7 @@ const ir = t => {
   aberta = null; rascF = ''; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
 const abrir = u => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'pessoa' ? volta : null; if (sel != u) secP = ''; sel = u; livre = true; ir('pessoa'); volta = v; const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) } };
 function pino(k, q, nome, raio, classe) {
-  const caixa = el('div', { className: classe }, foto(q), el('span', { textContent: nome }), ...q.st ? [el('em', { textContent: q.st })] : []);
+  const caixa = el('div', { className: classe }, foto(q), el('span', { textContent: nome }), ...q.st ? [el('em', { textContent: TD(q.st) })] : []);
   const icon = L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), chave = [q.cor, q.foto, q.disc, nome, classe, estrelas.get(q.uid), q.st].join();
   let m = pinos[k];
   if (!m) {
@@ -820,7 +822,7 @@ function enquadrar() {
 function desenhar() {
   mapa.invalidateSize({ animate: false });
   const lista = pessoas().filter(x => x.amigo || famoso(x.uid) || x.uid == sel || noRaio(x)), vivos = new Set(lista.map(x => x.uid));
-  if (minha) { pino('eu', { ...minha, ...euFoto(), st: user && statusAgora() }, 'Você', minha.prec, 'meu'); vivos.add('eu') }
+  if (minha) { pino('eu', { ...minha, ...euFoto(), st: user && statusAgora() }, T('Você'), minha.prec, 'meu'); vivos.add('eu') }
   for (const x of lista) pino(x.uid, x, x.nome, x.exato ? x.prec : 300, (x.amigo ? 'amigo' : x.exato ? '' : 'longe') + (x.uid == sel ? ' sel' : '') + (Date.now() - x.em < 120000 ? ' on' : ' dorme')); // ativo: atualizou há menos de 2 min
   for (const k in pinos) if (!vivos.has(k)) { pinos[k].raio.remove(); pinos[k].remove(); delete pinos[k] }
   agrupar(); desenharPlacas(); desenharFotos(); const quem = minha ? 'eu' : lista.filter(x => x.amigo).map(x => x.uid).sort().join(); if (quem && !livre && quem != enquadrado) { enquadrado = quem; enquadrar() }
@@ -862,7 +864,7 @@ function agrupar() {
     for (const [, m] of q) m.getElement()?.classList.add('junto');
     if (!grupos[id]) {
       const caixa = el('div', { className: 'bando' }, el('div', {}, ...q.slice(0, 3).map(([k]) => foto(k.startsWith('ia:') ? morador(k.slice(3)) : quemE(k)))), el('span', { textContent: `${nome} +${n - 1}` }));
-      grupos[id] = L.marker(ll, { icon: L.divIcon({ className: 'pino', html: caixa, iconSize: [130, 72], iconAnchor: [65, 24] }), alt: `Grupo com ${n} pessoas: ${nome} e mais ${n - 1}` }).addTo(mapa).on('click', () => {
+      grupos[id] = L.marker(ll, { icon: L.divIcon({ className: 'pino', html: caixa, iconSize: [130, 72], iconAnchor: [65, 24] }), alt: T`Grupo com ${n} pessoas: ${nome} e mais ${n - 1}` }).addTo(mapa).on('click', () => {
         const b = L.latLngBounds(q.map(([, m]) => m.getLatLng())), z = Math.min(mapa.getBoundsZoom(b, false, L.point(140, 260)), 18);
         if (z > mapa.getZoom()) { livre = true; mapa.setView(b.getCenter(), z) } else { grupoA = q.map(x => x[0]); ir('grupo') }
       });
@@ -873,31 +875,31 @@ function agrupar() {
 }
 const pedidos = () => [...amizades].filter(([, a]) => a.status == 'pendente' && a.de != user.uid);
 const quemE = u => ({ ...pessoa(u) || perfis.get(u) || { nome: nomeDe(u), cor: CORES[3] }, uid: u }), euFoto = () => ({ ...euPessoa(), uid: user?.uid });
-const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), ...extra ? [extra] : [], redondo(SVG_X, 'fechar', 'Fechar', () => { const v = volta || (tela == 'minhaloja' ? ['config', comA, topA, postA, convA] : null); ir(''); if (v) { [tela, comA, topA, postA, convA] = v; pintar() } }));
-const situacao = (x, semSt) => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? 'Fora do mapa agora' : x.exato ? [!semSt && x.st, x.faz, d && 'a ' + d, 'atualizado ' + ha(x.em)].filter(Boolean).join(', ') : d ? `por perto, a cerca de ${d}` : 'área aproximada' };
+const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), ...extra ? [extra] : [], redondo(SVG_X, 'fechar', T('Fechar'), () => { const v = volta || (tela == 'minhaloja' ? ['config', comA, topA, postA, convA] : null); ir(''); if (v) { [tela, comA, topA, postA, convA] = v; pintar() } }));
+const situacao = (x, semSt) => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? T('Fora do mapa agora') : x.exato ? [!semSt && TD(x.st), TD(x.faz), d && T`a ${d}`, T('atualizado ') + ha(x.em)].filter(Boolean).join(', ') : d ? T`por perto, a cerca de ${d}` : T('área aproximada') };
 const maiusc = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 const ICONES = { sino: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15ZM10 21h4', olho: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z', passos: 'M5 19h5a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h9M14.500 4 17.500 7l-3 3', casa: 'M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4Z', celular: 'M8 3h8a1.500 1.500 0 0 1 1.500 1.500v15A1.500 1.500 0 0 1 16 21H8a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 8 3ZM11 18h2', escudo: 'M12 3.500 19 6v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6ZM12 8.500v4M12 15.500v.1', loja: 'M4.500 11v9h15v-9M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM10 20v-5h4v5', certo: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.500l2.800 2.800L16 9.500', tema: 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z', idioma: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9S9 6 12 3Z', ia: 'M6 8h12v10H6ZM12 8V4.500M9.500 12.500v1M14.500 12.500v1M3.500 12v3M20.500 12v3', livro: 'M5 4.500h10.500A3.500 3.500 0 0 1 19 8v12H8a3 3 0 0 1-3-3ZM5 17a3 3 0 0 1 3-3h11', ajuda: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.500v.1', cadeado: 'M6 11h12v9H6ZM8.500 11V8a3.500 3.500 0 0 1 7 0v3', papel: 'M6 3.500h8l4 4v13H6ZM14 3.500v4h4M9 12h6M9 16h6', bloqueio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM5.700 5.700l12.600 12.600', conversa: 'M4 5h16v11H10l-4 4v-4H4Z', mural: 'M4 5h16v14H4ZM8 10h8M8 14h5', grupo: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.100.8 3.500 2.700 3.500 5.500', rede: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17', coracao: 'M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15 12 20 12 20Z', mais: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20.500c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500', mapa: 'M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21ZM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z', gota: 'M12 18.500C8.200 14.500 5.500 11.900 5.500 8.500a6.500 6.500 0 0 1 13 0c0 3.400-2.700 6-6.500 10ZM9 8.500a3 3 0 0 1 3-3M7.500 21.500h9', gema: 'M7 4h10l4 5.500L12 20 3 9.500ZM3 9.500h18M9 9.500 12 20l3-10.500', relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.500 2' };
 const icone = k => { const s = el('i'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONES[k]}"/></svg>`; return s };
 // Botões do perfil: função abre outra tela; texto abre a parte aqui embaixo
 const teclas = l => el('div', { className: 'teclas' }, ...l.map(([id, ic, t, v]) => { const b = el('button', { id, onclick: typeof v == 'function' ? v : () => { secP = secP == v ? '' : v; certeza = null; pintar() } }, icone(ic), t); if (typeof v == 'string') b.setAttribute('aria-expanded', secP == v); return b }));
-const engrenagem = () => { const b = el('button', { id: 'econf', className: 'x', ariaLabel: 'Configurações', onclick: () => ir('config') }); b.innerHTML = $('bconf').innerHTML; return b };
-const linhaPessoa = u => el('button', { id: 'ab' + u, className: 'linha' + (amizades.get(u)?.status == 'aceita' ? ' am' : ''), onclick: () => abrir(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), ...pessoa(u)?.exato && pessoa(u).st ? [el('small', { className: 'recado', textContent: pessoa(u).st })] : [], el('small', { textContent: (lacoDe(u)?.ok ? LACOS[lacoDe(u).tipo] + ' · ' : '') + maiusc(situacao(pessoa(u), true)) })));
+const engrenagem = () => { const b = el('button', { id: 'econf', className: 'x', ariaLabel: T('Configurações'), onclick: () => ir('config') }); b.innerHTML = $('bconf').innerHTML; return b };
+const linhaPessoa = u => el('button', { id: 'ab' + u, className: 'linha' + (amizades.get(u)?.status == 'aceita' ? ' am' : ''), onclick: () => abrir(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), ...pessoa(u)?.exato && pessoa(u).st ? [el('small', { className: 'recado', textContent: TD(pessoa(u).st) })] : [], el('small', { textContent: (lacoDe(u)?.ok ? LACOS[lacoDe(u).tipo] + ' · ' : '') + maiusc(situacao(pessoa(u), true)) })));
 let verIAs = false; // a lista de moradores de IA começa recolhida
-const listaIA = l => l.length ? [el('button', { id: 'iaabre', className: 'linha opcao dobra', ariaExpanded: String(verIAs), onclick: () => { verIAs = !verIAs; pintar() } }, el('span', {}, el('b', { textContent: 'Moradores de IA (teste)' }), el('small', { textContent: conta(l.length, 'personagem', 'personagens') })), el('i', { textContent: '›' })), ...verIAs ? l.map(m => linhaIA(m.id)) : []] : [];
-const avisoMural = ([x, c, n]) => el('button', { id: 'nv' + x.id, className: 'nova', textContent: `${[c && conta(c, 'curtida nova', 'curtidas novas'), n && conta(n, 'comentário novo', 'comentários novos')].filter(Boolean).join(' e ')} em ${x.texto ? `"${x.texto.slice(0, 30)}${x.texto.length > 30 ? '…' : ''}"` : 'sua foto'}`, onclick: () => irPost(x.id) });
+const listaIA = l => l.length ? [el('button', { id: 'iaabre', className: 'linha opcao dobra', ariaExpanded: String(verIAs), onclick: () => { verIAs = !verIAs; pintar() } }, el('span', {}, el('b', { textContent: T('Moradores de IA (teste)') }), el('small', { textContent: conta(l.length, T('personagem'), T('personagens')) })), el('i', { textContent: '›' })), ...verIAs ? l.map(m => linhaIA(m.id)) : []] : [];
+const avisoMural = ([x, c, n]) => el('button', { id: 'nv' + x.id, className: 'nova', textContent: T`${[c && conta(c, T('curtida nova'), T('curtidas novas')), n && conta(n, T('comentário novo'), T('comentários novos'))].filter(Boolean).join(T(' e '))} em ${x.texto ? `"${x.texto.slice(0, 30)}${x.texto.length > 30 ? '…' : ''}"` : T('sua foto')}`, onclick: () => irPost(x.id) });
 function novosPedidos() {
   const it = [], ped = pedidos();
-  if (ped.length) it.push(el('h3', { textContent: 'Pedidos de amizade' }), ...ped.map(([u]) => el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) })), botao('ac' + u, 'Aceitar', aceitar(u)), botao('re' + u, 'Recusar', apagar(u), 'sec'))));
-  const pr = propostas(); if (pr.length) it.push(el('h3', { textContent: 'Pedidos de laço' }), ...pr.map(u => { const l = lacoDe(u); return el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: LACOS[l.tipo] })), botao('la' + u, 'Aceitar', laco(u, { ...l, ok: true })), botao('lr' + u, 'Recusar', laco(u), 'sec')) }));
+  if (ped.length) it.push(el('h3', { textContent: T('Pedidos de amizade') }), ...ped.map(([u]) => el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) })), botao('ac' + u, T('Aceitar'), aceitar(u)), botao('re' + u, T('Recusar'), apagar(u), 'sec'))));
+  const pr = propostas(); if (pr.length) it.push(el('h3', { textContent: T('Pedidos de laço') }), ...pr.map(u => { const l = lacoDe(u); return el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: LACOS[l.tipo] })), botao('la' + u, T('Aceitar'), laco(u, { ...l, ok: true })), botao('lr' + u, T('Recusar'), laco(u), 'sec')) }));
   return it;
 }
-const TUTORIAL = [['mapa', 'Este é o mapa', 'Você aparece no centro. Aproxime para ver quem está a até 1 km. Amigos aparecem de qualquer distância.'], ['mais', 'Você decide quem vê você', 'Toque em cima, no meio da tela, e escolha Invisível, Só amigos ou Todos. Em Todos, até desconhecidos veem seu ponto exato.'], ['grupo', 'Faça amigos', 'Toque em alguém no mapa e peça amizade. Depois vocês podem conversar e definir um laço, como casal ou família.'], ['gota', 'Deixe um Drop', 'É uma frase que fica 1 hora no lugar onde você está, e todos veem. Custa 1 rubi.'], ['gema', 'Ganhe rubis', 'Cumpra missões no botão do rubi. Eles valem Drops e itens do avatar.'], ['mural', 'Mural e comunidades', 'No mural você publica texto e fotos. Nas comunidades, conversa sobre o que curte com quem está perto.']];
-const PERGUNTAS_AJUDA = [['Por que não vejo ninguém?', 'Aproxime o mapa. Desconhecidos só aparecem a até 1 km do centro da tela, e só se escolheram "Todos".'], ['Quem vê onde estou?', 'Em "Só amigos", seus amigos veem o ponto exato. Em "Todos", qualquer pessoa com login também vê. Em "Invisível", ninguém vê.'], ['Por que minha posição parou?', 'A posição só atualiza com o LiveCity aberto na tela.'], ['A localização não funciona', 'Nos ajustes do celular, permita a localização para o navegador. Depois feche e abra o LiveCity.'], ['Quem vê os lugares que marco?', 'Só você. Eles ficam guardados neste aparelho. O nome do seu trabalho aparece para amigos apenas se você ligar isso em Lugares.'], ['Como denuncio algo?', 'Abra o Drop, a publicação, o comentário ou a comunidade e toque em Denunciar. Para uma pessoa, toque nela, depois em Mais ou Amizade, e em Bloquear.'], ['O que são os moradores de IA?', 'Personagens de teste, sempre com o selo IA. Não são pessoas. Dá para esconder em Configurações.']];
+const TUTORIAL = [['mapa', T('Este é o mapa'), T('Você aparece no centro. Aproxime para ver quem está a até 1 km. Amigos aparecem de qualquer distância.')], ['mais', T('Você decide quem vê você'), T('Toque em cima, no meio da tela, e escolha Invisível, Só amigos ou Todos. Em Todos, até desconhecidos veem seu ponto exato.')], ['grupo', T('Faça amigos'), T('Toque em alguém no mapa e peça amizade. Depois vocês podem conversar e definir um laço, como casal ou família.')], ['gota', T('Deixe um Drop'), T('É uma frase que fica 1 hora no lugar onde você está, e todos veem. Custa 1 rubi.')], ['gema', T('Ganhe rubis'), T('Cumpra missões no botão do rubi. Eles valem Drops e itens do avatar.')], ['mural', T('Mural e comunidades'), T('No mural você publica texto e fotos. Nas comunidades, conversa sobre o que curte com quem está perto.')]];
+const PERGUNTAS_AJUDA = [[T('Por que não vejo ninguém?'), T('Aproxime o mapa. Desconhecidos só aparecem a até 1 km do centro da tela, e só se escolheram "Todos".')], [T('Quem vê onde estou?'), T('Em "Só amigos", seus amigos veem o ponto exato. Em "Todos", qualquer pessoa com login também vê. Em "Invisível", ninguém vê.')], [T('Por que minha posição parou?'), T('A posição só atualiza com o LiveCity aberto na tela.')], [T('A localização não funciona'), T('Nos ajustes do celular, permita a localização para o navegador. Depois feche e abra o LiveCity.')], [T('Quem vê os lugares que marco?'), T('Só você. Eles ficam guardados neste aparelho. O nome do seu trabalho aparece para amigos apenas se você ligar isso em Lugares.')], [T('Como denuncio algo?'), T('Abra o Drop, a publicação, o comentário ou a comunidade e toque em Denunciar. Para uma pessoa, toque nela, depois em Mais ou Amizade, e em Bloquear.')], [T('O que são os moradores de IA?'), T('Personagens de teste, sempre com o selo IA. Não são pessoas. Dá para esconder em Configurações.')]];
 let passo = 0, rascS = '', enviado = false;
 const mandarSuporte = unica(async () => {
-  const texto = rascS.trim().slice(0, 1000); erro = texto.length < 5 ? 'Escreva um pouco mais.' : ''; if (erro) return;
-  try { await F.setDoc(F.doc(db, 'suporte', user.uid + '_' + Math.floor(Date.now() / 36e5)), { uid: user.uid, nome: perfil.nome, texto, em: F.serverTimestamp() }) } catch (e) { if (e.code != 'permission-denied') throw e; console.warn(e); erro = 'Só dá para mandar uma mensagem por hora. Tente de novo mais tarde.'; return }
+  const texto = rascS.trim().slice(0, 1000); erro = texto.length < 5 ? T('Escreva um pouco mais.') : ''; if (erro) return;
+  try { await F.setDoc(F.doc(db, 'suporte', user.uid + '_' + Math.floor(Date.now() / 36e5)), { uid: user.uid, nome: perfil.nome, texto, em: F.serverTimestamp() }) } catch (e) { if (e.code != 'permission-denied') throw e; console.warn(e); erro = T('Só dá para mandar uma mensagem por hora. Tente de novo mais tarde.'); return }
   rascS = ''; enviado = true;
 });
 const opcao = (id, t, sub, fn, ic) => el('button', { id, className: 'linha opcao', onclick: fn }, ...ic ? [Object.assign(icone(ic), { className: 'ico' })] : [], el('span', {}, el('b', { textContent: t }), ...sub ? [el('small', { textContent: sub })] : []), el('i', { textContent: '›' }));
@@ -905,7 +907,7 @@ const opcao = (id, t, sub, fn, ic) => el('button', { id, className: 'linha opcao
 let buscaG = '', lugarG = null, pinoG = null;
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const ehEndereco = t => /[,\d]/.test(t); // "padaria" busca na região da tela; endereço completo busca em qualquer lugar
-const linkGoogle = (q, embutido, ll, z = 15) => embutido ? `https://www.google.com/maps?q=${encodeURIComponent(q)}${ll ? `&ll=${ll}&z=${z}` : ''}&hl=pt-BR&output=embed` : ll ? `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${ll},17z` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+const linkGoogle = (q, embutido, ll, z = 15) => embutido ? `https://www.google.com/maps?q=${encodeURIComponent(q)}${ll ? `&ll=${ll}&z=${z}` : ''}&hl=${HL}&output=embed` : ll ? `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${ll},17z` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 const marcaG = c => { pinoG?.remove(); return L.circleMarker(c, { radius: 10, color: '#fff', weight: 3, fillColor: '#e0113c', fillOpacity: 1 }).addTo(mapa) };
 const vaiG = c => { mapa.setView(c, Math.max(17, mapa.getZoom()), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) };
 // Modo Maps: mini ícones dos lugares da área na tela, só com o mapa bem perto
@@ -926,13 +928,13 @@ async function verMaps() {
   $('mapa').classList.toggle('nomes', z >= 18); avisoMapa();
 }
 function avisoMapa() {
-  const w = $('longe'), t = !modoMaps ? '' : mapa.getZoom() < ZOOMM ? 'Aproxime para ver os lugares' : erroM ? 'Não deu para buscar os lugares agora' : '';
-  w.classList.toggle('fixo', !!t); w.textContent = t || 'Aproxime para ver desconhecidos'; w.hidden = !user || !temNome() || !$('folha').hidden || !t && aproximado();
+  const w = $('longe'), t = !modoMaps ? '' : mapa.getZoom() < ZOOMM ? T('Aproxime para ver os lugares') : erroM ? T('Não deu para buscar os lugares agora') : '';
+  w.classList.toggle('fixo', !!t); w.textContent = t || T('Aproxime para ver desconhecidos'); w.hidden = !user || !temNome() || !$('folha').hidden || !t && aproximado();
 }
 async function irLugar(nome, q, ponto) {
   const m = mapa.getCenter(), eu = lugarG = { nome, q: q || nome, ponto, ll: ponto ? ponto.lat + ',' + ponto.lng : q || ehEndereco(nome) ? '' : m.lat.toFixed(2) + ',' + m.lng.toFixed(2) }; ir('lugar'); livre = true; if (ponto) { pinoG = marcaG([ponto.lat, ponto.lng]); return vaiG([ponto.lat, ponto.lng]) } if (q || !ehEndereco(nome)) return;
   try {
-    const b = mapa.getBounds(), r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=pt-BR&q=' + encodeURIComponent(nome) + '&viewbox=' + [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(x => x.toFixed(2)).join(), { signal: AbortSignal.timeout?.(10000) }), [a] = r.ok ? await r.json() : [];
+    const b = mapa.getBounds(), r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=' + HL + '&q=' + encodeURIComponent(nome) + '&viewbox=' + [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].map(x => x.toFixed(2)).join(), { signal: AbortSignal.timeout?.(10000) }), [a] = r.ok ? await r.json() : [];
     if (!a || lugarG != eu || tela != 'lugar' || !isFinite(a.lat) || !isFinite(a.lon)) return;
     const num = nome.match(/,\s*(\d+)/)?.[1]; if (num && String(a.address?.house_number || '').split(/[;,]/).every(x => x.trim() != num)) return; // sem o número certo, melhor não apontar o lugar errado
     const c = [+a.lat, +a.lon];
@@ -943,12 +945,12 @@ function acharGente(b) {
   const q = semAcento(b), tem = n => semAcento(n).split(' ').some(x => x.startsWith(q)) || semAcento(n).startsWith(q), am = amigos();
   const reais = [...new Set([...am, ...publico.keys()])].filter(u => u != user.uid && amizades.get(u)?.status != 'bloqueada' && tem(nomeDe(u)));
   const ias = iaLigada() ? MORADORES.filter(m => tem(m.nome)) : [];
-  const longe = (id, quem, nome, st, fn) => el('div', { className: 'linha' }, foto(quem), el('span', {}, el('b', {}, ...nome), el('small', { textContent: 'A mais de 1 km' })), st ? el('small', { textContent: 'Pedido enviado' }) : botao(id, 'Pedir amizade', fn, 'sec'));
+  const longe = (id, quem, nome, st, fn) => el('div', { className: 'linha' }, foto(quem), el('span', {}, el('b', {}, ...nome), el('small', { textContent: T('A mais de 1 km') })), st ? el('small', { textContent: T('Pedido enviado') }) : botao(id, T('Pedir amizade'), fn, 'sec'));
   return [...reais.map(u => { const x = pessoa(u); return am.includes(u) || x && (famoso(u) || noRaio(x)) || pedidos().some(([v]) => v == u) ? linhaPessoa(u) : longe('bp' + u, quemE(u), [nomeDe(u)], amizades.has(u), pedir(u)) }),
     ...ias.map(m => iaStatus(m.id) == 'amigo' || noRaio(iaAgora(m)) ? linhaIA(m.id) : longe('bi' + m.id, m, [m.nome, seloIA()], iaStatus(m.id), iaPedir(m.id, true)))].slice(0, 12);
 }
 // Check-in direto no lugar tocado, só para quem está lá
-const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome, lat: x.lat, lng: x.lng }; return !minha || dist(x, minha) > 100 ? p('Chegue mais perto para fazer check-in aqui.') : jaFoi(l) ? p('Você já fez check-in aqui.') : botao('gaqui', 'Estou aqui', visitar(l), 'sec') };
+const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome, lat: x.lat, lng: x.lng }; return !minha || dist(x, minha) > 100 ? p(T('Chegue mais perto para fazer check-in aqui.')) : jaFoi(l) ? p(T('Você já fez check-in aqui.')) : botao('gaqui', T('Estou aqui'), visitar(l), 'sec') };
 // ---- Cadastro: só maiores de 18. A data e o CPF são conferidos pelo servidor (firestore.rules) e só a própria pessoa lê.
 const so = t => String(t || '').replace(/\D/g, ''), pede = () => !user || cad === 'sem' ? '' : !cad?.nasc ? 'cadastro' : SERVIDOR && ver !== 'sem' && !ver && !depois ? 'selfie' : '';
 const SERVIDOR = String(cfg?.servidor || '').replace(/\/$/, '');
@@ -958,10 +960,10 @@ function cnpjOk(c) { if (!/^[A-Z0-9]{12}\d{2}$/.test(c) || /^(.)\1+$/.test(c)) r
 const mostraDoc = d => d.length == 11 ? d.replace(/(...)(...)(...)(..)/, '$1.$2.$3-$4') : d.replace(/(..)(...)(...)(....)(..)/, '$1.$2.$3/$4-$5');
 const nasceu = t => { const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(t || ''); if (!m) return 0; const iso = `${m[3]}-${m[2]}-${m[1]}`, d = new Date(iso + 'T00:00Z'); return +m[3] >= 1900 && !isNaN(d) && d.toISOString().slice(0, 10) == iso && iso <= new Date(Date.now() - 108e5).toISOString().slice(0, 10) ? +iso.replace(/-/g, '') : 0 };
 const mascData = t => { const i = /^(\d{4})-(\d\d)-(\d\d)$/.exec(t); return i ? `${i[3]}/${i[2]}/${i[1]}` : so(t).slice(0, 8).replace(/^(\d\d)(\d)/, '$1/$2').replace(/^(\d\d\/\d\d)(\d)/, '$1/$2') }; // o preenchimento automático manda ano-mês-dia
-const textos = antes => el('p', { className: 'dica' }, antes, el('a', { href: 'termos.html', textContent: 'Termos de uso' }), ' e a ', el('a', { href: 'privacidade.html', textContent: 'Política de privacidade' }), '.');
+const textos = antes => el('p', { className: 'dica' }, antes, el('a', { href: EN ? 'terms.html' : 'termos.html', textContent: T('Termos de uso') }), T(' e a '), el('a', { href: EN ? 'privacy.html' : 'privacidade.html', textContent: T('Política de privacidade') }), '.');
 const anos = n => Math.floor((+new Date(Date.now() - 108e5).toISOString().slice(0, 10).replaceAll('-', '') - n) / 10000);
 const enviarCad = unica(async () => {
-  const n = nasceu(rascCad.nasc), c = so(rascCad.cpf), u = user.uid; if (!n) { certeza = null; erro = 'Confira a data de nascimento.'; return } if (!cpfOk(c)) { certeza = null; erro = 'Esse CPF não é válido. Confira os números.'; return }
+  const n = nasceu(rascCad.nasc), c = so(rascCad.cpf), u = user.uid; if (!n) { certeza = null; erro = T('Confira a data de nascimento.'); return } if (!cpfOk(c)) { certeza = null; erro = T('Esse CPF não é válido. Confira os números.'); return }
   if (certeza != 'cad') { certeza = 'cad'; return } certeza = null;
   const menor = anos(n) < 18; await F.setDoc(F.doc(db, 'cadastro', u), menor ? { menor: true, em: F.serverTimestamp() } : { nasc: n, cpf: c, em: F.serverTimestamp() });
   cadSalvo = u; rascCad = { nasc: '', cpf: '' }; cad = menor ? { menor: true } : { nasc: n }; if (menor) return; guarda.set('lc_cad', u); ir(temNome() ? '' : 'eu'); salvarPerfil(); publicar(); carregarLojas(true);
@@ -970,7 +972,7 @@ const enviarCad = unica(async () => {
 async function servidor(rota) { const r = await fetch(SERVIDOR + rota, { method: 'POST', headers: { authorization: 'Bearer ' + await user.getIdToken() }, signal: AbortSignal.timeout?.(20000) }), d = await r.json(); if (!r.ok) throw Object.assign(new Error('servidor: ' + d.erro), { code: 'servidor', motivo: d.erro }); return d }
 const conferirSelfie = async () => { const u = user?.uid; try { const d = await servidor('/conferir'); if (user?.uid != u) return; selfieR = d; if (d.r == 'ok') selfieOk() } catch (e) { console.warn(e) } pintar() };
 const selfieOk = () => { ver = true; guarda.set('lc_ver', user.uid); salvarPerfil(); publicar() };
-const fazerSelfie = unica(async () => { try { const d = await servidor('/iniciar'); selfieR = d; if (d.r == 'ok') selfieOk(); if (d.url) location.href = d.url } catch (e) { console.warn(e); erro = 'A verificação não abriu agora. Tente de novo em alguns minutos.' } });
+const fazerSelfie = unica(async () => { try { const d = await servidor('/iniciar'); selfieR = d; if (d.r == 'ok') selfieOk(); if (d.url) location.href = d.url } catch (e) { console.warn(e); erro = T('A verificação não abriu agora. Tente de novo em alguns minutos.') } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && user && pede() == 'selfie') conferirSelfie() });
 function ouvirSelfie() {
   ver = guarda.get('lc_ver') == user.uid ? true : undefined; exige = depois = conferiu = false; selfieR = null; if (!SERVIDOR) return;
@@ -1005,8 +1007,8 @@ function desenharLojas() {
   if (!mapa) return; const z = mapa.getZoom(), b = mapa.getBounds().pad(.2), ficam = new Set();
   if (user && cad?.nasc && z >= 13) for (const l of lojas.values()) if (abertaL(l) && b.contains([l.lat, l.lng])) {
     ficam.add(l.id); const of = z >= 15 ? ofertaHoje(l) : '', chave = [l.nome, l.tipo, of, l.lat, l.lng, z >= 15].join('|'), velha = marcasL.get(l.id); if (velha?.chave == chave) continue; velha?.remove();
-    const [t, cor, d] = TIPOS_MAPA[l.tipo], i = el('i'), e = el('div', { className: 'loja parceira' + (z >= 15 ? ' comnome' : '') }, i, el('span', { textContent: l.nome }), ...of ? [el('em', { textContent: of })] : []); i.style.background = cor; i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-    const m = L.marker([l.lat, l.lng], { icon: L.divIcon({ className: 'ploja', html: e, iconSize: [36, 36], iconAnchor: [18, 18] }), alt: `${l.nome}, ${t}, loja parceira`, zIndexOffset: -300 }).addTo(mapa).on('click', () => irLoja(l.id)); m.chave = chave; marcasL.set(l.id, m);
+    const [t, cor, d] = TIPOS_MAPA[l.tipo], i = el('i'), e = el('div', { className: T('loja parceira') + (z >= 15 ? ' comnome' : '') }, i, el('span', { textContent: l.nome }), ...of ? [el('em', { textContent: of })] : []); i.style.background = cor; i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    const m = L.marker([l.lat, l.lng], { icon: L.divIcon({ className: 'ploja', html: e, iconSize: [36, 36], iconAnchor: [18, 18] }), alt: T`${l.nome}, ${t}, loja parceira`, zIndexOffset: -300 }).addTo(mapa).on('click', () => irLoja(l.id)); m.chave = chave; marcasL.set(l.id, m);
   }
   for (const [id, m] of marcasL) if (!ficam.has(id)) { m.remove(); marcasL.delete(id) }
 }
@@ -1022,26 +1024,26 @@ const pegarCupom = l => unica(async () => {
   await F.setDoc(F.doc(db, 'cupons', l.id + '_' + user.uid), { ...c, em: F.serverTimestamp() }); cupons.set(l.id, { ...c, em: new Date() });
 });
 function blocoCupom(l) {
-  if (!l.cupom) return []; if (l.id == user.uid) return [p('Cupom: ' + l.cupom)]; if (!cupons.has(l.id)) return [p('Carregando o cupom…')];
-  const c = cupons.get(l.id), em = c ? quando(c.em) : 0, dia = t => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  if (c && !c.usado && Date.now() - em < 864e5) return [el('div', { className: 'cupom' }, el('small', { textContent: 'Mostre este código no caixa' }), el('b', { textContent: c.cod }), el('span', { textContent: c.texto }), el('small', { textContent: 'Vale até ' + dia(em + 864e5) + ', ' + new Date(em + 864e5).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }))];
-  if (c && Date.now() - em < NOVO_CUPOM) return [p(`${c.usado ? 'Cupom usado' : 'Seu cupom venceu'}. Você pode pegar outro em ${dia(em + NOVO_CUPOM + 864e5)}.`)];
-  return pertoL(l) ? [botao('lcupom', 'Pegar cupom: ' + l.cupom, pegarCupom(l), enviando ? 'pri espera' : 'pri'), p('A loja vê seu nome no cupom.', 'dica')] : [p(`Cupom: ${l.cupom}. Chegue à loja para pegar.`)];
+  if (!l.cupom) return []; if (l.id == user.uid) return [p(T('Cupom: ') + l.cupom)]; if (!cupons.has(l.id)) return [p(T('Carregando o cupom…'))];
+  const c = cupons.get(l.id), em = c ? quando(c.em) : 0, dia = t => new Date(t).toLocaleDateString(LOC, { day: '2-digit', month: '2-digit' });
+  if (c && !c.usado && Date.now() - em < 864e5) return [el('div', { className: 'cupom' }, el('small', { textContent: T('Mostre este código no caixa') }), el('b', { textContent: c.cod }), el('span', { textContent: c.texto }), el('small', { textContent: T('Vale até ') + dia(em + 864e5) + ', ' + new Date(em + 864e5).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) }))];
+  if (c && Date.now() - em < NOVO_CUPOM) return [p(T`${c.usado ? T('Cupom usado') : T('Seu cupom venceu')}. Você pode pegar outro em ${dia(em + NOVO_CUPOM + 864e5)}.`)];
+  return pertoL(l) ? [botao('lcupom', T('Pegar cupom: ') + l.cupom, pegarCupom(l), enviando ? 'pri espera' : 'pri'), p(T('A loja vê seu nome no cupom.'), 'dica')] : [p(T`Cupom: ${l.cupom}. Chegue à loja para pegar.`)];
 }
-const aquiL = l => { const x = { id: 'l' + l.id, tipo: l.tipo, nome: l.nome, lat: l.lat, lng: l.lng }; return l.id == user.uid || !pertoL(l) ? [] : [jaFoi(x) ? p('Você já fez check-in aqui.') : botao('laqui', 'Estou aqui', () => { visitar(x)(); somar(l, 'c'); pintar() }, 'sec')] };
+const aquiL = l => { const x = { id: 'l' + l.id, tipo: l.tipo, nome: l.nome, lat: l.lat, lng: l.lng }; return l.id == user.uid || !pertoL(l) ? [] : [jaFoi(x) ? p(T('Você já fez check-in aqui.')) : botao('laqui', T('Estou aqui'), () => { visitar(x)(); somar(l, 'c'); pintar() }, 'sec')] };
 
 // Área do lojista
 const novaL = () => ({ nome: '', tipo: 'loja', doc: '', zap: '', insta: '', sobre: '', horario: '', cupom: '', fim: '', lat: null, lng: null });
 const editarLoja = tentar(async () => { const l = minhaL, d = l && (await F.getDoc(F.doc(db, 'lojasdoc', user.uid))).data(); ir('lojaform'); rascL = l ? { ...novaL(), ...l, doc: d?.doc || '', docEra: d?.doc || '' } : novaL(); pintar(); if (l) marcarL([l.lat, l.lng]) });
 function marcarL(c) { rascL.lat = c[0]; rascL.lng = c[1]; livre = true; pintar(); pinoG = marcaG(c); vaiG(c) }
 const acharFim = unica(async () => {
-  const q = junta(rascL.fim); if (q.length < 5) { erro = 'Escreva a rua, o número e a cidade.'; return }
-  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pt-BR&countrycodes=br&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout?.(10000) }), [a] = r.ok ? await r.json() : [];
-  if (tela != 'lojaform') return; if (!a || !isFinite(a.lat) || !isFinite(a.lon)) { erro = 'Não achei esse endereço. Tente com o bairro e a cidade.'; return } marcarL([+a.lat, +a.lon]);
+  const q = junta(rascL.fim); if (q.length < 5) { erro = T('Escreva a rua, o número e a cidade.'); return }
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=' + HL + '&countrycodes=br&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout?.(10000) }), [a] = r.ok ? await r.json() : [];
+  if (tela != 'lojaform') return; if (!a || !isFinite(a.lat) || !isFinite(a.lon)) { erro = T('Não achei esse endereço. Tente com o bairro e a cidade.'); return } marcarL([+a.lat, +a.lon]);
 });
 const enviarLoja = unica(async () => {
   const r = rascL, nome = junta(r.nome), sobre = junta(r.sobre), horario = junta(r.horario), cupom = junta(r.cupom), doc = r.doc.toUpperCase().replace(/[^A-Z0-9]/g, ''); let zap = so(r.zap); const insta = r.insta.trim().replace(/^@/, ''); if (zap.length == 10 || zap.length == 11) zap = '55' + zap;
-  erro = nome.length < 2 ? 'Escreva o nome da loja.' : [nome, sobre, horario, cupom].map(reprova).find(Boolean) || (!(doc.length == 11 ? cpfOk(doc) : cnpjOk(doc)) ? 'Esse CNPJ ou CPF não é válido. Confira.' : zap && !/^55\d{10,11}$/.test(zap) ? 'Confira o WhatsApp, com DDD.' : insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta) ? 'Confira o Instagram: só o nome de usuário.' : r.lat == null ? 'Marque onde fica a loja.' : ''); if (erro) return;
+  erro = nome.length < 2 ? T('Escreva o nome da loja.') : [nome, sobre, horario, cupom].map(reprova).find(Boolean) || (!(doc.length == 11 ? cpfOk(doc) : cnpjOk(doc)) ? T('Esse CNPJ ou CPF não é válido. Confira.') : zap && !/^55\d{10,11}$/.test(zap) ? T('Confira o WhatsApp, com DDD.') : insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta) ? T('Confira o Instagram: só o nome de usuário.') : r.lat == null ? T('Marque onde fica a loja.') : ''); if (erro) return;
   const e = minhaL, muda = !e || e.status != 'ativa' || doc != r.docEra || e.nome != nome || e.tipo != r.tipo || e.lat != r.lat || e.lng != r.lng, d = { nome, tipo: r.tipo, lat: r.lat, lng: r.lng, sobre, horario, zap, insta, cupom, em: F.serverTimestamp(), ...muda ? { status: 'pendente' } : {} }, ref = F.doc(db, 'lojas', user.uid), b = F.writeBatch(db);
   e ? b.update(ref, d) : b.set(ref, { ...d, oferta: '', ofdia: 0 }); if (doc != r.docEra) b.set(F.doc(db, 'lojasdoc', user.uid), { tipo: doc.length == 11 ? 'cpf' : 'cnpj', doc, em: F.serverTimestamp() }); await b.commit(); mudouL(muda ? null : { ...e, ...d }); ir('minhaloja');
 });
@@ -1063,405 +1065,405 @@ const irAprovar = tentar(async () => { ir('aprovar'); await lerTodas(); for (con
 const decidir = (l, status, ate) => unica(async () => { await F.updateDoc(F.doc(db, 'lojas', l.id), { status, ate: new Date(ate) }); await lerTodas(); await carregarLojas(true) });
 const h3L = t => el('h3', { textContent: t });
 const TELAS = {
-  grupo: () => [cab('Aqui juntos', conta(grupoA.length, 'pessoa', 'pessoas')), ...grupoA.map(k => k.startsWith('ia:') ? linhaIA(k.slice(3)) : linhaPessoa(k))],
+  grupo: () => [cab(T('Aqui juntos'), conta(grupoA.length, T('pessoa'), T('pessoas'))), ...grupoA.map(k => k.startsWith('ia:') ? linhaIA(k.slice(3)) : linhaPessoa(k))],
   busca: () => {
-    const b = junta(buscaG), g = b.length > 1 ? acharGente(b) : [], f = el('form', { onsubmit: e => { e.preventDefault(); if (junta(buscaG)) irLugar(junta(buscaG)) } }, el('input', { id: 'gbusca', className: 'txt', type: 'search', maxLength: 150, autocomplete: 'off', enterKeyHint: 'search', ariaLabel: 'Buscar pessoas ou lugares', placeholder: 'Nome, endereço ou lugar', value: buscaG, oninput: e => { buscaG = e.target.value; pintar() } }));
-    return [cab('Buscar'), f, ...b ? [opcao('blug', `Buscar “${b}” no mapa`, 'Endereço, loja, restaurante…', () => irLugar(b))] : [p('Procure uma pessoa pelo nome ou digite um endereço, como no Google.')], ...g.length ? [el('h3', { textContent: 'Pessoas' }), ...g] : b.length > 1 ? [p('Nenhuma pessoa visível com esse nome.')] : []];
+    const b = junta(buscaG), g = b.length > 1 ? acharGente(b) : [], f = el('form', { onsubmit: e => { e.preventDefault(); if (junta(buscaG)) irLugar(junta(buscaG)) } }, el('input', { id: 'gbusca', className: 'txt', type: 'search', maxLength: 150, autocomplete: 'off', enterKeyHint: 'search', ariaLabel: T('Buscar pessoas ou lugares'), placeholder: T('Nome, endereço ou lugar'), value: buscaG, oninput: e => { buscaG = e.target.value; pintar() } }));
+    return [cab(T('Buscar')), f, ...b ? [opcao('blug', T`Buscar “${b}” no mapa`, T('Endereço, loja, restaurante…'), () => irLugar(b))] : [p(T('Procure uma pessoa pelo nome ou digite um endereço, como no Google.'))], ...g.length ? [el('h3', { textContent: T('Pessoas') }), ...g] : b.length > 1 ? [p(T('Nenhuma pessoa visível com esse nome.'))] : []];
   },
-  lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? 'Fotos, horários e avaliações' : 'Abrir no Google Maps' }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', 'Buscar outro', () => ir('busca'), 'sec')]],
-  entrar: () => voltouS ? [h('Pronto'), p('Agora volte para o LiveCity no seu celular. O resultado aparece lá.'), botao('ventrar', 'Entrar por aqui', entrar, 'sec')] : [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar), textos('Ao entrar, você aceita os ')],
-  gpsaviso: () => [cab('Sua localização no LiveCity'), p('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.'), p('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.'), botao('gpsim', 'Continuar', () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), botao('gpnao', 'Agora não', async () => { await mudar('nada')(); ir('') }, 'sec')],
-  gpsnegado: () => [cab('Localização desligada'), p('Nos ajustes do celular, permita a localização para o LiveCity e volte para o app.'), botao('gpajuste', 'Abrir ajustes', ajustes)],
-  ver: () => [cab('Quem pode ver você?'), ...[['nada', 'Invisível', 'Ninguém vê você no mapa.'], ['amigos', 'Só amigos', 'Amigos veem seu ponto exato.'], ['todos', 'Todos', 'Qualquer pessoa com login vê seu ponto exato, mesmo sem ser sua amiga. Inclusive na sua casa.']].map(([m, t, d]) => {
+  lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? T('Fotos, horários e avaliações') : T('Abrir no Google Maps') }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', T('Buscar outro'), () => ir('busca'), 'sec')]],
+  entrar: () => voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.')), botao('ventrar', T('Entrar com Google'), entrar), textos(T('Ao entrar, você aceita os '))],
+  gpsaviso: () => [cab(T('Sua localização no LiveCity')), p(T('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.')), p(T('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.')), botao('gpsim', T('Continuar'), () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), botao('gpnao', T('Agora não'), async () => { await mudar('nada')(); ir('') }, 'sec')],
+  gpsnegado: () => [cab(T('Localização desligada')), p(T('Nos ajustes do celular, permita a localização para o LiveCity e volte para o app.')), botao('gpajuste', T('Abrir ajustes'), ajustes)],
+  ver: () => [cab(T('Quem pode ver você?')), ...[['nada', T('Invisível'), T('Ninguém vê você no mapa.')], ['amigos', T('Só amigos'), T('Amigos veem seu ponto exato.')], ['todos', T('Todos'), T('Qualquer pessoa com login vê seu ponto exato, mesmo sem ser sua amiga. Inclusive na sua casa.')]].map(([m, t, d]) => {
     const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { if (m == 'todos') guarda.set('lc_todos', user.uid); await mudar(m)(); if (!erro && tela == 'ver') ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
-  }), ...modo == 'nada' ? [] : [el('h3', { textContent: 'Por quanto tempo?' }), chips([[0, 'Sem prazo'], [1, '1 hora'], ['dia', 'Até o fim do dia']], meuA().ate ? meuA().prazo : 0, mudarPrazo, 'pz'), ...meuA().ate ? [p(`Às ${horaCurta(meuA().ate)} você fica Invisível.`)] : []],
-    ...FIXOS.flatMap(([k]) => meus()[k] ? [el('h3', { textContent: k == 'casa' ? 'Quando estou em casa' : 'Quando estou no trabalho' }), chips([[0, 'Mostrar'], [1, 'Só amigos veem'], [2, 'Esconder']], meuA().some[k] || 0, v => () => { meuA().some[k] = v; guardarA(); republicar() }, 'sm' + k)] : []),
-    ...meus().casa ? [] : [botao('vmarca', 'Marcar minha casa para poder esconder', () => ir('lugares'), 'sec')], p('Sua posição só atualiza com o LiveCity aberto na tela.')],
+  }), ...modo == 'nada' ? [] : [el('h3', { textContent: T('Por quanto tempo?') }), chips([[0, T('Sem prazo')], [1, T('1 hora')], ['dia', T('Até o fim do dia')]], meuA().ate ? meuA().prazo : 0, mudarPrazo, 'pz'), ...meuA().ate ? [p(T`Às ${horaCurta(meuA().ate)} você fica Invisível.`)] : []],
+    ...FIXOS.flatMap(([k]) => meus()[k] ? [el('h3', { textContent: k == 'casa' ? T('Quando estou em casa') : T('Quando estou no trabalho') }), chips([[0, T('Mostrar')], [1, T('Só amigos veem')], [2, T('Esconder')]], meuA().some[k] || 0, v => () => { meuA().some[k] = v; guardarA(); republicar() }, 'sm' + k)] : []),
+    ...meus().casa ? [] : [botao('vmarca', T('Marcar minha casa para poder esconder'), () => ir('lugares'), 'sec')], p(T('Sua posição só atualiza com o LiveCity aberto na tela.'))],
   status: () => {
-    rascSt ??= statusAgora(); const it = [cab('Seu status', 'Aparece em cima da sua foto por 4 horas.'), el('input', { id: 'sttxt', className: 'txt', maxLength: 40, autocomplete: 'off', placeholder: 'O que você está fazendo?', ariaLabel: 'Seu status', value: rascSt, oninput: e => { rascSt = e.target.value } })];
-    it.push(el('div', { className: 'partes' }, ...STATUS.map((t, i) => botao('st' + i, t, porStatus(t), 'esc'))), botao('stok', 'Mostrar', () => porStatus(rascSt)()));
-    if (statusAgora()) it.push(botao('sttira', 'Tirar status', porStatus(''), 'sec')); return it;
+    rascSt ??= statusAgora(); const it = [cab(T('Seu status'), T('Aparece em cima da sua foto por 4 horas.')), el('input', { id: 'sttxt', className: 'txt', maxLength: 40, autocomplete: 'off', placeholder: T('O que você está fazendo?'), ariaLabel: T('Seu status'), value: rascSt, oninput: e => { rascSt = e.target.value } })];
+    it.push(el('div', { className: 'partes' }, ...STATUS.map((t, i) => botao('st' + i, TD(t), porStatus(t), 'esc'))), botao('stok', T('Mostrar'), () => porStatus(rascSt)()));
+    if (statusAgora()) it.push(botao('sttira', T('Tirar status'), porStatus(''), 'sec')); return it;
   },
   medalhas: () => {
     const g = ganhas(), s = seq(), n = Object.keys(g).length;
-    return [cab('Medalhas', `${n} de ${MEDALHAS.length}`), el('p', { className: 'numerao' }, el('b', { textContent: s.n }), s.n == 1 ? ' dia seguido. Volte amanhã para continuar.' : ` dias seguidos. Seu recorde é ${s.max}.`),
-      el('div', { className: 'broches' }, ...MEDALHAS.map(([id, nome, como, meta, f, cor, ic]) => el('div', {}, broche(cor, ic, g[id]), el('b', { textContent: nome }), el('small', { textContent: g[id] ? 'Ganha em ' + dia(g[id]) : `${como}${meta > 1 ? ` (${Math.min(f(), meta)} de ${meta})` : ''}` })))), p('As medalhas ficam neste aparelho.')];
+    return [cab(T('Medalhas'), T`${n} de ${MEDALHAS.length}`), el('p', { className: 'numerao' }, el('b', { textContent: s.n }), s.n == 1 ? T(' dia seguido. Volte amanhã para continuar.') : T` dias seguidos. Seu recorde é ${s.max}.`),
+      el('div', { className: 'broches' }, ...MEDALHAS.map(([id, nome, como, meta, f, cor, ic]) => el('div', {}, broche(cor, ic, g[id]), el('b', { textContent: nome }), el('small', { textContent: g[id] ? T('Ganha em ') + dia(g[id]) : `${como}${meta > 1 ? T` (${Math.min(f(), meta)} de ${meta})` : ''}` })))), p(T('As medalhas ficam neste aparelho.'))];
   },
   descoberto: () => {
     const n = descobertos().size, am = amigos().map(u => [u, exatos.get(u)?.q || 0]).filter(([, q]) => q), l = [['', n], ...am].sort((a, b) => b[1] - a[1]);
-    return [cab('Mapa descoberto', 'Por onde você passa com o LiveCity aberto, o mapa ganha cor.'), el('p', { className: 'numerao' }, el('b', { textContent: n.toLocaleString('pt-BR') }), n == 1 ? ' pedaço de 100 m descoberto' : ' pedaços de 100 m descobertos'),
-      el('label', { className: 'chave' }, 'Mostrar no mapa', el('input', { type: 'checkbox', id: 'dnevoa', checked: !!nevoaLigada(), onchange: e => { guarda.set('lc_nevoa', e.target.checked ? user.uid : null); desenharNevoa(); pintar() } })),
-      ...am.length ? [el('h3', { textContent: 'Você e seus amigos' }), ...l.map(([u, q], i) => el('div', { className: 'linha' }, el('b', { textContent: i + 1 + 'º' }), foto(u ? quemE(u) : euFoto()), el('span', {}, el('b', { textContent: u ? nomeDe(u) : 'Você' })), el('small', { textContent: q.toLocaleString('pt-BR') })))] : [],
-      p('Os lugares ficam só neste aparelho. Amigos veem apenas a quantidade.')];
+    return [cab(T('Mapa descoberto'), T('Por onde você passa com o LiveCity aberto, o mapa ganha cor.')), el('p', { className: 'numerao' }, el('b', { textContent: n.toLocaleString(LOC) }), n == 1 ? T(' pedaço de 100 m descoberto') : T(' pedaços de 100 m descobertos')),
+      el('label', { className: 'chave' }, T('Mostrar no mapa'), el('input', { type: 'checkbox', id: 'dnevoa', checked: !!nevoaLigada(), onchange: e => { guarda.set('lc_nevoa', e.target.checked ? user.uid : null); desenharNevoa(); pintar() } })),
+      ...am.length ? [el('h3', { textContent: T('Você e seus amigos') }), ...l.map(([u, q], i) => el('div', { className: 'linha' }, el('b', { textContent: EN ? '#' + (i + 1) : i + 1 + 'º' }), foto(u ? quemE(u) : euFoto()), el('span', {}, el('b', { textContent: u ? nomeDe(u) : T('Você') })), el('small', { textContent: q.toLocaleString(LOC) })))] : [],
+      p(T('Os lugares ficam só neste aparelho. Amigos veem apenas a quantidade.'))];
   },
   eu: () => {
     const novo = !temNome(); rasc ??= { ...perfil, frase: minhaFrase(), nome: perfil.nome || (user.displayName || '').split(' ')[0].slice(0, 16) };
     const q = { nome: rasc.nome, cor: rasc.cor, foto: minhaFoto(rasc), disc: disc?.cor, uid: user.uid }, temFoto = FOTO.test(user.photoURL || '');
     const chave = el('input', { type: 'checkbox', id: 'usafoto', checked: rasc.foto && !rasc.usaAv, onchange: e => { rasc.foto = e.target.checked; if (rasc.foto) rasc.usaAv = false; pintar() } });
-    const it = [novo ? el('div', { className: 'cab' }, foto(q, 'g'), el('div', {}, h('Crie seu perfil'), p('É assim que as pessoas vão ver você.'))) : cab(perfil.nome, minhaFrase() || 'Seu perfil', foto(q, 'g'), engrenagem()),
-      el('label', {}, 'Nome ou apelido', el('input', { id: 'nome', maxLength: 16, autocomplete: 'off', value: rasc.nome, oninput: e => { rasc.nome = e.target.value } }))];
-    if (!novo) it.push(el('label', {}, 'Sua frase', el('input', { id: 'frase', className: 'txt', maxLength: 100, autocomplete: 'off', placeholder: 'Ex.: Sempre por aí', value: rasc.frase, oninput: e => { rasc.frase = e.target.value } })));
-    if (!novo) it.push(opcao('ostatus', 'Meu status', statusAgora() || 'Diga o que está fazendo', () => { rascSt = null; ir('status') }), opcao('odesc', 'Mapa descoberto', conta(descobertos().size, 'pedaço', 'pedaços'), () => ir('descoberto')), opcao('omed', 'Medalhas', `${Object.keys(ganhas()).length} de ${MEDALHAS.length}, ${conta(seq().n, 'dia seguido', 'dias seguidos')}`, () => ir('medalhas')));
-    const temAv = !!ler(rasc.avatar); it.push(botao('bavatar', temAv ? 'Mudar avatar' : 'Criar meu avatar', () => { avEd ??= ler(rasc.avatar) || sortear(tenho); avParte = 'pele'; tela = 'avatar'; pintar() }, 'sec'));
-    if (temAv) it.push(el('label', { className: 'chave' }, 'Usar meu avatar', el('input', { type: 'checkbox', id: 'usaav', checked: !!rasc.usaAv, onchange: e => { rasc.usaAv = e.target.checked; pintar() } })));
-    if (temFoto) it.push(el('label', { className: 'chave' }, 'Usar minha foto do Google', chave));
-    if (!q.foto) it.push(el('div', { className: 'cores', role: 'group', ariaLabel: 'Cor' }, ...CORES.map((c, i) => { const b = el('button', { id: 'cor' + i, ariaLabel: 'Cor ' + (i + 1), onclick: () => { rasc.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rasc.cor); return b })));
-    it.push(botao('salvar', novo ? 'Continuar' : 'Salvar', () => {
-      const n = rasc.nome.trim().slice(0, 16); const fr = junta(rasc.frase || ''); erro = n ? reprova(n) || reprova(fr) : 'Escreva um nome ou apelido.'; if (erro) return pintar();
+    const it = [novo ? el('div', { className: 'cab' }, foto(q, 'g'), el('div', {}, h(T('Crie seu perfil')), p(T('É assim que as pessoas vão ver você.')))) : cab(perfil.nome, minhaFrase() || T('Seu perfil'), foto(q, 'g'), engrenagem()),
+      el('label', {}, T('Nome ou apelido'), el('input', { id: 'nome', maxLength: 16, autocomplete: 'off', value: rasc.nome, oninput: e => { rasc.nome = e.target.value } }))];
+    if (!novo) it.push(el('label', {}, T('Sua frase'), el('input', { id: 'frase', className: 'txt', maxLength: 100, autocomplete: 'off', placeholder: T('Ex.: Sempre por aí'), value: rasc.frase, oninput: e => { rasc.frase = e.target.value } })));
+    if (!novo) it.push(opcao('ostatus', T('Meu status'), statusAgora() || T('Diga o que está fazendo'), () => { rascSt = null; ir('status') }), opcao('odesc', T('Mapa descoberto'), conta(descobertos().size, T('pedaço'), T('pedaços')), () => ir('descoberto')), opcao('omed', T('Medalhas'), T`${Object.keys(ganhas()).length} de ${MEDALHAS.length}, ${conta(seq().n, T('dia seguido'), T('dias seguidos'))}`, () => ir('medalhas')));
+    const temAv = !!ler(rasc.avatar); it.push(botao('bavatar', temAv ? T('Mudar avatar') : T('Criar meu avatar'), () => { avEd ??= ler(rasc.avatar) || sortear(tenho); avParte = 'pele'; tela = 'avatar'; pintar() }, 'sec'));
+    if (temAv) it.push(el('label', { className: 'chave' }, T('Usar meu avatar'), el('input', { type: 'checkbox', id: 'usaav', checked: !!rasc.usaAv, onchange: e => { rasc.usaAv = e.target.checked; pintar() } })));
+    if (temFoto) it.push(el('label', { className: 'chave' }, T('Usar minha foto do Google'), chave));
+    if (!q.foto) it.push(el('div', { className: 'cores', role: 'group', ariaLabel: T('Cor') }, ...CORES.map((c, i) => { const b = el('button', { id: 'cor' + i, ariaLabel: T('Cor ') + (i + 1), onclick: () => { rasc.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rasc.cor); return b })));
+    it.push(botao('salvar', novo ? T('Continuar') : T('Salvar'), () => {
+      const n = rasc.nome.trim().slice(0, 16); const fr = junta(rasc.frase || ''); erro = n ? reprova(n) || reprova(fr) : T('Escreva um nome ou apelido.'); if (erro) return pintar();
       guardaPerfil({ ...rasc, nome: n, frase: novo ? perfil.frase : fr }); novo && !disc ? convidar() : ir(novo ? 'ver' : '')
     }));
-    if (!novo) it.push(el('div', { className: 'numeros' }, ...[['namigos', amigos().length, 'amigo', 'amigos', 'amigos'], ['ncoms', (minhasC || []).length, 'comunidade', 'comunidades', 'comunidades'], ['nposts', (meusP || []).length, 'publicação', 'publicações', 'mural']].map(([id, n, a, b, t]) => el('button', { id, onclick: () => ir(t) }, el('b', { textContent: n }), el('small', { textContent: n == 1 ? a : b })))));
-    if (!novo) it.push(botao('vredes', redes ? 'Editar redes sociais' : 'Adicionar redes sociais', () => ir('redes'), 'sec'));
-    if (!novo) it.push(botao('vlug', 'Meus lugares', () => ir('lugares'), 'sec'));
-    if (!novo && discLido) it.push(disc ? botao('vdisc', `Sua cor: ${TIPOS[disc.cor].nome}`, () => ir('disc'), 'sec') : botao('vdisc', 'Descobrir minha cor (teste DISC)', () => ir('disc'), 'sec'));
-    if (novo) it.push(botao('vsair', 'Sair da conta', deslogar, 'sec')); return it;
+    if (!novo) it.push(el('div', { className: 'numeros' }, ...[['namigos', amigos().length, T('amigo'), T('amigos'), 'amigos'], ['ncoms', (minhasC || []).length, T('comunidade'), T('comunidades'), 'comunidades'], ['nposts', (meusP || []).length, T('publicação'), T('publicações'), 'mural']].map(([id, n, a, b, t]) => el('button', { id, onclick: () => ir(t) }, el('b', { textContent: n }), el('small', { textContent: n == 1 ? a : b })))));
+    if (!novo) it.push(botao('vredes', redes ? T('Editar redes sociais') : T('Adicionar redes sociais'), () => ir('redes'), 'sec'));
+    if (!novo) it.push(botao('vlug', T('Meus lugares'), () => ir('lugares'), 'sec'));
+    if (!novo && discLido) it.push(disc ? botao('vdisc', T`Sua cor: ${TIPOS[disc.cor].nome}`, () => ir('disc'), 'sec') : botao('vdisc', T('Descobrir minha cor (teste DISC)'), () => ir('disc'), 'sec'));
+    if (novo) it.push(botao('vsair', T('Sair da conta'), deslogar, 'sec')); return it;
   },
   lugares: () => {
-    const m = meus(), it = [cab('Onde você está?', meuC().para == 'nada' ? 'Suas visitas ficam só neste celular. Ninguém mais vê.' : `Seus check-ins aparecem nos seus movimentos para ${QUEM[meuC().para]}.`)];
+    const m = meus(), it = [cab(T('Onde você está?'), meuC().para == 'nada' ? T('Suas visitas ficam só neste celular. Ninguém mais vê.') : T`Seus check-ins aparecem nos seus movimentos para ${QUEM[meuC().para]}.`)];
     it.push(explorador()); const l = proximos(150).slice(0, 5);
-    if (!minha) it.push(p('Procurando sua localização…'), ...watch == null ? [botao('lgps', 'Ligar localização', ligarLug)] : []);
-    else if (l.length) it.push(...l.map((x, i) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome }), el('small', { textContent: maiusc(`${nomeTipo(x.tipo) == x.nome ? '' : nomeTipo(x.tipo) + ', '}${x.d < 10 ? 'aqui' : 'a ' + mostraDist(x.d)}`) })), x.tipo == 'casa' ? el('small', { textContent: x.d < 60 ? 'Você está em casa' : '' }) : jaFoi(x) ? el('small', { textContent: 'Visitado' }) : botao('l' + i, 'Estou aqui', visitar(x), i ? 'sec' : 'pri'))));
-    else if (m.ligado) it.push(p(buscando ? 'Procurando lugares por perto…' : Date.now() < semBusca ? 'A busca de lugares falhou. Tentamos de novo em 1 minuto.' : 'Nenhum mercado, academia ou shopping conhecido por perto.'));
-    if (minha) it.push(botao('lmarca', 'Marcar onde estou', () => { ir('marcar'); buscaLug = ''; pintar() }, l.length ? 'sec' : 'pri'));
-    if (!m.ligado) it.push(p('Se quiser, o LiveCity também acha mercados, academias, shoppings e outros lugares por perto no OpenStreetMap. Para isso, envia só a sua região, nunca o ponto exato.'), botao('lliga', 'Reconhecer lugares', ligarLug, 'sec'));
-    if (minha) for (const [k, , txt] of FIXOS) if (!m[k]) it.push(botao('l' + k, certeza == k ? 'Toque de novo para marcar aqui' : txt, confirmar(k, () => { m[k] = { lat: minha.lat, lng: minha.lng }; guardarLug(); pintar() }), 'sec'));
+    if (!minha) it.push(p(T('Procurando sua localização…')), ...watch == null ? [botao('lgps', T('Ligar localização'), ligarLug)] : []);
+    else if (l.length) it.push(...l.map((x, i) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: TD(x.nome) }), el('small', { textContent: maiusc(`${nomeTipo(x.tipo) == TD(x.nome) ? '' : nomeTipo(x.tipo) + ', '}${x.d < 10 ? T('aqui') : T`a ${mostraDist(x.d)}`}`) })), x.tipo == 'casa' ? el('small', { textContent: x.d < 60 ? T('Você está em casa') : '' }) : jaFoi(x) ? el('small', { textContent: T('Visitado') }) : botao('l' + i, T('Estou aqui'), visitar(x), i ? 'sec' : 'pri'))));
+    else if (m.ligado) it.push(p(buscando ? T('Procurando lugares por perto…') : Date.now() < semBusca ? T('A busca de lugares falhou. Tentamos de novo em 1 minuto.') : T('Nenhum mercado, academia ou shopping conhecido por perto.')));
+    if (minha) it.push(botao('lmarca', T('Marcar onde estou'), () => { ir('marcar'); buscaLug = ''; pintar() }, l.length ? 'sec' : 'pri'));
+    if (!m.ligado) it.push(p(T('Se quiser, o LiveCity também acha mercados, academias, shoppings e outros lugares por perto no OpenStreetMap. Para isso, envia só a sua região, nunca o ponto exato.')), botao('lliga', T('Reconhecer lugares'), ligarLug, 'sec'));
+    if (minha) for (const [k, , txt] of FIXOS) if (!m[k]) it.push(botao('l' + k, certeza == k ? T('Toque de novo para marcar aqui') : txt, confirmar(k, () => { m[k] = { lat: minha.lat, lng: minha.lng }; guardarLug(); pintar() }), 'sec'));
     const mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0); const n = Object.create(null); for (const v of m.visitas) if (v.em >= mes) n[v.tipo] = (n[v.tipo] || 0) + 1;
-    if (Object.keys(n).length) it.push(el('h3', { textContent: 'Este mês' }), p(Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, q]) => `${nomeTipo(t)}: ${q}`).join(' · ')));
-    if (m.visitas.length) it.push(el('h3', { textContent: 'Últimas visitas' }), ...m.visitas.slice(0, 5).map(v => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: v.nome })), el('small', { textContent: dia(v.em) }))));
-    it.push(el('h3', { textContent: 'Prefeito do lugar' }), chaveDisputa(), p('Quem vai mais dias a um lugar vira prefeito. Todos veem seu nome e quantos dias você foi. Saúde, igreja, escola, casa e trabalho não entram.'));
-    if (disputo()) it.push(...minhasPref().map(q => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: 'Prefeito: ' + q.lugar }), el('small', { textContent: conta(q.n, 'dia', 'dias') + ' de visita' })))));
+    if (Object.keys(n).length) it.push(el('h3', { textContent: T('Este mês') }), p(Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, q]) => `${nomeTipo(t)}: ${q}`).join(' · ')));
+    if (m.visitas.length) it.push(el('h3', { textContent: T('Últimas visitas') }), ...m.visitas.slice(0, 5).map(v => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: TD(v.nome) })), el('small', { textContent: dia(v.em) }))));
+    it.push(el('h3', { textContent: T('Prefeito do lugar') }), chaveDisputa(), p(T('Quem vai mais dias a um lugar vira prefeito. Todos veem seu nome e quantos dias você foi. Saúde, igreja, escola, casa e trabalho não entram.')));
+    if (disputo()) it.push(...minhasPref().map(q => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: T('Prefeito: ') + q.lugar }), el('small', { textContent: conta(q.n, T('dia'), T('dias')) + T(' de visita') })))));
     if (m.trabalho) it.push(...blocoTrab(m.trabalho));
     for (const [k, , , txt] of FIXOS) if (m[k]) it.push(botao('q' + k, txt, () => { m[k] = null; guardarLug(); pintar() }, 'sec'));
-    if (m.marcados.length) it.push(el('h3', { textContent: 'Lugares que você marcou' }), ...m.marcados.map(x => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome })), botao('x' + x.id, certeza == x.id ? 'Toque de novo' : 'Esquecer', confirmar(x.id, () => { m.marcados = m.marcados.filter(y => y != x); guardarLug(); pintar() }), 'sec'))));
-    if (m.ligado || m.casa || m.trabalho || m.visitas.length || m.marcados.length) it.push(botao('lapaga', certeza == 'l' ? 'Toque de novo para apagar' : 'Desligar e apagar tudo', confirmar('l', () => { guarda.set('lc_lugares_' + user.uid, null); guarda.set('lc_mapa', null); lug = mapaLug = null; ir('') }), 'per')); return it;
+    if (m.marcados.length) it.push(el('h3', { textContent: T('Lugares que você marcou') }), ...m.marcados.map(x => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: TD(x.nome) })), botao('x' + x.id, certeza == x.id ? T('Toque de novo') : T('Esquecer'), confirmar(x.id, () => { m.marcados = m.marcados.filter(y => y != x); guardarLug(); pintar() }), 'sec'))));
+    if (m.ligado || m.casa || m.trabalho || m.visitas.length || m.marcados.length) it.push(botao('lapaga', certeza == 'l' ? T('Toque de novo para apagar') : T('Desligar e apagar tudo'), confirmar('l', () => { guarda.set('lc_lugares_' + user.uid, null); guarda.set('lc_mapa', null); lug = mapaLug = null; ir('') }), 'per')); return it;
   },
-  conquista: () => [el('div', { className: 'festa' }, medalha(carteira?.conq || 1), h('Explorador' + (carteira?.conq > 1 ? ' ' + carteira.conq : '')), p(`Você conheceu ${META} lugares novos e ganhou 1 rubi.`)), botao('cok', 'Continuar explorando', () => ir('lugares'))],
+  conquista: () => [el('div', { className: 'festa' }, medalha(carteira?.conq || 1), h(T('Explorador') + (carteira?.conq > 1 ? ' ' + carteira.conq : '')), p(T`Você conheceu ${META} lugares novos e ganhou 1 rubi.`)), botao('cok', T('Continuar explorando'), () => ir('lugares'))],
   marcar: () => {
-    const v = voltar(() => ir('lugares')); if (!minha) return [cab('Marcar onde estou', '', v), p('Procurando sua localização…')];
-    const m = meus(), b = junta(buscaLug), op = o => { const k = { Casa: 'casa', Trabalho: 'trabalho' }[o], muda = k && m[k] && dist(m[k], minha) > 60; return botao('mk' + o.replace(/\W/g, '_'), certeza == o ? `Mudar ${k} para cá?` : o, muda ? confirmar(o, () => marcar(o)) : () => marcar(o), 'esc') };
-    return [cab('Marcar onde estou', meuC().para == 'nada' ? 'Fica só neste celular. Ninguém mais vê.' : `O check-in aparece para ${QUEM[meuC().para]}.`, v), el('input', { id: 'mbusca', className: 'txt', maxLength: 40, autocomplete: 'off', ariaLabel: 'Procurar ou escrever o lugar', placeholder: 'Procure ou escreva qualquer lugar', value: buscaLug, oninput: e => { buscaLug = e.target.value; certeza = null; pintar() } }),
-      ...b && !existe(b) ? [botao('mlivre', `Marcar “${b}”`, () => marcar(b))] : [], ...achar(b).flatMap(([g, l]) => [el('h3', { textContent: g }), el('div', { className: 'partes' }, ...l.map(op))])];
+    const v = voltar(() => ir('lugares')); if (!minha) return [cab(T('Marcar onde estou'), '', v), p(T('Procurando sua localização…'))];
+    const m = meus(), b = junta(buscaLug), op = o => { const k = { Casa: 'casa', Trabalho: 'trabalho' }[o], muda = k && m[k] && dist(m[k], minha) > 60; return botao('mk' + o.replace(/\W/g, '_'), certeza == o ? (EN ? `Move ${k == 'casa' ? 'home' : 'work'} here?` : `Mudar ${k} para cá?`) : TD(o), muda ? confirmar(o, () => marcar(o)) : () => marcar(o), 'esc') };
+    return [cab(T('Marcar onde estou'), meuC().para == 'nada' ? T('Fica só neste celular. Ninguém mais vê.') : T`O check-in aparece para ${QUEM[meuC().para]}.`, v), el('input', { id: 'mbusca', className: 'txt', maxLength: 40, autocomplete: 'off', ariaLabel: T('Procurar ou escrever o lugar'), placeholder: T('Procure ou escreva qualquer lugar'), value: buscaLug, oninput: e => { buscaLug = e.target.value; certeza = null; pintar() } }),
+      ...b && !existe(b) ? [botao('mlivre', T`Marcar “${b}”`, () => marcar(b))] : [], ...achar(b).flatMap(([g, l]) => [el('h3', { textContent: TD(g) }), el('div', { className: 'partes' }, ...l.map(op))])];
   },
   mural: () => {
-    rascP ??= { texto: '', para: 'amigos' }; const it = [cab('Mural')], nv = novidades();
-    it.push(el('div', { className: 'compor' + (rascP.aberto || rascP.texto || rascP.foto || rascP.vendo ? ' ab' : '') }, el('textarea', { id: 'ptxt', className: 'txt', maxLength: 300, rows: 2, onfocus: e => { rascP.aberto = true; e.target.parentNode.classList.add('ab') }, placeholder: `O que está rolando, ${perfil.nome}?`, ariaLabel: 'Escrever publicação', value: rascP.texto, oninput: e => { rascP.texto = e.target.value } }),
-      ...rascP.vendo ? [p('Conferindo a foto…')] : rascP.foto ? [el('div', { className: 'previa' }, quadro(rascP.foto.url, rascP.foto.r, 'Sua foto'), redondo(SVG_X, 'pftira', 'Tirar a foto', () => { rascP.foto = null; pintar() }))] : [],
-      el('div', { className: 'para' }, el('label', { className: 'camera', title: 'Escolher foto' }, camera(), el('input', { id: 'pfoto', type: 'file', accept: 'image/*', ariaLabel: 'Escolher foto', onchange: e => escolherFoto(e.target.files[0]) })), el('div', { className: 'lados', role: 'group', ariaLabel: 'Quem vê a publicação' }, ...[['amigos', 'Amigos'], ['todos', 'Todos']].map(([v, t]) => { const b = botao('pp' + v, t, () => { rascP.para = v; pintar() }, ''); b.setAttribute('aria-pressed', rascP.para == v); return b })), botao('ppub', 'Publicar', publicarPost)),
-      ...minha && rascP.para == 'todos' ? [el('label', { className: 'chave' }, 'Aparecer no mural do bairro', el('input', { type: 'checkbox', id: 'pbairro', checked: rascP.bairro !== false, onchange: e => { rascP.bairro = e.target.checked; pintar() } }))] : [],
-      ...rascP.foto && podeNoMapa() ? [el('label', { className: 'chave' }, 'Pôr a foto no mapa por 24 horas', el('input', { type: 'checkbox', id: 'pmapa', checked: !!rascP.mapa, onchange: e => { rascP.mapa = e.target.checked; pintar() } })), ...rascP.mapa ? [p(meus().casa && dist(meus().casa, minha) < 200 ? 'Você está em casa. Quem vir a foto saberá onde você mora.' : `Aparece no ponto exato onde você está, para ${rascP.para == 'todos' ? 'todos' : 'seus amigos'}.`)] : []] : []));
-    it.push(el('div', { className: 'guias' }, ...[[false, 'Recentes'], [true, 'Perto de mim']].map(([v, t]) => { const b = botao(v ? 'muperto' : 'mutodos', t, () => { muralPerto = v; if (v && !minha && watch == null) gps(); pintar() }, ''); b.setAttribute('aria-pressed', muralPerto == v); return b })));
+    rascP ??= { texto: '', para: 'amigos' }; const it = [cab(T('Mural'))], nv = novidades();
+    it.push(el('div', { className: 'compor' + (rascP.aberto || rascP.texto || rascP.foto || rascP.vendo ? ' ab' : '') }, el('textarea', { id: 'ptxt', className: 'txt', maxLength: 300, rows: 2, onfocus: e => { rascP.aberto = true; e.target.parentNode.classList.add('ab') }, placeholder: T`O que está rolando, ${perfil.nome}?`, ariaLabel: T('Escrever publicação'), value: rascP.texto, oninput: e => { rascP.texto = e.target.value } }),
+      ...rascP.vendo ? [p(T('Conferindo a foto…'))] : rascP.foto ? [el('div', { className: 'previa' }, quadro(rascP.foto.url, rascP.foto.r, T('Sua foto')), redondo(SVG_X, 'pftira', T('Tirar a foto'), () => { rascP.foto = null; pintar() }))] : [],
+      el('div', { className: 'para' }, el('label', { className: 'camera', title: T('Escolher foto') }, camera(), el('input', { id: 'pfoto', type: 'file', accept: 'image/*', ariaLabel: T('Escolher foto'), onchange: e => escolherFoto(e.target.files[0]) })), el('div', { className: 'lados', role: 'group', ariaLabel: T('Quem vê a publicação') }, ...[['amigos', T('Amigos')], ['todos', T('Todos')]].map(([v, t]) => { const b = botao('pp' + v, t, () => { rascP.para = v; pintar() }, ''); b.setAttribute('aria-pressed', rascP.para == v); return b })), botao('ppub', T('Publicar'), publicarPost)),
+      ...minha && rascP.para == 'todos' ? [el('label', { className: 'chave' }, T('Aparecer no mural do bairro'), el('input', { type: 'checkbox', id: 'pbairro', checked: rascP.bairro !== false, onchange: e => { rascP.bairro = e.target.checked; pintar() } }))] : [],
+      ...rascP.foto && podeNoMapa() ? [el('label', { className: 'chave' }, T('Pôr a foto no mapa por 24 horas'), el('input', { type: 'checkbox', id: 'pmapa', checked: !!rascP.mapa, onchange: e => { rascP.mapa = e.target.checked; pintar() } })), ...rascP.mapa ? [p(meus().casa && dist(meus().casa, minha) < 200 ? T('Você está em casa. Quem vir a foto saberá onde você mora.') : T`Aparece no ponto exato onde você está, para ${rascP.para == 'todos' ? T('todos') : T('seus amigos')}.`)] : []] : []));
+    it.push(el('div', { className: 'guias' }, ...[[false, T('Recentes')], [true, T('Perto de mim')]].map(([v, t]) => { const b = botao(v ? 'muperto' : 'mutodos', t, () => { muralPerto = v; if (v && !minha && watch == null) gps(); pintar() }, ''); b.setAttribute('aria-pressed', muralPerto == v); return b })));
     it.push(...nv.map(avisoMural));
-    if (muralPerto && !minha) { it.push(p('Procurando sua localização…')); return it }
-    const l = muralPerto ? doPerto() : doMural(); if (muralPerto && !l.length && todosP && meP) it.push(p('Ninguém publicou por aqui ainda. Publique para Todos e apareça para os vizinhos.')); else if (l.length) it.push(...l.map(x => cartao(x))); else if (todosP && meP) it.push(p('Nada por aqui ainda. Que tal publicar a primeira?')); else if (!erro) it.push(p('Carregando…')); return it;
+    if (muralPerto && !minha) { it.push(p(T('Procurando sua localização…'))); return it }
+    const l = muralPerto ? doPerto() : doMural(); if (muralPerto && !l.length && todosP && meP) it.push(p(T('Ninguém publicou por aqui ainda. Publique para Todos e apareça para os vizinhos.'))); else if (l.length) it.push(...l.map(x => cartao(x))); else if (todosP && meP) it.push(p(T('Nada por aqui ainda. Que tal publicar a primeira?'))); else if (!erro) it.push(p(T('Carregando…'))); return it;
   },
   muralde: () => {
     const ia = muralA?.startsWith('ia:') && morador(muralA.slice(3)), l = ia ? publicacoes(Date.now(), 7).filter(x => x.ia == ia.id).reverse() : reais().filter(x => x.de == muralA).sort((a, b) => a.id < b.id ? -1 : 1), nome = ia ? ia.nome : nomeDe(muralA);
-    return [cab('Mural de ' + nome, ia ? 'Personagem de IA para teste' : '', voltar(() => { const v = voltaM; ia ? irIA(ia.id) : abrir(muralA); volta = v })), ...l.length ? l.map(x => cartao(x)) : [p(ia || todosP && meP ? 'Nenhuma publicação recente para você ver.' : 'Carregando…')]];
+    return [cab(T('Mural de ') + nome, ia ? T('Personagem de IA para teste') : '', voltar(() => { const v = voltaM; ia ? irIA(ia.id) : abrir(muralA); volta = v })), ...l.length ? l.map(x => cartao(x)) : [p(ia || todosP && meP ? T('Nenhuma publicação recente para você ver.') : T('Carregando…'))]];
   },
   post: () => {
-    const v = voltar(saiPost), x = reais().find(q => q.id == postA); if (!x) return [cab(todosP && meP ? 'Esta publicação saiu do ar' : 'Publicação', '', v)]; verPost(x);
-    const meu = x.de == user.uid, it = [cab('Publicação', '', v), cartao(x, true)], cs = (coments || []).filter(c => !some(c));
+    const v = voltar(saiPost), x = reais().find(q => q.id == postA); if (!x) return [cab(todosP && meP ? T('Esta publicação saiu do ar') : T('Publicação'), '', v)]; verPost(x);
+    const meu = x.de == user.uid, it = [cab(T('Publicação'), '', v), cartao(x, true)], cs = (coments || []).filter(c => !some(c));
     it.push(el('div', { className: 'falas', id: 'falas' }, ...cs.map(c => recado(c, meu, ['posts', postA, 'comentarios', c.id]))));
-    if (coments && !cs.length) it.push(p('Ninguém comentou ainda.')); it.push(escrever('Comentar', 300, comentar));
-    it.push(botao('pfim', certeza == 't' ? 'Toque de novo' : meu ? 'Apagar publicação' : 'Denunciar publicação', confirmar('t', meu ? apagarPost(postA, saiPost) : denunciarEm(['posts', postA], x, saiPost)), 'per')); return it;
+    if (coments && !cs.length) it.push(p(T('Ninguém comentou ainda.'))); it.push(escrever(T('Comentar'), 300, comentar));
+    it.push(botao('pfim', certeza == 't' ? T('Toque de novo') : meu ? T('Apagar publicação') : T('Denunciar publicação'), confirmar('t', meu ? apagarPost(postA, saiPost) : denunciarEm(['posts', postA], x, saiPost)), 'per')); return it;
   },
   conversas: () => {
-    const am = amigos().sort((a, b) => quandoConv(b) - quandoConv(a)), it = [cab('Conversas', am.length ? 'Só você e seu amigo leem no app.' : '')];
-    if (!am.length) return [...it, p('Aqui você conversa com seus amigos. Toque em alguém no mapa e peça amizade para começar.'), botao('vgente', 'Ver pessoas', () => ir('gente'))];
-    return [...it, ...am.map(u => { const c = convDe(u), nl = naoLida(c); return el('button', { id: 'cv' + u, className: 'linha' + (nl ? ' nl' : ''), onclick: () => irConv(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: !c ? 'Diga oi' : nl ? 'Mensagem nova, ' + ha(quando(c.ult)) : (c.de == user.uid ? 'Você escreveu ' : 'Última mensagem ') + ha(quando(c.ult)) })), ...nl ? [el('i', { className: 'bola' })] : []) })];
+    const am = amigos().sort((a, b) => quandoConv(b) - quandoConv(a)), it = [cab(T('Conversas'), am.length ? T('Só você e seu amigo leem no app.') : '')];
+    if (!am.length) return [...it, p(T('Aqui você conversa com seus amigos. Toque em alguém no mapa e peça amizade para começar.')), botao('vgente', T('Ver pessoas'), () => ir('gente'))];
+    return [...it, ...am.map(u => { const c = convDe(u), nl = naoLida(c); return el('button', { id: 'cv' + u, className: 'linha' + (nl ? ' nl' : ''), onclick: () => irConv(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: !c ? T('Diga oi') : nl ? T('Mensagem nova, ') + ha(quando(c.ult)) : (c.de == user.uid ? T('Você escreveu ') : T('Última mensagem ')) + ha(quando(c.ult)) })), ...nl ? [el('i', { className: 'bola' })] : []) })];
   },
   conversa: () => {
-    const u = convA, c = convDe(u), viu = c?.lida?.[u] ? quando(c.lida[u]) : 0, it = [cab(nomeDe(u), LACOS[lacoDe(u)?.ok && lacoDe(u).tipo] || '', voltar(() => ir('conversas')), botao('cper', 'Perfil', () => abrir(u), 'sec'))]; marcarLida();
+    const u = convA, c = convDe(u), viu = c?.lida?.[u] ? quando(c.lida[u]) : 0, it = [cab(nomeDe(u), LACOS[lacoDe(u)?.ok && lacoDe(u).tipo] || '', voltar(() => ir('conversas')), botao('cper', T('Perfil'), () => abrir(u), 'sec'))]; marcarLida();
     const ult = [...msgs || []].reverse().find(m => m.de == user.uid);
-    it.push(el('div', { className: 'falas', id: 'falas' }, ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id; return el('div', { className: meu ? 'eu' : '' }, el('span', { textContent: m.texto }), el('small', { textContent: hora(quando(m.em)) + (m == ult && viu >= quando(m.em) ? ' · vista' : '') }), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: 'Apagar mensagem', onclick: apagarEm(['conversas', idPar(u), 'msgs', m.id]) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (e.target.tagName != 'BUTTON') { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
-    if (msgs && !msgs.length) it.push(p('Comece a conversa.')); if (amizades.get(u)?.status == 'aceita') it.push(escrever('Mensagem', 500, enviarMsg)); else it.push(p('Vocês não são mais amigos por aqui.')); return it;
+    it.push(el('div', { className: 'falas', id: 'falas' }, ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id; return el('div', { className: meu ? 'eu' : '' }, el('span', { textContent: m.texto }), el('small', { textContent: hora(quando(m.em)) + (m == ult && viu >= quando(m.em) ? T(' · vista') : '') }), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: T('Apagar mensagem'), onclick: apagarEm(['conversas', idPar(u), 'msgs', m.id]) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (e.target.tagName != 'BUTTON') { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
+    if (msgs && !msgs.length) it.push(p(T('Comece a conversa.'))); if (amizades.get(u)?.status == 'aceita') it.push(escrever(T('Mensagem'), 500, enviarMsg)); else it.push(p(T('Vocês não são mais amigos por aqui.'))); return it;
   },
-  conta: () => [cab('Apagar minha conta', '', voltar(() => ir('config'))), p('Apaga seu perfil, CPF, loja, posição, amizades, publicações, Drops, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.'), p('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.'), botao('xconta', certeza == 'x' ? 'Toque de novo para apagar tudo' : 'Apagar minha conta', confirmar('x', apagarConta), 'per')],
+  conta: () => [cab(T('Apagar minha conta'), '', voltar(() => ir('config'))), p(T('Apaga seu perfil, CPF, loja, posição, amizades, publicações, Drops, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.')), p(T('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.')), botao('xconta', certeza == 'x' ? T('Toque de novo para apagar tudo') : T('Apagar minha conta'), confirmar('x', apagarConta), 'per')],
   comunidades: () => {
-    const it = [cab('Comunidades', 'Todos podem ler. Quem entra participa.', null, botao('cnova', 'Criar', () => ir('novacom'), 'sec'))];
-    if (!coms) return erro ? it : [...it, p('Carregando…')];
+    const it = [cab(T('Comunidades'), T('Todos podem ler. Quem entra participa.'), null, botao('cnova', T('Criar'), () => ir('novacom'), 'sec'))];
+    if (!coms) return erro ? it : [...it, p(T('Carregando…'))];
     const vivas = coms.filter(c => !c.fechada && !some(c)), chave = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = chave(busca.trim());
-    it.push(el('input', { id: 'cbusca', className: 'txt', type: 'search', autocomplete: 'off', placeholder: 'Buscar comunidade', ariaLabel: 'Buscar comunidade', value: busca, oninput: e => { busca = e.target.value; pintar() } }));
-    const ln = c => { const d = distCom(c); return linhaCom(c.id, c.nome, c.cor, conta(c.total, 'membro', 'membros') + (d < 3000 ? ' · perto de você' : d < 1e5 ? ' · a cerca de ' + Math.round(d / 1000) + ' km' : '')) }, secao = (t, l) => { if (l.length) it.push(el('h3', { textContent: t }), ...l.map(ln)) };
-    if (q) { const l = vivas.filter(c => chave(c.nome + ' ' + c.sobre).includes(q)); secao('Resultados', l); if (!l.length) it.push(p('Nenhuma comunidade com esse nome.'), botao('ccomo', `Criar “${junta(busca)}”`, () => { const n = junta(busca).slice(0, 40); ir('novacom'); rascC = { nome: n, sobre: '', cor: CORES[3] }; pintar() }, 'sec')); return it }
+    it.push(el('input', { id: 'cbusca', className: 'txt', type: 'search', autocomplete: 'off', placeholder: T('Buscar comunidade'), ariaLabel: T('Buscar comunidade'), value: busca, oninput: e => { busca = e.target.value; pintar() } }));
+    const ln = c => { const d = distCom(c); return linhaCom(c.id, c.nome, c.cor, conta(c.total, T('membro'), T('membros')) + (d < 3000 ? T(' · perto de você') : d < 1e5 ? T(' · a cerca de ') + Math.round(d / 1000) + T(' km') : '')) }, secao = (t, l) => { if (l.length) it.push(el('h3', { textContent: t }), ...l.map(ln)) };
+    if (q) { const l = vivas.filter(c => chave(c.nome + ' ' + c.sobre).includes(q)); secao(T('Resultados'), l); if (!l.length) it.push(p(T('Nenhuma comunidade com esse nome.')), botao('ccomo', T`Criar “${junta(busca)}”`, () => { const n = junta(busca).slice(0, 40); ir('novacom'); rascC = { nome: n, sobre: '', cor: CORES[3] }; pintar() }, 'sec')); return it }
     const fora = vivas.filter(c => !sou(c.id)), pertinho = fora.filter(c => distCom(c) < 15000).sort((a, b) => distCom(a) - distCom(b) || b.total - a.total).slice(0, 8);
-    secao('Suas comunidades', vivas.filter(c => sou(c.id))); secao('Sugeridas perto de você', pertinho);
-    if (!minha) it.push(p('Ligue a localização para ver comunidades perto de você.'), ...watch == null ? [botao('cgps', 'Ligar localização', () => { gps(); pintar() }, 'sec')] : []);
-    secao('Populares', fora.filter(c => !pertinho.includes(c)).slice(0, 30));
+    secao(T('Suas comunidades'), vivas.filter(c => sou(c.id))); secao(T('Sugeridas perto de você'), pertinho);
+    if (!minha) it.push(p(T('Ligue a localização para ver comunidades perto de você.')), ...watch == null ? [botao('cgps', T('Ligar localização'), () => { gps(); pintar() }, 'sec')] : []);
+    secao(T('Populares'), fora.filter(c => !pertinho.includes(c)).slice(0, 30));
     const ideias = IDEIAS.filter(([n]) => !vivas.some(c => chave(c.nome) == chave(n) && (sou(c.id) || !Number.isFinite(c.lat) || distCom(c) < 15000)));
-    if (pertinho.length < 3 && ideias.length) it.push(el('h3', { textContent: 'Seja o primeiro a criar' }), ...ideias.map(([n, sb, local], i) => el('button', { id: 'id' + i, className: 'linha', onclick: () => { ir('novacom'); rascC = { nome: n, sobre: sb, cor: CORES[i % CORES.length], local: !!local && !!minha }; pintar() } }, selo(n, CORES[i % CORES.length]), el('span', {}, el('b', { textContent: n }), el('small', { textContent: sb })))));
+    if (pertinho.length < 3 && ideias.length) it.push(el('h3', { textContent: T('Seja o primeiro a criar') }), ...ideias.map(([n, sb, local], i) => el('button', { id: 'id' + i, className: 'linha', onclick: () => { ir('novacom'); rascC = { nome: n, sobre: sb, cor: CORES[i % CORES.length], local: !!local && !!minha }; pintar() } }, selo(n, CORES[i % CORES.length]), el('span', {}, el('b', { textContent: n }), el('small', { textContent: sb })))));
     return it;
   },
   novacom: () => {
     rascC ??= { nome: '', sobre: '', cor: CORES[3], local: !!minha && modo == 'todos' }; const campo = (id, k, max, d) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: d, ariaLabel: d, value: rascC[k], oninput: e => { rascC[k] = e.target.value } });
-    return [cab('Criar comunidade', 'Ex.: Eu odeio acordar cedo', voltar(() => ir('comunidades'))), campo('cnome', 'nome', 40, 'Nome da comunidade'), campo('csobre', 'sobre', 200, 'Sobre o que é? (opcional)'),
-      el('div', { className: 'cores', role: 'group', ariaLabel: 'Cor' }, ...CORES.map((c, i) => { const b = el('button', { id: 'cc' + i, ariaLabel: 'Cor ' + (i + 1), onclick: () => { rascC.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rascC.cor); return b })),
-      ...minha ? [el('label', { className: 'chave' }, 'Sugerir para quem está perto', el('input', { type: 'checkbox', id: 'clocal', checked: !!rascC.local, onchange: e => { rascC.local = e.target.checked; pintar() } })), p('Guarda só a região daqui, de uns 2 km, nunca seu ponto exato.')] : [], botao('ccria', 'Criar', criarCom)];
+    return [cab(T('Criar comunidade'), T('Ex.: Eu odeio acordar cedo'), voltar(() => ir('comunidades'))), campo('cnome', 'nome', 40, T('Nome da comunidade')), campo('csobre', 'sobre', 200, T('Sobre o que é? (opcional)')),
+      el('div', { className: 'cores', role: 'group', ariaLabel: T('Cor') }, ...CORES.map((c, i) => { const b = el('button', { id: 'cc' + i, ariaLabel: T('Cor ') + (i + 1), onclick: () => { rascC.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rascC.cor); return b })),
+      ...minha ? [el('label', { className: 'chave' }, T('Sugerir para quem está perto'), el('input', { type: 'checkbox', id: 'clocal', checked: !!rascC.local, onchange: e => { rascC.local = e.target.checked; pintar() } })), p(T('Guarda só a região daqui, de uns 2 km, nunca seu ponto exato.'))] : [], botao('ccria', T('Criar'), criarCom)];
   },
   com: () => {
-    const v = voltar(() => ir('comunidades')); if (!com) return [cab('Comunidade', '', v), ...erro ? [] : [p('Carregando…')]];
-    if (com.sumiu || com.fechada || some(com)) return [cab('Esta comunidade foi encerrada', '', v), ...sou(comA) && !com.sumiu ? [botao('csai', 'Sair da comunidade', entrarSair(com), 'sec')] : []];
-    const acoes = com.dono == user.uid ? [botao('cfim', certeza == 'c' ? 'Toque de novo para encerrar para todos' : 'Encerrar comunidade', confirmar('c', encerrar(com.id)), 'per')]
-      : [...sou(com.id) ? [botao('csai', certeza == 's' ? 'Toque de novo para sair' : 'Sair da comunidade', confirmar('s', entrarSair(com)), 'per neutro')] : [], botao('cden', certeza == 'c' ? 'Toque de novo para denunciar' : 'Denunciar', confirmar('c', denunciarEm(['comunidades', com.id], com, () => ir('comunidades'))), 'per')];
-    const dentro = sou(com.id), it = [cab(com.nome, conta(com.total, 'membro', 'membros'), v, redondo('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.200"/></svg>', 'cmenu', 'Mais opções', () => { menuC = menuC == com.id ? '' : com.id; certeza = null; pintar() }))]; if (com.sobre) it.push(el('p', { className: 'dito', textContent: com.sobre }));
-    it.push(...menuC == com.id ? [el('div', { className: 'menu' }, ...acoes)] : [], el('div', { className: 'dois' }, ...dentro ? [botao('cconv', 'Convidar', convidarCom(com)), botao('ctop', 'Novo tópico', () => irCom('novotopico', com.id), 'sec')] : [botao('centra', 'Participar', entrarSair(com)), botao('cconv', 'Convidar', convidarCom(com), 'sec')]), ...copiou == com.id ? [p('Link copiado. Cole em uma conversa para convidar.')] : [], opcao('cmemb', 'Membros', conta(com.total, 'pessoa', 'pessoas'), () => irCom('membros', com.id), 'grupo'));
-    if (!dentro) it.push(p('Quem participa aparece na lista de membros, e a comunidade aparece no seu perfil.'));
-    const l = (tops || []).filter(x => !some(x)); it.push(el('h3', { textContent: 'Tópicos' }), ...l.length ? l.map(x => el('button', { id: 'to' + x.id, className: 'linha', onclick: () => irCom('topico', com.id, x.id) }, el('span', {}, el('b', { textContent: x.titulo }), el('small', { textContent: `${x.nome}, ${conta(x.n, 'resposta', 'respostas')}, ${ha(quando(x.ult))}` })))) : [p(tops ? 'Nenhum tópico ainda.' : 'Carregando…')]);
+    const v = voltar(() => ir('comunidades')); if (!com) return [cab(T('Comunidade'), '', v), ...erro ? [] : [p(T('Carregando…'))]];
+    if (com.sumiu || com.fechada || some(com)) return [cab(T('Esta comunidade foi encerrada'), '', v), ...sou(comA) && !com.sumiu ? [botao('csai', T('Sair da comunidade'), entrarSair(com), 'sec')] : []];
+    const acoes = com.dono == user.uid ? [botao('cfim', certeza == 'c' ? T('Toque de novo para encerrar para todos') : T('Encerrar comunidade'), confirmar('c', encerrar(com.id)), 'per')]
+      : [...sou(com.id) ? [botao('csai', certeza == 's' ? T('Toque de novo para sair') : T('Sair da comunidade'), confirmar('s', entrarSair(com)), 'per neutro')] : [], botao('cden', certeza == 'c' ? T('Toque de novo para denunciar') : T('Denunciar'), confirmar('c', denunciarEm(['comunidades', com.id], com, () => ir('comunidades'))), 'per')];
+    const dentro = sou(com.id), it = [cab(com.nome, conta(com.total, T('membro'), T('membros')), v, redondo('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.200"/></svg>', 'cmenu', T('Mais opções'), () => { menuC = menuC == com.id ? '' : com.id; certeza = null; pintar() }))]; if (com.sobre) it.push(el('p', { className: 'dito', textContent: com.sobre }));
+    it.push(...menuC == com.id ? [el('div', { className: 'menu' }, ...acoes)] : [], el('div', { className: 'dois' }, ...dentro ? [botao('cconv', T('Convidar'), convidarCom(com)), botao('ctop', T('Novo tópico'), () => irCom('novotopico', com.id), 'sec')] : [botao('centra', T('Participar'), entrarSair(com)), botao('cconv', T('Convidar'), convidarCom(com), 'sec')]), ...copiou == com.id ? [p(T('Link copiado. Cole em uma conversa para convidar.'))] : [], opcao('cmemb', T('Membros'), conta(com.total, T('pessoa'), T('pessoas')), () => irCom('membros', com.id), 'grupo'));
+    if (!dentro) it.push(p(T('Quem participa aparece na lista de membros, e a comunidade aparece no seu perfil.')));
+    const l = (tops || []).filter(x => !some(x)); it.push(el('h3', { textContent: T('Tópicos') }), ...l.length ? l.map(x => el('button', { id: 'to' + x.id, className: 'linha', onclick: () => irCom('topico', com.id, x.id) }, el('span', {}, el('b', { textContent: x.titulo }), el('small', { textContent: `${x.nome}, ${conta(x.n, T('resposta'), T('respostas'))}, ${ha(quando(x.ult))}` })))) : [p(tops ? T('Nenhum tópico ainda.') : T('Carregando…'))]);
     return it;
   },
-  membros: () => [cab('Membros', com?.nome || '', voltar(() => irCom('com', comA))), ...(membros || []).filter(m => amizades.get(m.uid)?.status != 'bloqueada' && !improprio(m.nome)).map(m => {
+  membros: () => [cab(T('Membros'), com?.nome || '', voltar(() => irCom('com', comA))), ...(membros || []).filter(m => amizades.get(m.uid)?.status != 'bloqueada' && !improprio(m.nome)).map(m => {
     const q = { nome: m.nome, cor: /^#[0-9a-f]{6}$/i.test(m.cor) ? m.cor : CORES[3], foto: FOTO.test(m.foto) ? m.foto : '' }, eu = m.uid == user.uid;
-    return el('button', { id: 'me' + m.uid, className: 'linha', onclick: () => eu ? ir('eu') : abrir(m.uid) }, foto(q), el('span', {}, el('b', { textContent: eu ? 'Você' : m.nome }), ...com?.dono == m.uid ? [el('small', { textContent: 'Quem criou' })] : []));
+    return el('button', { id: 'me' + m.uid, className: 'linha', onclick: () => eu ? ir('eu') : abrir(m.uid) }, foto(q), el('span', {}, el('b', { textContent: eu ? T('Você') : m.nome }), ...com?.dono == m.uid ? [el('small', { textContent: T('Quem criou') })] : []));
   })],
   novotopico: () => {
     rascT ??= { titulo: '', texto: '' };
-    return [cab('Novo tópico', com?.nome || '', voltar(() => irCom('com', comA))), el('input', { id: 'ttit', className: 'txt', maxLength: 60, autocomplete: 'off', placeholder: 'Assunto', ariaLabel: 'Assunto', value: rascT.titulo, oninput: e => { rascT.titulo = e.target.value } }),
-      el('textarea', { id: 'ttxt', className: 'txt', maxLength: 500, rows: 4, placeholder: 'Escreva aqui (opcional)', ariaLabel: 'Texto do tópico', value: rascT.texto, oninput: e => { rascT.texto = e.target.value } }), botao('tcria', 'Publicar', criarTop)];
+    return [cab(T('Novo tópico'), com?.nome || '', voltar(() => irCom('com', comA))), el('input', { id: 'ttit', className: 'txt', maxLength: 60, autocomplete: 'off', placeholder: T('Assunto'), ariaLabel: T('Assunto'), value: rascT.titulo, oninput: e => { rascT.titulo = e.target.value } }),
+      el('textarea', { id: 'ttxt', className: 'txt', maxLength: 500, rows: 4, placeholder: T('Escreva aqui (opcional)'), ariaLabel: T('Texto do tópico'), value: rascT.texto, oninput: e => { rascT.texto = e.target.value } }), botao('tcria', T('Publicar'), criarTop)];
   },
   topico: () => {
-    const v = voltar(() => irCom('com', comA)), x = (tops || []).find(t => t.id == topA); if (!x || some(x)) return [cab(tops ? 'Este tópico saiu do ar' : 'Tópico', '', v)];
+    const v = voltar(() => irCom('com', comA)), x = (tops || []).find(t => t.id == topA); if (!x || some(x)) return [cab(tops ? T('Este tópico saiu do ar') : T('Tópico'), '', v)];
     const dono = com?.dono == user.uid, it = [cab(x.titulo, `${x.nome}, ${ha(quando(x.em))}`, v)]; if (x.texto) it.push(el('p', { className: 'dito', textContent: x.texto }));
     it.push(el('div', { className: 'falas', id: 'falas' }, ...(resps || []).filter(r => !some(r)).map(r => recado(r, dono, ['comunidades', comA, 'topicos', topA, 'respostas', r.id]))));
-    if (resps && !resps.length) it.push(p('Ninguém respondeu ainda.'));
-    if (sou(comA)) it.push(escrever('Responder', 300, responderTop));
-    else if (com && !com.sumiu) it.push(botao('centra', 'Participar para responder', entrarSair(com)));
+    if (resps && !resps.length) it.push(p(T('Ninguém respondeu ainda.')));
+    if (sou(comA)) it.push(escrever(T('Responder'), 300, responderTop));
+    else if (com && !com.sumiu) it.push(botao('centra', T('Participar para responder'), entrarSair(com)));
     const ap = x.de == user.uid || dono, fim = () => irCom('com', comA);
-    it.push(botao('tden', certeza == 't' ? 'Toque de novo' : ap ? 'Apagar tópico' : 'Denunciar tópico', confirmar('t', ap ? apagarEm(['comunidades', comA, 'topicos', topA], fim) : denunciarEm(['comunidades', comA, 'topicos', topA], x, fim)), 'per')); return it;
+    it.push(botao('tden', certeza == 't' ? T('Toque de novo') : ap ? T('Apagar tópico') : T('Denunciar tópico'), confirmar('t', ap ? apagarEm(['comunidades', comA, 'topicos', topA], fim) : denunciarEm(['comunidades', comA, 'topicos', topA], x, fim)), 'per')); return it;
   },
   amigos: () => {
     const am = amigos().sort((a, b) => (pessoa(b)?.em || 0) - (pessoa(a)?.em || 0) || nomeDe(a).localeCompare(nomeDe(b))), ias = iaLigada() ? MORADORES.filter(m => iaStatus(m.id)) : [];
-    const it = [cab('Amigos', am.length ? conta(am.length, 'amigo', 'amigos') : '', null, botao('gachar', 'Achar pessoas', () => ir('gente'), 'sec')), opcao('gmov', 'Últimos movimentos', resumoMov(), () => ir('movimentos')), ...novosPedidos()];
-    it.push(...am.map(u => el('div', { className: 'par' }, linhaPessoa(u), (b => { b.innerHTML = BALAO; b.ariaLabel = 'Conversar com ' + nomeDe(u); return b })(botao('dm' + u, '', () => irConv(u), 'x')))));
-    if (!am.length) it.push(p('Toque em alguém no mapa e peça amizade. Seus amigos ficam aqui.'));
+    const it = [cab(T('Amigos'), am.length ? conta(am.length, T('amigo'), T('amigos')) : '', null, botao('gachar', T('Achar pessoas'), () => ir('gente'), 'sec')), opcao('gmov', T('Últimos movimentos'), resumoMov(), () => ir('movimentos')), ...novosPedidos()];
+    it.push(...am.map(u => el('div', { className: 'par' }, linhaPessoa(u), (b => { b.innerHTML = BALAO; b.ariaLabel = T('Conversar com ') + nomeDe(u); return b })(botao('dm' + u, '', () => irConv(u), 'x')))));
+    if (!am.length) it.push(p(T('Toque em alguém no mapa e peça amizade. Seus amigos ficam aqui.')));
     it.push(...listaIA(ias));
     return it;
   },
   movimentos: () => {
-    const c = meuC(), g = movs(), it = [cab('Últimos movimentos', 'Das últimas 24 horas')], lin = x => { const u = x.u, m = x.ia; return el('button', { className: 'linha' + (m ? '' : ' am'), onclick: () => m ? irIA(m.id) : abrir(u) }, foto(m || quemE(u)), el('span', {}, el('b', {}, m ? m.nome : nomeDe(u), ...m ? [seloIA()] : []), el('small', { textContent: x.txt })), el('small', { textContent: ha(x.em) })) };
+    const c = meuC(), g = movs(), it = [cab(T('Últimos movimentos'), T('Das últimas 24 horas'))], lin = x => { const u = x.u, m = x.ia; return el('button', { className: 'linha' + (m ? '' : ' am'), onclick: () => m ? irIA(m.id) : abrir(u) }, foto(m || quemE(u)), el('span', {}, el('b', {}, m ? m.nome : nomeDe(u), ...m ? [seloIA()] : []), el('small', { textContent: TD(x.txt) })), el('small', { textContent: ha(x.em) })) };
     const fam = g.filter(x => x.fam), am = g.filter(x => !x.fam && !x.ia), ias = g.filter(x => x.ia).slice(0, 12);
-    if (fam.length) it.push(el('h3', { textContent: 'Família' }), ...fam.slice(0, 20).map(lin)); if (am.length) it.push(el('h3', { textContent: 'Amigos' }), ...am.slice(0, 20).map(lin));
-    if (!fam.length && !am.length) it.push(p('Quando um amigo ou alguém da família compartilhar movimentos, eles aparecem aqui.'));
-    it.push(el('h3', { textContent: 'Quem vê os seus movimentos?' }), el('div', { className: 'partes' }, ...[['nada', 'Ninguém'], ['familia', 'Só família'], ['amigos', 'Todos os amigos']].map(([k, t]) => { const b = botao('mv' + k, t, escolherPassos(k), 'esc'); b.setAttribute('aria-pressed', c.para == k); return b })));
-    it.push(p(c.para == 'nada' ? 'Se você ligar, eles leem quando você chega ou sai de casa e do trabalho, seus check-ins e, no Android, sua bateria.' : modo == 'nada' ? 'Você está Invisível, então ninguém vê seus movimentos agora.' : 'O LiveCity só percebe a chegada com o app aberto na tela.'));
-    if (c.para == 'familia' && !familia().length) it.push(p('Você ainda não tem ninguém como família. Abra o perfil da pessoa e escolha o laço.'));
-    if (c.para != 'nada' && !meus().casa) it.push(botao('mvcasa', 'Marcar minha casa', () => ir('lugares'), 'sec'));
-    const l = c.para == 'nada' ? [] : lerPassos(c.l); if (l.length) it.push(el('h3', { textContent: 'O que eles leem de você' }), ...l.slice(0, 6).map(x => el('div', { className: 'linha' }, el('span', {}, x.txt), el('small', { textContent: ha(x.em) }))), botao('mvlimpa', certeza == 'mv' ? 'Toque de novo para apagar' : 'Apagar meus movimentos', confirmar('mv', tentar(async () => { c.l = []; guardarC(); await mandarPassos() })), 'sec'));
-    if (ias.length) it.push(el('h3', { textContent: 'Moradores de IA (teste)' }), ...ias.map(lin)); return it;
+    if (fam.length) it.push(el('h3', { textContent: T('Família') }), ...fam.slice(0, 20).map(lin)); if (am.length) it.push(el('h3', { textContent: T('Amigos') }), ...am.slice(0, 20).map(lin));
+    if (!fam.length && !am.length) it.push(p(T('Quando um amigo ou alguém da família compartilhar movimentos, eles aparecem aqui.')));
+    it.push(el('h3', { textContent: T('Quem vê os seus movimentos?') }), el('div', { className: 'partes' }, ...[['nada', T('Ninguém')], ['familia', T('Só família')], ['amigos', T('Todos os amigos')]].map(([k, t]) => { const b = botao('mv' + k, t, escolherPassos(k), 'esc'); b.setAttribute('aria-pressed', c.para == k); return b })));
+    it.push(p(c.para == 'nada' ? T('Se você ligar, eles leem quando você chega ou sai de casa e do trabalho, seus check-ins e, no Android, sua bateria.') : modo == 'nada' ? T('Você está Invisível, então ninguém vê seus movimentos agora.') : T('O LiveCity só percebe a chegada com o app aberto na tela.')));
+    if (c.para == 'familia' && !familia().length) it.push(p(T('Você ainda não tem ninguém como família. Abra o perfil da pessoa e escolha o laço.')));
+    if (c.para != 'nada' && !meus().casa) it.push(botao('mvcasa', T('Marcar minha casa'), () => ir('lugares'), 'sec'));
+    const l = c.para == 'nada' ? [] : lerPassos(c.l); if (l.length) it.push(el('h3', { textContent: T('O que eles leem de você') }), ...l.slice(0, 6).map(x => el('div', { className: 'linha' }, el('span', {}, TD(x.txt)), el('small', { textContent: ha(x.em) }))), botao('mvlimpa', certeza == 'mv' ? T('Toque de novo para apagar') : T('Apagar meus movimentos'), confirmar('mv', tentar(async () => { c.l = []; guardarC(); await mandarPassos() })), 'sec'));
+    if (ias.length) it.push(el('h3', { textContent: T('Moradores de IA (teste)') }), ...ias.map(lin)); return it;
   },
   sos: () => {
-    const c = meuC(), liga = el('div', { className: 'sosfones' }, ...[['190', 'Polícia'], ['192', 'SAMU'], ['193', 'Bombeiros']].map(([n, t]) => el('a', { href: 'tel:' + n }, el('b', { textContent: n }), t))), it = [cab('SOS', 'Em emergência, ligue primeiro.'), liga];
-    if (c.sos) return [...it, el('p', { className: 'erro', textContent: `Seu SOS está ligado para ${QUEM[c.sos.para]}.` }), p('Sua localização continua sendo enviada enquanto o LiveCity estiver aberto na tela.'), botao('sosfim', 'Estou bem, desligar SOS', desligarSos)];
-    const f = familia(), n = f.length; if (!minha) it.push(p('Procurando sua localização…'));
-    it.push(p(n ? `Família: ${f.map(nomeDe).join(', ')}.` : 'Você ainda não tem ninguém como família. Abra o perfil da pessoa e escolha o laço.'));
-    if (minha && n) it.push(botao('sosfam', certeza == 'sosf' ? 'Toque de novo para enviar' : 'Avisar minha família', confirmar('sosf', ligarSos('familia')), 'pri vermelho'));
-    if (minha && amigos().length) it.push(botao('sosam', certeza == 'sosa' ? 'Toque de novo para enviar' : 'Avisar todos os amigos', confirmar('sosa', ligarSos('amigos')), n ? 'sec' : 'pri vermelho'));
-    it.push(p('Eles recebem seu ponto exato, mesmo se você estiver Invisível. O aviso só aparece para quem abrir o LiveCity.')); return it;
+    const c = meuC(), liga = el('div', { className: 'sosfones' }, ...[['190', T('Polícia')], ['192', 'SAMU'], ['193', T('Bombeiros')]].map(([n, t]) => el('a', { href: 'tel:' + n }, el('b', { textContent: n }), t))), it = [cab('SOS', T('Em emergência, ligue primeiro.')), liga];
+    if (c.sos) return [...it, el('p', { className: 'erro', textContent: T`Seu SOS está ligado para ${QUEM[c.sos.para]}.` }), p(T('Sua localização continua sendo enviada enquanto o LiveCity estiver aberto na tela.')), botao('sosfim', T('Estou bem, desligar SOS'), desligarSos)];
+    const f = familia(), n = f.length; if (!minha) it.push(p(T('Procurando sua localização…')));
+    it.push(p(n ? T`Família: ${f.map(nomeDe).join(', ')}.` : T('Você ainda não tem ninguém como família. Abra o perfil da pessoa e escolha o laço.')));
+    if (minha && n) it.push(botao('sosfam', certeza == 'sosf' ? T('Toque de novo para enviar') : T('Avisar minha família'), confirmar('sosf', ligarSos('familia')), 'pri vermelho'));
+    if (minha && amigos().length) it.push(botao('sosam', certeza == 'sosa' ? T('Toque de novo para enviar') : T('Avisar todos os amigos'), confirmar('sosa', ligarSos('amigos')), n ? 'sec' : 'pri vermelho'));
+    it.push(p(T('Eles recebem seu ponto exato, mesmo se você estiver Invisível. O aviso só aparece para quem abrir o LiveCity.'))); return it;
   },
   socorro: () => {
-    const s = sosDe(sosA); if (!s) return [cab(nomeDe(sosA), 'O SOS foi desligado.')];
-    const ll = s.lat + ',' + s.lng; return [cab('SOS de ' + nomeDe(sosA), 'Localização atualizada ' + ha(s.em), foto(quemE(sosA), 'g')), el('a', { className: 'bt', href: 'https://www.google.com/maps/dir/?api=1&destination=' + ll, target: '_blank', rel: 'noopener', textContent: 'Traçar rota até lá' }), botao('soconv', 'Mandar mensagem', () => irConv(sosA), 'sec'), p('Tente ligar para a pessoa. Se houver perigo, ligue 190, 192 ou 193.')];
+    const s = sosDe(sosA); if (!s) return [cab(nomeDe(sosA), T('O SOS foi desligado.'))];
+    const ll = s.lat + ',' + s.lng; return [cab(T('SOS de ') + nomeDe(sosA), T('Localização atualizada ') + ha(s.em), foto(quemE(sosA), 'g')), el('a', { className: 'bt', href: 'https://www.google.com/maps/dir/?api=1&destination=' + ll, target: '_blank', rel: 'noopener', textContent: T('Traçar rota até lá') }), botao('soconv', T('Mandar mensagem'), () => irConv(sosA), 'sec'), p(T('Tente ligar para a pessoa. Se houver perigo, ligue 190, 192 ou 193.'))];
   },
   achar: () => {
-    const it = [cab('Achar meu celular', 'Só a sua conta vê.')];
-    if (!aparelhos) it.push(p('Procurando seus aparelhos…'));
-    else if (!aparelhos.length) it.push(p('Nenhum aparelho ligado ainda. Ligue em cada celular que você quer achar depois.'));
-    else for (const x of aparelhos) it.push(el('button', { id: 'ap' + x.id, className: 'linha', onclick: () => { livre = true; apA = x.id; pinoG?.remove(); pinoG = marcaG([x.lat, x.lng]); mapa.setView([x.lat, x.lng], 17, { animate: false }); pintar(); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) } }, el('span', {}, el('b', { textContent: x.nome + (x.id == idAp() ? ' (este)' : '') }), el('small', { textContent: `Visto ${ha(quando(x.em))}${Number.isInteger(x.bat) ? `, bateria ${x.bat}%` : ''}` }))), ...apA == x.id ? [el('div', { className: 'dois' }, el('a', { className: 'bt', href: `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}`, target: '_blank', rel: 'noopener', textContent: 'Traçar rota' }), botao('aptira', certeza == 'ap' ? 'Toque de novo' : 'Tirar da lista', confirmar('ap', tentar(async () => { await F.deleteDoc(F.doc(db, 'aparelhos', x.id)); if (x.id == idAp()) guarda.set('lc_achar', null); await verAps() })), 'sec'))] : []);
-    it.push(el('label', { className: 'chave' }, 'Achar este aparelho depois', el('input', { type: 'checkbox', id: 'apliga', checked: apLigado(), onchange: ligarAp })));
-    it.push(p('Mostra o último lugar em que o LiveCity ficou aberto. Com o app fechado, a posição não atualiza. Se perder o celular, entre com a sua conta em outro aparelho.')); return it;
+    const it = [cab(T('Achar meu celular'), T('Só a sua conta vê.'))];
+    if (!aparelhos) it.push(p(T('Procurando seus aparelhos…')));
+    else if (!aparelhos.length) it.push(p(T('Nenhum aparelho ligado ainda. Ligue em cada celular que você quer achar depois.')));
+    else for (const x of aparelhos) it.push(el('button', { id: 'ap' + x.id, className: 'linha', onclick: () => { livre = true; apA = x.id; pinoG?.remove(); pinoG = marcaG([x.lat, x.lng]); mapa.setView([x.lat, x.lng], 17, { animate: false }); pintar(); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) } }, el('span', {}, el('b', { textContent: x.nome + (x.id == idAp() ? T(' (este)') : '') }), el('small', { textContent: T`Visto ${ha(quando(x.em))}${Number.isInteger(x.bat) ? T`, bateria ${x.bat}%` : ''}` }))), ...apA == x.id ? [el('div', { className: 'dois' }, el('a', { className: 'bt', href: `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}`, target: '_blank', rel: 'noopener', textContent: T('Traçar rota') }), botao('aptira', certeza == 'ap' ? T('Toque de novo') : T('Tirar da lista'), confirmar('ap', tentar(async () => { await F.deleteDoc(F.doc(db, 'aparelhos', x.id)); if (x.id == idAp()) guarda.set('lc_achar', null); await verAps() })), 'sec'))] : []);
+    it.push(el('label', { className: 'chave' }, T('Achar este aparelho depois'), el('input', { type: 'checkbox', id: 'apliga', checked: apLigado(), onchange: ligarAp })));
+    it.push(p(T('Mostra o último lugar em que o LiveCity ficou aberto. Com o app fechado, a posição não atualiza. Se perder o celular, entre com a sua conta em outro aparelho.'))); return it;
   },
-  todosexato: () => [cab('"Todos" agora mostra o ponto exato'), p('Antes, desconhecidos viam só uma área. Agora, qualquer pessoa com login vê exatamente onde você está, inclusive na sua casa.'), botao('texsim', 'Mostrar meu ponto exato a todos', async () => { guarda.set('lc_todos', user.uid); await mudar('todos')(); if (!erro && tela == 'todosexato') ir('') }), botao('texam', 'Mostrar só para amigos', async () => { await mudar('amigos')(); if (!erro && tela == 'todosexato') ir('') }, 'sec'), p('Até você escolher, continua a área aproximada.')],
+  todosexato: () => [cab(T('"Todos" agora mostra o ponto exato')), p(T('Antes, desconhecidos viam só uma área. Agora, qualquer pessoa com login vê exatamente onde você está, inclusive na sua casa.')), botao('texsim', T('Mostrar meu ponto exato a todos'), async () => { guarda.set('lc_todos', user.uid); await mudar('todos')(); if (!erro && tela == 'todosexato') ir('') }), botao('texam', T('Mostrar só para amigos'), async () => { await mudar('amigos')(); if (!erro && tela == 'todosexato') ir('') }, 'sec'), p(T('Até você escolher, continua a área aproximada.'))],
   config: () => {
     const deC = fn => () => { fn(); volta = ['config', comA, topA, postA, convA] }; // fechar volta para cá
     const sec = (t, ...l) => l.length ? [el('h3', { textContent: t }), el('div', { className: 'bloco' }, ...l)] : [], bl = [...amizades].filter(([, a]) => a.status == 'bloqueada' && a.por == user.uid);
-    const it = [cab('Configurações'),
-      ...sec('Conta', opcao('oeu', 'Editar perfil', perfil.nome, () => ir('eu'), 'mais')),
-      ...sec('Privacidade', opcao('over', 'Quem pode ver você', { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos' }[modo], deC(() => ir('ver')), 'olho'), opcao('omov', 'Meus movimentos', meuC().para == 'nada' ? 'Ninguém vê' : `Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos')), 'passos'), opcao('olug', 'Meus lugares', 'Guardados só neste aparelho', deC(() => ir('lugares')), 'mapa')),
-      ...sec('Segurança', opcao('osos', 'SOS', 'Pedir ajuda à família', deC(() => irSos()), 'escudo'), opcao('oachar', 'Achar meu celular', apLigado() ? 'Ligado neste aparelho' : 'Desligado neste aparelho', deC(irAchar), 'celular'),
-        ...bl.map(([u]) => el('div', { className: 'linha opcao' }, Object.assign(icone('bloqueio'), { className: 'ico' }), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: 'Pessoa bloqueada' })), botao('de' + u, 'Desbloquear', apagar(u), 'sec')))),
-      ...sec('Loja', ...minhaL === undefined ? [] : [opcao('oloja', 'Minha loja', minhaL ? minhaL.nome : 'Coloque seu comércio no mapa', deC(irMinhaLoja), 'loja')], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', 'Lojas do bairro', todasL ? `${pendentes().length} para aprovar` : 'Aprovar e renovar', irAprovar, 'certo')] : []),
-      ...sec('Aplicativo', opcao('otema', 'Aparência', { claro: 'Claro', escuro: 'Escuro' }[guarda.get('lc_tema')] || 'Automático', () => ir('tema'), 'tema'), opcao('oidioma', 'Idioma', 'Português', () => ir('idioma'), 'idioma'),
-        el('label', { className: 'chave opcao' }, Object.assign(icone('ia'), { className: 'ico' }), el('span', { textContent: 'Mostrar moradores de IA' }), el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } }))),
-      ...sec('Ajuda', opcao('otuto', 'Tutorial', 'Como usar em 6 passos', () => { passo = 0; ir('tutorial') }, 'livro'), opcao('oajuda', 'Perguntas frequentes', '', () => ir('ajuda'), 'ajuda'), opcao('osup', 'Falar com o suporte', '', () => { enviado = false; ir('suporte') }, 'conversa'), opcao('opriv', 'Política de privacidade', '', () => { location.href = 'privacidade.html' }, 'cadeado'), opcao('oterm', 'Termos de uso', '', () => { location.href = 'termos.html' }, 'papel'))];
-    it.push(botao('vsair', 'Sair da conta', deslogar, 'per'), botao('vconta', 'Apagar minha conta', () => ir('conta'), 'per neutro')); return it;
+    const it = [cab(T('Configurações')),
+      ...sec(T('Conta'), opcao('oeu', T('Editar perfil'), perfil.nome, () => ir('eu'), 'mais')),
+      ...sec(T('Privacidade'), opcao('over', T('Quem pode ver você'), { nada: T('Invisível'), amigos: T('Só amigos'), todos: T('Todos') }[modo], deC(() => ir('ver')), 'olho'), opcao('omov', T('Meus movimentos'), meuC().para == 'nada' ? T('Ninguém vê') : T`Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos')), 'passos'), opcao('olug', T('Meus lugares'), T('Guardados só neste aparelho'), deC(() => ir('lugares')), 'mapa')),
+      ...sec(T('Segurança'), opcao('osos', 'SOS', T('Pedir ajuda à família'), deC(() => irSos()), 'escudo'), opcao('oachar', T('Achar meu celular'), apLigado() ? T('Ligado neste aparelho') : T('Desligado neste aparelho'), deC(irAchar), 'celular'),
+        ...bl.map(([u]) => el('div', { className: 'linha opcao' }, Object.assign(icone('bloqueio'), { className: 'ico' }), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: T('Pessoa bloqueada') })), botao('de' + u, T('Desbloquear'), apagar(u), 'sec')))),
+      ...sec(T('Loja'), ...minhaL === undefined ? [] : [opcao('oloja', T('Minha loja'), minhaL ? minhaL.nome : T('Coloque seu comércio no mapa'), deC(irMinhaLoja), 'loja')], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', T('Lojas do bairro'), todasL ? T`${pendentes().length} para aprovar` : T('Aprovar e renovar'), irAprovar, 'certo')] : []),
+      ...sec(T('Aplicativo'), opcao('otema', T('Aparência'), { claro: T('Claro'), escuro: T('Escuro') }[guarda.get('lc_tema')] || T('Automático'), () => ir('tema'), 'tema'), opcao('oidioma', T('Idioma'), EN ? 'English' : 'Português', () => ir('idioma'), 'idioma'),
+        el('label', { className: 'chave opcao' }, Object.assign(icone('ia'), { className: 'ico' }), el('span', { textContent: T('Mostrar moradores de IA') }), el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } }))),
+      ...sec(T('Ajuda'), opcao('otuto', 'Tutorial', T('Como usar em 6 passos'), () => { passo = 0; ir('tutorial') }, 'livro'), opcao('oajuda', T('Perguntas frequentes'), '', () => ir('ajuda'), 'ajuda'), opcao('osup', T('Falar com o suporte'), '', () => { enviado = false; ir('suporte') }, 'conversa'), opcao('opriv', T('Política de privacidade'), '', () => { location.href = EN ? 'privacy.html' : 'privacidade.html' }, 'cadeado'), opcao('oterm', T('Termos de uso'), '', () => { location.href = EN ? 'terms.html' : 'termos.html' }, 'papel'))];
+    it.push(botao('vsair', T('Sair da conta'), deslogar, 'per'), botao('vconta', T('Apagar minha conta'), () => ir('conta'), 'per neutro')); return it;
   },
-  tema: () => [cab('Aparência', '', voltar(() => ir('config'))), ...[[null, 'Automático', 'Segue o seu celular'], ['claro', 'Claro', 'Melhor sob o sol'], ['escuro', 'Escuro', 'Mais confortável à noite']].map(([k, t, d]) => { const b = el('button', { id: 'tm_' + (k || 'auto'), className: 'opc', onclick: () => { guarda.set('lc_tema', k); tema(); desenharNevoa(); pintar() } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', guarda.get('lc_tema') == k); return b })],
-  idioma: () => [cab('Idioma', '', voltar(() => ir('config'))), ...[['pt', 'Português', 'Em uso', true], ['en', 'English', 'Em breve', false]].map(([k, t, d, on]) => { const b = el('button', { id: 'id_' + k, className: 'opc', disabled: !on }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', on); return b })],
+  tema: () => [cab(T('Aparência'), '', voltar(() => ir('config'))), ...[[null, T('Automático'), T('Segue o seu celular')], ['claro', T('Claro'), T('Melhor sob o sol')], ['escuro', T('Escuro'), T('Mais confortável à noite')]].map(([k, t, d]) => { const b = el('button', { id: 'tm_' + (k || 'auto'), className: 'opc', onclick: () => { guarda.set('lc_tema', k); tema(); desenharNevoa(); pintar() } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', guarda.get('lc_tema') == k); return b })],
+  idioma: () => [cab(T('Idioma'), '', voltar(() => ir('config'))), ...[['pt', 'Português', 'Textos do app em português'], ['en', 'English', 'App text in English']].map(([k, t, d]) => { const on = k == LINGUA, b = el('button', { id: 'id_' + k, className: 'opc', onclick: () => { if (!on) { guarda.set('lc_lingua', k); location.reload() } } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', on); return b })],
   tutorial: () => {
     const [ic, t, d] = TUTORIAL[passo], fim = passo == TUTORIAL.length - 1;
-    return [cab('Tutorial', `Passo ${passo + 1} de ${TUTORIAL.length}`, voltar(() => ir('config'))), el('div', { className: 'passo' }, icone(ic), h(t), p(d)), el('div', { className: 'dois' }, botao('tant', 'Anterior', () => { passo = Math.max(0, passo - 1); pintar() }, 'sec'), botao('tprox', fim ? 'Ir para o mapa' : 'Próximo', () => { if (fim) return ir(''); passo++; pintar() }))];
+    return [cab('Tutorial', T`Passo ${passo + 1} de ${TUTORIAL.length}`, voltar(() => ir('config'))), el('div', { className: 'passo' }, icone(ic), h(t), p(d)), el('div', { className: 'dois' }, botao('tant', T('Anterior'), () => { passo = Math.max(0, passo - 1); pintar() }, 'sec'), botao('tprox', fim ? T('Ir para o mapa') : T('Próximo'), () => { if (fim) return ir(''); passo++; pintar() }))];
   },
-  ajuda: () => [cab('Perguntas frequentes', '', voltar(() => ir('config'))), ...PERGUNTAS_AJUDA.map(([q, a]) => el('details', {}, el('summary', { textContent: q }), p(a))), botao('asup', 'Falar com o suporte', () => { enviado = false; ir('suporte') }, 'sec')],
-  suporte: () => [cab('Suporte', '', voltar(() => ir('config'))), ...enviado ? [p('Mensagem enviada. Obrigado por ajudar a melhorar o LiveCity!')] : [p('Conte o que aconteceu ou o que você gostaria de ver. Vai junto só o nome do seu perfil.'), el('textarea', { id: 'stxt', className: 'txt', maxLength: 1000, rows: 6, ariaLabel: 'Mensagem para o suporte', placeholder: 'Escreva aqui', value: rascS, oninput: e => { rascS = e.target.value } }), botao('senvia', 'Enviar', mandarSuporte)]],
+  ajuda: () => [cab(T('Perguntas frequentes'), '', voltar(() => ir('config'))), ...PERGUNTAS_AJUDA.map(([q, a]) => el('details', {}, el('summary', { textContent: q }), p(a))), botao('asup', T('Falar com o suporte'), () => { enviado = false; ir('suporte') }, 'sec')],
+  suporte: () => [cab(T('Suporte'), '', voltar(() => ir('config'))), ...enviado ? [p(T('Mensagem enviada. Obrigado por ajudar a melhorar o LiveCity!'))] : [p(T('Conte o que aconteceu ou o que você gostaria de ver. Vai junto só o nome do seu perfil.')), el('textarea', { id: 'stxt', className: 'txt', maxLength: 1000, rows: 6, ariaLabel: T('Mensagem para o suporte'), placeholder: T('Escreva aqui'), value: rascS, oninput: e => { rascS = e.target.value } }), botao('senvia', T('Enviar'), mandarSuporte)]],
   avisos: () => {
-    const it = [cab('Avisos')], ped = novosPedidos(), nv = novidades(), mov = movs().filter(x => !x.ia).slice(0, 8);
-    it.push(...ped); if (nv.length) it.push(el('h3', { textContent: 'No seu mural' }), ...nv.map(avisoMural));
-    if (pendentes().length) it.push(opcao('avloja', 'Lojas para aprovar', conta(pendentes().length, 'pedido', 'pedidos'), irAprovar, 'loja'));
-    if (mov.length) it.push(el('h3', { textContent: 'Seus amigos' }), ...mov.map(x => el('button', { className: 'linha am', onclick: () => abrir(x.u) }, foto(quemE(x.u)), el('span', {}, el('b', { textContent: nomeDe(x.u) }), el('small', { textContent: x.txt })), el('small', { textContent: ha(x.em) }))));
-    if (it.length == 1) it.push(p('Nada novo por aqui. Pedidos de amizade, curtidas, comentários e chegadas dos seus amigos aparecem nesta tela.')); return it;
+    const it = [cab(T('Avisos'))], ped = novosPedidos(), nv = novidades(), mov = movs().filter(x => !x.ia).slice(0, 8);
+    it.push(...ped); if (nv.length) it.push(el('h3', { textContent: T('No seu mural') }), ...nv.map(avisoMural));
+    if (pendentes().length) it.push(opcao('avloja', T('Lojas para aprovar'), conta(pendentes().length, T('pedido'), T('pedidos')), irAprovar, 'loja'));
+    if (mov.length) it.push(el('h3', { textContent: T('Seus amigos') }), ...mov.map(x => el('button', { className: 'linha am', onclick: () => abrir(x.u) }, foto(quemE(x.u)), el('span', {}, el('b', { textContent: nomeDe(x.u) }), el('small', { textContent: TD(x.txt) })), el('small', { textContent: ha(x.em) }))));
+    if (it.length == 1) it.push(p(T('Nada novo por aqui. Pedidos de amizade, curtidas, comentários e chegadas dos seus amigos aparecem nesta tela.'))); return it;
   },
   gente: () => {
-    const it = [cab('Pessoas')], ped = pedidos(), am = [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u), perto = pessoas().filter(x => !am.includes(x.uid) && !ped.some(([u]) => u == x.uid));
+    const it = [cab(T('Pessoas'))], ped = pedidos(), am = [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u), perto = pessoas().filter(x => !am.includes(x.uid) && !ped.some(([u]) => u == x.uid));
     it.push(...novosPedidos());
-    if (am.length) it.push(el('h3', { textContent: 'Amigos' }), ...am.map(linhaPessoa));
-    if (perto.length) it.push(el('h3', { textContent: 'No mapa agora' }), ...perto.map(x => linhaPessoa(x.uid)));
-    if (it.length == 1) it.push(p('Ninguém por aqui ainda. Quem escolher "Todos" aparece no mapa, e você pode pedir amizade com um toque.'));
-    it.push(...iaLigada() ? listaIA(MORADORES.filter(m => !m.perto || iaStatus(m.id) || noRaio(iaAgora(m)))) : [], botao('iavale', iaLigada() ? 'Esconder moradores de IA' : 'Mostrar moradores de IA', () => { guarda.set('lc_ia', iaLigada() ? 'nao' : null); moverIA(); pintar() }, 'sec'));
-    if (navigator.share) it.push(botao('gchama', 'Chamar pessoas para o LiveCity', () => navigator.share({ title: 'LiveCity', text: 'Vem para o LiveCity!', url: location.origin + location.pathname }).catch(() => { }), 'sec')); return it;
+    if (am.length) it.push(el('h3', { textContent: T('Amigos') }), ...am.map(linhaPessoa));
+    if (perto.length) it.push(el('h3', { textContent: T('No mapa agora') }), ...perto.map(x => linhaPessoa(x.uid)));
+    if (it.length == 1) it.push(p(T('Ninguém por aqui ainda. Quem escolher "Todos" aparece no mapa, e você pode pedir amizade com um toque.')));
+    it.push(...iaLigada() ? listaIA(MORADORES.filter(m => !m.perto || iaStatus(m.id) || noRaio(iaAgora(m)))) : [], botao('iavale', iaLigada() ? T('Esconder moradores de IA') : T('Mostrar moradores de IA'), () => { guarda.set('lc_ia', iaLigada() ? 'nao' : null); moverIA(); pintar() }, 'sec'));
+    if (navigator.share) it.push(botao('gchama', T('Chamar pessoas para o LiveCity'), () => navigator.share({ title: 'LiveCity', text: T('Vem para o LiveCity!'), url: location.origin + location.pathname }).catch(() => { }), 'sec')); return it;
   },
   estrelas: () => {
-    const eu = estrelaDe(user.uid), s = carteira?.saldo ?? 0, it = [cab('Estrelas', eu ? `A sua é a ${ESTRELAS[eu][0].toLowerCase()}, ${ESTRELAS[eu][1].toLowerCase()}.` : `Você tem ${conta(s, 'rubi', 'rubis')}.`, null)];
-    for (const n of eu == 5 ? [5, 4, 3, 2, 1] : [1, 2, 3, 4, 5]) { const [cor, nome, v] = ESTRELAS[n], falta = v - s - (ESTRELAS[eu]?.[2] || 0); it.push(el('div', { className: 'linha nivel' }, selinho(n), el('span', {}, el('b', { textContent: nome }), el('small', { textContent: n == 5 ? 'Estrela preta. Só existe uma' : `Estrela ${cor.toLowerCase()}, ${v.toLocaleString('pt-BR')} rubis` })), ...n == eu ? [el('small', { textContent: 'Sua' })] : n == 5 || n < eu ? [] : falta > 0 ? [el('small', { textContent: `Faltam ${falta.toLocaleString('pt-BR')}` })] : [botao('es' + n, certeza == 'es' + n ? `Pagar ${custoE(n)}?` : 'Quero', confirmar('es' + n, comprarE(n)), enviando ? 'pri espera' : 'pri')])) }
-    if (eu < 5) it.push(p('A estrela aparece na sua foto para todos. Os rubis são gastos, e para subir de nível você paga só a diferença.'), p('Míticos são celebridades: enquanto estiverem em "Todos", qualquer pessoa vê onde estão, de qualquer distância.'), botao('esrub', 'Ganhar rubis', () => ir('rubis'), 'sec')); return it;
+    const eu = estrelaDe(user.uid), s = carteira?.saldo ?? 0, it = [cab(T('Estrelas'), eu ? T`A sua é a ${ESTRELAS[eu][0].toLowerCase()}, ${ESTRELAS[eu][1].toLowerCase()}.` : T`Você tem ${conta(s, T('rubi'), T('rubis'))}.`, null)];
+    for (const n of eu == 5 ? [5, 4, 3, 2, 1] : [1, 2, 3, 4, 5]) { const [cor, nome, v] = ESTRELAS[n], falta = v - s - (ESTRELAS[eu]?.[2] || 0); it.push(el('div', { className: 'linha nivel' }, selinho(n), el('span', {}, el('b', { textContent: nome }), el('small', { textContent: n == 5 ? T('Estrela preta. Só existe uma') : T`Estrela ${cor.toLowerCase()}, ${v.toLocaleString(LOC)} rubis` })), ...n == eu ? [el('small', { textContent: T('Sua') })] : n == 5 || n < eu ? [] : falta > 0 ? [el('small', { textContent: T`Faltam ${falta.toLocaleString(LOC)}` })] : [botao('es' + n, certeza == 'es' + n ? T`Pagar ${custoE(n)}?` : T('Quero'), confirmar('es' + n, comprarE(n)), enviando ? 'pri espera' : 'pri')])) }
+    if (eu < 5) it.push(p(T('A estrela aparece na sua foto para todos. Os rubis são gastos, e para subir de nível você paga só a diferença.')), p(T('Míticos são celebridades: enquanto estiverem em "Todos", qualquer pessoa vê onde estão, de qualquer distância.')), botao('esrub', T('Ganhar rubis'), () => ir('rubis'), 'sec')); return it;
   },
-  criador: () => [cab('Virar criador'), el('div', { className: 'palco' }, foto(euFoto(), 'g')), p(`A estrela preta fica com esta conta, ${perfil.nome}, para sempre. Só existe uma.`), botao('vircria', 'Sou o criador do LiveCity', virarCriador, enviando ? 'pri espera' : 'pri')],
-  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? 'rubi' : 'rubis'}`, 'Cumpra missões para ganhar. Gaste em Drops no mapa e no seu avatar.', el('i', { className: 'gema' })), ...!carteira ? [p('Carregando seus rubis…')] : [opcao('restr', 'Estrelas', estrelaDe(user.uid) ? 'A sua: ' + ESTRELAS[estrelaDe(user.uid)][1].toLowerCase() : 'Azul, verde, amarela e roxa', () => ir('estrelas')), explorador(), ...MISSOES.map(m => {
+  criador: () => [cab(T('Virar criador')), el('div', { className: 'palco' }, foto(euFoto(), 'g')), p(T`A estrela preta fica com esta conta, ${perfil.nome}, para sempre. Só existe uma.`), botao('vircria', T('Sou o criador do LiveCity'), virarCriador, enviando ? 'pri espera' : 'pri')],
+  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? T('rubi') : T('rubis')}`, T('Cumpra missões para ganhar. Gaste em Drops no mapa e no seu avatar.'), el('i', { className: 'gema' })), ...!carteira ? [p(T('Carregando seus rubis…'))] : [opcao('restr', T('Estrelas'), estrelaDe(user.uid) ? T('A sua: ') + ESTRELAS[estrelaDe(user.uid)][1].toLowerCase() : T('Azul, verde, amarela e roxa'), () => ir('estrelas')), explorador(), ...MISSOES.map(m => {
     const [op, t, v, ok, onde] = m, f = feita(op), pode = !f && ok();
-    return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? 'rubi' : 'rubis'}${DIARIA[op] ? ', todo dia' : ''}` })), f ? el('small', { textContent: DIARIA[op] ? 'Volte amanhã' : 'Feito' }) : pode ? botao('ms' + op, 'Resgatar', resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, 'Fazer', () => ir(onde), 'sec'));
+    return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? T('rubi') : T('rubis')}${DIARIA[op] ? T(', todo dia') : ''}` })), f ? el('small', { textContent: DIARIA[op] ? T('Volte amanhã') : T('Feito') }) : pode ? botao('ms' + op, T('Resgatar'), resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, T('Fazer'), () => ir(onde), 'sec'));
   })]],
   alerta: () => {
-    const s = carteira?.saldo ?? 0, it = [cab('Deixar um Drop', `${rascA?.tipo == 'topa' ? 'Fica no mapa até o encontro' : 'Fica 1 hora no mapa'} e gasta 1 rubi. Você tem ${s}.`)];
-    if (s < 1) return [...it, p('Ganhe rubis cumprindo missões rápidas.'), botao('airr', 'Ganhar rubis', () => ir('rubis'))];
-    if (!minha) return [...it, p('O Drop sai do lugar onde você está. Para isso, ligue a localização.'), ...watch == null ? [botao('algps', 'Ligar localização', () => { gps(); pintar() })] : [p('Procurando sua localização…')]];
+    const s = carteira?.saldo ?? 0, it = [cab(T('Deixar um Drop'), T`${rascA?.tipo == 'topa' ? T('Fica no mapa até o encontro') : T('Fica 1 hora no mapa')} e gasta 1 rubi. Você tem ${s}.`)];
+    if (s < 1) return [...it, p(T('Ganhe rubis cumprindo missões rápidas.')), botao('airr', T('Ganhar rubis'), () => ir('rubis'))];
+    if (!minha) return [...it, p(T('O Drop sai do lugar onde você está. Para isso, ligue a localização.')), ...watch == null ? [botao('algps', T('Ligar localização'), () => { gps(); pintar() })] : [p(T('Procurando sua localização…'))]];
     rascA ??= { tipo: 'msg', titulo: '', texto: '', vagas: 2, hora: '' }; const campo = (id, k, max, dicaCampo) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dicaCampo, ariaLabel: dicaCampo, value: rascA[k], oninput: e => { rascA[k] = e.target.value } });
-    return [...it, campo('atit', 'titulo', 30, rascA.tipo == 'topa' ? 'O que vai ser? Ex.: Futebol na praça' : 'Frase curta, até 30 letras'), el('div', { className: 'partes', role: 'group' }, ...[['msg', 'Mensagem'], ['chat', 'Chat em grupo'], ['topa', 'Quem topa?']].map(([v, t]) => { const b = botao('t' + v, t, () => { rascA.tipo = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascA.tipo == v); return b })),
-      ...rascA.tipo != 'topa' ? [] : [el('label', {}, 'Que horas?', el('input', { id: 'ahora', className: 'txt', type: 'time', value: rascA.hora, onchange: e => { rascA.hora = e.target.value; pintar() } })), ...proximaHora(rascA.hora) && new Date(proximaHora(rascA.hora)).getDate() != new Date().getDate() ? [p('Vai ser amanhã.')] : [],
-        el('div', { className: 'conta' }, el('b', { textContent: rascA.vagas == 1 ? 'Falta 1 pessoa' : `Faltam ${rascA.vagas} pessoas` }), botao('amenos', '−', () => { rascA.vagas = Math.max(1, rascA.vagas - 1); pintar() }, 'sec'), botao('amais', '+', () => { rascA.vagas = Math.min(20, rascA.vagas + 1); pintar() }, 'sec'))],
-      campo('atxt', 'texto', 200, rascA.tipo == 'topa' ? 'Detalhes (opcional)' : rascA.tipo == 'chat' ? 'Sobre o que é a conversa? (opcional)' : 'Mensagem ao tocar (opcional)'), p('Sai do ponto exato onde você está, e todos veem. Em casa, isso mostra onde você mora.'), botao('apub', 'Publicar por 1 rubi', publicarPlaca)];
+    return [...it, campo('atit', 'titulo', 30, rascA.tipo == 'topa' ? T('O que vai ser? Ex.: Futebol na praça') : T('Frase curta, até 30 letras')), el('div', { className: 'partes', role: 'group' }, ...[['msg', T('Mensagem')], ['chat', T('Chat em grupo')], ['topa', T('Quem topa?')]].map(([v, t]) => { const b = botao('t' + v, t, () => { rascA.tipo = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascA.tipo == v); return b })),
+      ...rascA.tipo != 'topa' ? [] : [el('label', {}, T('Que horas?'), el('input', { id: 'ahora', className: 'txt', type: 'time', value: rascA.hora, onchange: e => { rascA.hora = e.target.value; pintar() } })), ...proximaHora(rascA.hora) && new Date(proximaHora(rascA.hora)).getDate() != new Date().getDate() ? [p(T('Vai ser amanhã.'))] : [],
+        el('div', { className: 'conta' }, el('b', { textContent: rascA.vagas == 1 ? T('Falta 1 pessoa') : T`Faltam ${rascA.vagas} pessoas` }), botao('amenos', '−', () => { rascA.vagas = Math.max(1, rascA.vagas - 1); pintar() }, 'sec'), botao('amais', '+', () => { rascA.vagas = Math.min(20, rascA.vagas + 1); pintar() }, 'sec'))],
+      campo('atxt', 'texto', 200, rascA.tipo == 'topa' ? T('Detalhes (opcional)') : rascA.tipo == 'chat' ? T('Sobre o que é a conversa? (opcional)') : T('Mensagem ao tocar (opcional)')), p(T('Sai do ponto exato onde você está, e todos veem. Em casa, isso mostra onde você mora.')), botao('apub', T('Publicar por 1 rubi'), publicarPlaca)];
   },
   placa: () => {
-    const a = placas.get(aberta); if (!vale(a)) return [cab('Este Drop já saiu do mapa')];
-    const meu = a.de == user.uid, it = [cab(a.titulo, a.tipo == 'topa' ? `${new Date(a.hora).getDate() == new Date().getDate() ? 'Hoje' : 'Amanhã'}, às ${horaTopa(a.hora)}. ${faltam_(a) ? `${faltam_(a) == 1 ? 'Falta' : 'Faltam'} ${faltam_(a)} de ${a.vagas}` : 'Turma fechada'}` : resta(a)), el('div', { className: 'linha' }, foto(a), el('span', {}, el('b', { textContent: meu ? 'Você' : a.nome })), ...!meu ? [botao('pver', 'Ver perfil', () => abrir(a.de), 'sec')] : [])];
+    const a = placas.get(aberta); if (!vale(a)) return [cab(T('Este Drop já saiu do mapa'))];
+    const meu = a.de == user.uid, it = [cab(a.titulo, a.tipo == 'topa' ? T`${new Date(a.hora).getDate() == new Date().getDate() ? T('Hoje') : T('Amanhã')}, às ${horaTopa(a.hora)}. ${faltam_(a) ? T`${faltam_(a) == 1 ? T('Falta') : T('Faltam')} ${faltam_(a)} de ${a.vagas}` : T('Turma fechada')}` : resta(a)), el('div', { className: 'linha' }, foto(a), el('span', {}, el('b', { textContent: meu ? T('Você') : a.nome })), ...!meu ? [botao('pver', T('Ver perfil'), () => abrir(a.de), 'sec')] : [])];
     if (a.texto) it.push(el('p', { className: 'dito', textContent: a.texto }));
     const dentro = meu || a.vao.includes(user.uid);
     if (a.tipo == 'topa') {
       for (const u of a.vao) if (u != user.uid) verPerfil(u);
-      if (a.vao.length) it.push(el('h3', { textContent: 'Quem vai' }), ...a.vao.map(u => u == user.uid ? el('div', { className: 'linha' }, foto(euFoto()), el('span', {}, el('b', { textContent: 'Você' }))) : linhaPessoa(u)));
-      if (!meu && Date.now() < a.hora && (dentro || faltam_(a))) it.push(botao('ptopa', dentro ? 'Não vou mais' : 'Eu topo!', topar(a), dentro ? 'sec' : 'pri'));
-      if (!dentro) it.push(p('Encontre em lugar público e avise alguém. A conversa abre para quem topar.'));
+      if (a.vao.length) it.push(el('h3', { textContent: T('Quem vai') }), ...a.vao.map(u => u == user.uid ? el('div', { className: 'linha' }, foto(euFoto()), el('span', {}, el('b', { textContent: T('Você') }))) : linhaPessoa(u)));
+      if (!meu && Date.now() < a.hora && (dentro || faltam_(a))) it.push(botao('ptopa', dentro ? T('Não vou mais') : T('Eu topo!'), topar(a), dentro ? 'sec' : 'pri'));
+      if (!dentro) it.push(p(T('Encontre em lugar público e avise alguém. A conversa abre para quem topar.')));
     }
     if (a.tipo == 'chat' || a.tipo == 'topa' && dentro) {
-      const f = el('form', { className: 'fala' }, el('input', { id: 'ftxt', className: 'txt', maxLength: 200, autocomplete: 'off', placeholder: 'Escreva para o grupo', ariaLabel: 'Escreva para o grupo', value: rascF, oninput: e => { rascF = e.target.value } }), el('button', { className: 'pri', textContent: 'Enviar' }));
+      const f = el('form', { className: 'fala' }, el('input', { id: 'ftxt', className: 'txt', maxLength: 200, autocomplete: 'off', placeholder: T('Escreva para o grupo'), ariaLabel: T('Escreva para o grupo'), value: rascF, oninput: e => { rascF = e.target.value } }), el('button', { className: 'pri', textContent: T('Enviar') }));
       f.onsubmit = e => { e.preventDefault(); falar() }; const vs = falas.filter(x => amizades.get(x.de)?.status != 'bloqueada' && !improprio(x.texto));
-      it.push(el('div', { className: 'falas', id: 'falas' }, ...vs.length ? vs.map(x => el('div', { className: x.de == user.uid ? 'eu' : '' }, ...x.de == user.uid ? [] : [el('small', { textContent: String(x.nome) })], el('span', { textContent: String(x.texto) }))) : [p('Ninguém falou ainda. Comece a conversa.')]), f);
+      it.push(el('div', { className: 'falas', id: 'falas' }, ...vs.length ? vs.map(x => el('div', { className: x.de == user.uid ? 'eu' : '' }, ...x.de == user.uid ? [] : [el('small', { textContent: String(x.nome) })], el('span', { textContent: String(x.texto) }))) : [p(T('Ninguém falou ainda. Comece a conversa.'))]), f);
     }
-    it.push(meu ? botao('papg', certeza == 'p' ? 'Toque de novo para apagar' : 'Apagar Drop', confirmar('p', apagarPlaca(a.id)), 'per') : botao('pden', certeza == 'p' ? 'Toque de novo para denunciar' : 'Denunciar', confirmar('p', denunciar(a.id)), 'per')); return it;
+    it.push(meu ? botao('papg', certeza == 'p' ? T('Toque de novo para apagar') : T('Apagar Drop'), confirmar('p', apagarPlaca(a.id)), 'per') : botao('pden', certeza == 'p' ? T('Toque de novo para denunciar') : T('Denunciar'), confirmar('p', denunciar(a.id)), 'per')); return it;
   },
   avatar: () => {
     avEd ??= sortear(tenho); const falta = faltam(), custa = falta.reduce((n, [k, i]) => n + preco(k, i), 0), saldo = carteira?.saldo ?? 0; const cod = o => AV + codigo({ ...avEd, ...o }), [k, tit, ops] = PARTES.find(x => x[0] == avParte), cor = ops[0][0] == '#', sai = () => { avEd = null; erro = ''; certeza = null; tela = 'eu'; pintar() }, gema = n => el('span', { className: 'preco' }, el('i', { className: 'gema' }), String(n));
-    const op = (o, i) => { const b = el('button', { id: 'ao' + i, className: cor ? 'tinta' : 'cara', ariaLabel: (cor ? tit + ' ' + (i + 1) : o) + (tenho(k, i) ? '' : `, ${preco(k, i)} ${preco(k, i) == 1 ? 'rubi' : 'rubis'}`), onclick: () => { avEd[k] = i; certeza = null; erro = ''; pintar() } }, ...tenho(k, i) ? [] : [gema(preco(k, i))], ...cor ? [] : [foto({ foto: cod({ [k]: i }) }), el('small', { textContent: o })]); if (cor) b.style.background = o; b.setAttribute('aria-pressed', avEd[k] == i); return b };
-    return [el('div', { className: 'cab' }, redondo(SVG_V, 'avolta', 'Voltar', sai), el('div', {}, h('Seu avatar')), botao('asorteia', 'Sortear', () => { avEd = sortear(tenho); certeza = null; pintar() }, 'sec')),
+    const op = (o, i) => { const b = el('button', { id: 'ao' + i, className: cor ? 'tinta' : 'cara', ariaLabel: (cor ? tit + ' ' + (i + 1) : o) + (tenho(k, i) ? '' : `, ${preco(k, i)} ${preco(k, i) == 1 ? T('rubi') : T('rubis')}`), onclick: () => { avEd[k] = i; certeza = null; erro = ''; pintar() } }, ...tenho(k, i) ? [] : [gema(preco(k, i))], ...cor ? [] : [foto({ foto: cod({ [k]: i }) }), el('small', { textContent: o })]); if (cor) b.style.background = o; b.setAttribute('aria-pressed', avEd[k] == i); return b };
+    return [el('div', { className: 'cab' }, redondo(SVG_V, 'avolta', T('Voltar'), sai), el('div', {}, h(T('Seu avatar'))), botao('asorteia', T('Sortear'), () => { avEd = sortear(tenho); certeza = null; pintar() }, 'sec')),
       el('div', { className: 'palco' }, foto({ foto: cod(), disc: disc?.cor }, 'gg')),
       el('div', { className: 'partes' }, ...PARTES.map(([c, t]) => { const b = botao('ap' + c, t, () => { avParte = c; pintar() }, 'esc'); b.setAttribute('aria-pressed', c == k); return b })),
       el('div', { className: cor ? 'tintas' : 'caras', role: 'group', ariaLabel: tit }, ...ops.map(op)),
-el('div', { className: 'fim' }, ...!custa ? [botao('asalva', 'Usar este avatar', () => { const a = { avatar: cod(), usaAv: true }; rasc = { ...rasc, ...a }; if (temNome()) guardaPerfil({ ...perfil, ...a }); sai() })]
-        : !temNome() ? [p(`Itens com rubi: ${custa}. Você ganha rubis em missões depois de criar o perfil.`)]
-        : saldo < custa ? [p(`Esse visual custa ${custa} e você tem ${saldo}.`), botao('aganha', 'Ganhar rubis', () => { ir('rubis') })]
-        : [p(`Você tem ${saldo}. O que comprar fica seu para sempre.`), botao('acompra', certeza == 'av' ? 'Toque de novo para comprar' : `Comprar por ${custa} ${custa == 1 ? 'rubi' : 'rubis'}`, confirmar('av', comprarAvatar))])];
+el('div', { className: 'fim' }, ...!custa ? [botao('asalva', T('Usar este avatar'), () => { const a = { avatar: cod(), usaAv: true }; rasc = { ...rasc, ...a }; if (temNome()) guardaPerfil({ ...perfil, ...a }); sai() })]
+        : !temNome() ? [p(T`Itens com rubi: ${custa}. Você ganha rubis em missões depois de criar o perfil.`)]
+        : saldo < custa ? [p(T`Esse visual custa ${custa} e você tem ${saldo}.`), botao('aganha', T('Ganhar rubis'), () => { ir('rubis') })]
+        : [p(T`Você tem ${saldo}. O que comprar fica seu para sempre.`), botao('acompra', certeza == 'av' ? T('Toque de novo para comprar') : T`Comprar por ${custa} ${custa == 1 ? T('rubi') : T('rubis')}`, confirmar('av', comprarAvatar))])];
   },
   redes: () => {
     rascR ??= { para: 'amigos', ...redes };
-    return [cab('Suas redes sociais', 'Cole o link do perfil ou escreva seu @.'), ...Object.keys(REDES).map(k => el('label', { className: 'campo' }, REDES[k][0], el('input', { id: 'r_' + k, className: 'txt', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, placeholder: '@', value: rascR[k] || '', oninput: e => { rascR[k] = e.target.value } }))),
-      el('h3', { textContent: 'Quem pode ver' }), el('div', { className: 'dois', role: 'group' }, ...[['amigos', 'Só amigos'], ['todos', 'Todos']].map(([v, t]) => { const b = botao('p' + v, t, () => { rascR.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascR.para == v); return b })), botao('rsalva', 'Salvar', salvarRedes)];
+    return [cab(T('Suas redes sociais'), T('Cole o link do perfil ou escreva seu @.')), ...Object.keys(REDES).map(k => el('label', { className: 'campo' }, REDES[k][0], el('input', { id: 'r_' + k, className: 'txt', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, placeholder: '@', value: rascR[k] || '', oninput: e => { rascR[k] = e.target.value } }))),
+      el('h3', { textContent: T('Quem pode ver') }), el('div', { className: 'dois', role: 'group' }, ...[['amigos', T('Só amigos')], ['todos', T('Todos')]].map(([v, t]) => { const b = botao('p' + v, t, () => { rascR.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascR.para == v); return b })), botao('rsalva', T('Salvar'), salvarRedes)];
   },
   disc: () => {
     if (disc) {
       const t = TIPOS[disc.cor], total = Object.values(disc.pontos).reduce((a, b) => a + b, 0);
       return [cab(t.nome, t.perfil, foto(euPessoa(), 'g')), p(t.texto), ...Object.keys(TIPOS).map(k => { const v = Math.round(100 * disc.pontos[k] / total), b = el('i'); b.style.cssText = `width:${v}%;background:${TIPOS[k].cor}`; return el('div', { className: 'barra' }, el('span', { textContent: TIPOS[k].perfil }), el('b', { textContent: v + '%' }), el('div', {}, b)) }),
-        p('Sua borda aparece para quem pode ver você. As porcentagens, só você vê. É um teste simplificado, não uma avaliação psicológica.'), ...convida ? [botao('dsegue', 'Continuar', () => ir(''))] : []];
+        p(T('Sua borda aparece para quem pode ver você. As porcentagens, só você vê. É um teste simplificado, não uma avaliação psicológica.')), ...convida ? [botao('dsegue', T('Continuar'), () => ir(''))] : []];
     }
-    if (!prova) return [cab('Descubra sua cor'), p('São 20 perguntas rápidas. Escolha sempre a resposta que mais parece com você.'), el('div', { className: 'quatro' }, ...Object.values(TIPOS).map(t => { const b = el('i'); b.style.background = t.cor; return el('div', {}, b, el('b', { textContent: t.nome }), el('small', { textContent: t.perfil })) })),
-      p('A cor vencedora vira a borda da sua foto. Você só pode fazer uma vez.'), botao('dcomeca', guarda.get('lc_prova') ? 'Continuar o teste' : 'Começar', comecar), ...convida ? [botao('dnao', 'Agora não', () => ir(''), 'sec')] : [p('Vale 3 rubis.')]];
-    if (!prova.atual) return erro ? [cab('Quase lá'), botao('dsalva', 'Tentar salvar de novo', salvarDisc)] : [cab('Calculando sua cor…')];
+    if (!prova) return [cab(T('Descubra sua cor')), p(T('São 20 perguntas rápidas. Escolha sempre a resposta que mais parece com você.')), el('div', { className: 'quatro' }, ...Object.values(TIPOS).map(t => { const b = el('i'); b.style.background = t.cor; return el('div', {}, b, el('b', { textContent: t.nome }), el('small', { textContent: t.perfil })) })),
+      p(T('A cor vencedora vira a borda da sua foto. Você só pode fazer uma vez.')), botao('dcomeca', guarda.get('lc_prova') ? T('Continuar o teste') : T('Começar'), comecar), ...convida ? [botao('dnao', T('Agora não'), () => ir(''), 'sec')] : [p(T('Vale 3 rubis.'))]];
+    if (!prova.atual) return erro ? [cab(T('Quase lá')), botao('dsalva', T('Tentar salvar de novo'), salvarDisc)] : [cab(T('Calculando sua cor…'))];
     const n = prova.r.length, b = el('i'); b.style.width = Math.min(n, 20) * 5 + '%';
-    return [cab(prova.atual.q, n < 20 ? `Pergunta ${n + 1} de 20` : 'Desempate'), el('div', { className: 'prog' }, b), ...prova.ops.map(([t, txt], i) => botao('d' + n + '_' + i, txt, () => responder(t), 'resp')),
-      ...n ? [botao('dvolta', 'Voltar uma pergunta', () => { prova.r.pop(); guardarProva(); proxima() }, 'per neutro')] : []];
+    return [cab(prova.atual.q, n < 20 ? T`Pergunta ${n + 1} de 20` : T('Desempate')), el('div', { className: 'prog' }, b), ...prova.ops.map(([t, txt], i) => botao('d' + n + '_' + i, txt, () => responder(t), 'resp')),
+      ...n ? [botao('dvolta', T('Voltar uma pergunta'), () => { prova.r.pop(); guardarProva(); proxima() }, 'per neutro')] : []];
   },
   ia: () => {
-    const m = morador(iaA), a = iaAgora(m), hj = agenda(m, hoje()), st = iaStatus(m.id), am = st == 'amigo', it = [cab(m.nome, am ? a.faz : minha ? 'Por perto, a cerca de ' + mostraDist(dist(a, minha)) : m.oficio, foto(m, 'g'))];
-    it.push(el('p', { className: 'dito', textContent: m.bio }), p(`Personagem de IA para teste, não é uma pessoa. ${m.oficio}, ${m.idade} anos. Perfil ${TIPOS[m.disc].nome.toLowerCase()}. Os lugares são reais, mas não têm ligação com o personagem.`));
-    const lr = am && !a.andando && REAIS[a.onde]; if (lr?.[2]) { const [n, , tipo] = lr, [lat, lng] = PONTOS[a.onde]; it.push(botao('ialug', 'Ver ' + n, () => irLugar(n, n, { id: a.onde, nome: n, tipo, lat, lng }), 'sec')) }
-    if (!am) it.push(st ? botao('iacanc', 'Pedido enviado. Cancelar?', iaPedir(m.id), 'sec') : botao('iapedir', 'Pedir amizade', iaPedir(m.id, true)), p(st && /^Dormindo/.test(a.faz) ? `${m.nome} está dormindo e responde quando acordar.` : 'Amigos aparecem em qualquer lugar do mapa e mostram a rotina.'));
-    it.push(teclas([['bmural', 'mural', 'Mural', () => irMural('ia:' + m.id)], ...am ? [['irot', 'relogio', 'Rotina', 'rotina'], ['isoc', 'grupo', 'Vida social', 'social'], ['bmais', 'mais', 'Amizade', 'mais']] : []]));
-    if (am && secP == 'rotina') it.push(el('h3', { textContent: 'Rotina de hoje' }), el('div', { className: 'rotina' }, ...hj.flatMap((x, i) => { const at = Date.now() >= x.t && !(Date.now() >= hj[i + 1]?.t); return [el('small', { textContent: horaDe(x.t) }), el('span', { className: at ? 'ja' : '', textContent: x.faz })] })));
+    const m = morador(iaA), a = iaAgora(m), hj = agenda(m, hoje()), st = iaStatus(m.id), am = st == 'amigo', it = [cab(m.nome, am ? TD(a.faz) : minha ? T('Por perto, a cerca de ') + mostraDist(dist(a, minha)) : m.oficio, foto(m, 'g'))];
+    it.push(el('p', { className: 'dito', textContent: m.bio }), p(T`Personagem de IA para teste, não é uma pessoa. ${m.oficio}, ${m.idade} anos. Perfil ${TIPOS[m.disc].nome.toLowerCase()}. Os lugares são reais, mas não têm ligação com o personagem.`));
+    const lr = am && !a.andando && REAIS[a.onde]; if (lr?.[2]) { const [n, , tipo] = lr, [lat, lng] = PONTOS[a.onde]; it.push(botao('ialug', T('Ver ') + n, () => irLugar(n, n, { id: a.onde, nome: n, tipo, lat, lng }), 'sec')) }
+    if (!am) it.push(st ? botao('iacanc', T('Pedido enviado. Cancelar?'), iaPedir(m.id), 'sec') : botao('iapedir', T('Pedir amizade'), iaPedir(m.id, true)), p(st && /^Dormindo/.test(a.faz) ? T`${m.nome} está dormindo e responde quando acordar.` : T('Amigos aparecem em qualquer lugar do mapa e mostram a rotina.')));
+    it.push(teclas([['bmural', 'mural', T('Mural'), () => irMural('ia:' + m.id)], ...am ? [['irot', 'relogio', T('Rotina'), 'rotina'], ['isoc', 'grupo', T('Vida social'), 'social'], ['bmais', 'mais', T('Amizade'), 'mais']] : []]));
+    if (am && secP == 'rotina') it.push(el('h3', { textContent: T('Rotina de hoje') }), el('div', { className: 'rotina' }, ...hj.flatMap((x, i) => { const at = Date.now() >= x.t && !(Date.now() >= hj[i + 1]?.t); return [el('small', { textContent: horaDe(x.t) }), el('span', { className: at ? 'ja' : '', textContent: TD(x.faz) })] })));
     if (am && secP == 'social') it.push(...Object.entries(m.laços).map(([id, t]) => linhaIA(id, t)));
-    if (am && secP == 'mais') it.push(botao('iadesf', certeza == 'i' ? 'Toque de novo' : 'Desfazer amizade', confirmar('i', iaPedir(m.id)), 'sec'));
+    if (am && secP == 'mais') it.push(botao('iadesf', certeza == 'i' ? T('Toque de novo') : T('Desfazer amizade'), confirmar('i', iaPedir(m.id)), 'sec'));
     return it;
   },
   pessoa: () => {
-    const u = sel, x = pessoa(u), a = amizades.get(u), it = [cab(nomeDe(u), maiusc(situacao(x)), foto(quemE(u), 'g'))]; const bt = a?.status == 'aceita' && passosDe.get(u); if (bt && bt.bat != null && Date.now() - bt.em < 36e5) it.push(p(`Bateria do celular: ${bt.bat}%`, bt.bat <= 15 ? 'erro' : '')); if (sosDe(u)) it.push(botao('psos', 'SOS ligado. Ver onde está', () => verSos(u), 'pri vermelho')); if (TIPOS[x?.disc]) it.push(p(`Perfil ${TIPOS[x.disc].nome.toLowerCase()}: ${TIPOS[x.disc].perfil}`));
+    const u = sel, x = pessoa(u), a = amizades.get(u), it = [cab(nomeDe(u), maiusc(situacao(x)), foto(quemE(u), 'g'))]; const bt = a?.status == 'aceita' && passosDe.get(u); if (bt && bt.bat != null && Date.now() - bt.em < 36e5) it.push(p(T`Bateria do celular: ${bt.bat}%`, bt.bat <= 15 ? 'erro' : '')); if (sosDe(u)) it.push(botao('psos', T('SOS ligado. Ver onde está'), () => verSos(u), 'pri vermelho')); if (TIPOS[x?.disc]) it.push(p(T`Perfil ${TIPOS[x.disc].nome.toLowerCase()}: ${TIPOS[x.disc].perfil}`));
     const fr = perfis.get(u)?.frase; if (fr) it.push(el('p', { className: 'dito', textContent: fr }));
     const am = a?.status == 'aceita', l = lacoDe(u), lk = links(dela), cs = (delasC || []).filter(c => !improprio(c.titulo)), ps = reais().filter(q => q.de == u);
-    if (l && !l.ok && l.de != user.uid) it.push(p(`${nomeDe(u)} quer marcar vocês como: ${LACOS[l.tipo]}`), el('div', { className: 'dois' }, botao('lac', 'Aceitar', laco(u, { ...l, ok: true })), botao('lrec', 'Recusar', laco(u), 'sec')));
-    if (!a) it.push(botao('vpedir', 'Pedir amizade', pedir(u)));
-    else if (a.status == 'pendente') it.push(...a.de == user.uid ? [botao('vcanc', 'Pedido enviado. Cancelar?', apagar(u), 'sec')] : [el('div', { className: 'dois' }, botao('vac', 'Aceitar amizade', aceitar(u)), botao('vrec', 'Recusar', apagar(u), 'sec'))]);
-    it.push(teclas([...am ? [['vmsg', 'conversa', 'Conversa', () => irConv(u)]] : [], ['bmural', 'mural', 'Mural', () => irMural(u)], ['bcoms', 'grupo', 'Comunidades', 'com'], ['bredes', 'rede', 'Redes sociais', 'redes'], ...am ? [['ldef', 'coracao', l?.ok ? LACOS[l.tipo] : 'Laço', 'laco']] : [], ['bmais', 'mais', am ? 'Amizade' : 'Mais', 'mais']]));
-    if (secP == 'com') it.push(...cs.length ? cs.slice(0, 12).map(c => linhaCom(c.com, c.titulo, c.tom, sou(c.com) ? 'Você também participa' : '')) : [p(delasC ? 'Ainda não participa de comunidades.' : 'Carregando…')]);
-    if (secP == 'redes') it.push(lk.length ? el('div', { className: 'redes' }, ...lk) : p('Não mostrou redes sociais para você.'));
+    if (l && !l.ok && l.de != user.uid) it.push(p(T`${nomeDe(u)} quer marcar vocês como: ${LACOS[l.tipo]}`), el('div', { className: 'dois' }, botao('lac', T('Aceitar'), laco(u, { ...l, ok: true })), botao('lrec', T('Recusar'), laco(u), 'sec')));
+    if (!a) it.push(botao('vpedir', T('Pedir amizade'), pedir(u)));
+    else if (a.status == 'pendente') it.push(...a.de == user.uid ? [botao('vcanc', T('Pedido enviado. Cancelar?'), apagar(u), 'sec')] : [el('div', { className: 'dois' }, botao('vac', T('Aceitar amizade'), aceitar(u)), botao('vrec', T('Recusar'), apagar(u), 'sec'))]);
+    it.push(teclas([...am ? [['vmsg', 'conversa', T('Conversa'), () => irConv(u)]] : [], ['bmural', 'mural', T('Mural'), () => irMural(u)], ['bcoms', 'grupo', T('Comunidades'), 'com'], ['bredes', 'rede', T('Redes sociais'), 'redes'], ...am ? [['ldef', 'coracao', l?.ok ? LACOS[l.tipo] : T('Laço'), 'laco']] : [], ['bmais', 'mais', am ? T('Amizade') : T('Mais'), 'mais']]));
+    if (secP == 'com') it.push(...cs.length ? cs.slice(0, 12).map(c => linhaCom(c.com, c.titulo, c.tom, sou(c.com) ? T('Você também participa') : '')) : [p(delasC ? T('Ainda não participa de comunidades.') : T('Carregando…'))]);
+    if (secP == 'redes') it.push(lk.length ? el('div', { className: 'redes' }, ...lk) : p(T('Não mostrou redes sociais para você.')));
     if (secP == 'laco' && am) {
-      if (l?.ok) it.push(el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: LACOS[l.tipo] }), el('small', { textContent: 'Só vocês dois veem.' })), botao('lsai', certeza == 'l' ? 'Toque de novo' : 'Desfazer', confirmar('l', laco(u)), 'sec')));
-      else if (l && l.de == user.uid) it.push(botao('lcanc', `${LACOS[l.tipo]}: esperando aceitar. Cancelar?`, laco(u), 'sec'));
-      else if (!l) it.push(p('O que vocês são? Só vale se a outra pessoa aceitar.'), el('div', { className: 'dois' }, ...Object.entries(LACOS).map(([k, t]) => botao('l_' + k, t, laco(u, { tipo: k, de: user.uid, ok: false }), 'esc'))));
+      if (l?.ok) it.push(el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: LACOS[l.tipo] }), el('small', { textContent: T('Só vocês dois veem.') })), botao('lsai', certeza == 'l' ? T('Toque de novo') : T('Desfazer'), confirmar('l', laco(u)), 'sec')));
+      else if (l && l.de == user.uid) it.push(botao('lcanc', T`${LACOS[l.tipo]}: esperando aceitar. Cancelar?`, laco(u), 'sec'));
+      else if (!l) it.push(p(T('O que vocês são? Só vale se a outra pessoa aceitar.')), el('div', { className: 'dois' }, ...Object.entries(LACOS).map(([k, t]) => botao('l_' + k, t, laco(u, { tipo: k, de: user.uid, ok: false }), 'esc'))));
     }
-    if (secP == 'mais') it.push(...am ? [botao('vdesf', certeza == 'd' + u ? 'Toque de novo' : 'Desfazer amizade', confirmar('d' + u, apagar(u)), 'sec')] : [], botao('vbloq', certeza == 'b' + u ? 'Toque de novo para bloquear' : 'Bloquear', confirmar('b' + u, bloquear(u)), 'per'));
-    if (!am && x && !x.exato) it.push(p('Esta pessoa mostra só a área aproximada.'));
+    if (secP == 'mais') it.push(...am ? [botao('vdesf', certeza == 'd' + u ? T('Toque de novo') : T('Desfazer amizade'), confirmar('d' + u, apagar(u)), 'sec')] : [], botao('vbloq', certeza == 'b' + u ? T('Toque de novo para bloquear') : T('Bloquear'), confirmar('b' + u, bloquear(u)), 'per'));
+    if (!am && x && !x.exato) it.push(p(T('Esta pessoa mostra só a área aproximada.')));
     return it;
   }
 };
 Object.assign(TELAS, {
   cadastro: () => {
-    if (cad === undefined) return [p('Carregando…')];
-    if (cad?.menor) return [h('O LiveCity é só para maiores de 18 anos'), p('Pela data informada, você ainda não pode usar o app. Sua posição não aparece para ninguém.'), botao('vsair', 'Sair da conta', deslogar, 'sec'), botao('vconta', 'Apagar minha conta', () => ir('conta'), 'per neutro')];
+    if (cad === undefined) return [p(T('Carregando…'))];
+    if (cad?.menor) return [h(T('O LiveCity é só para maiores de 18 anos')), p(T('Pela data informada, você ainda não pode usar o app. Sua posição não aparece para ninguém.')), botao('vsair', T('Sair da conta'), deslogar, 'sec'), botao('vconta', T('Apagar minha conta'), () => ir('conta'), 'per neutro')];
     const n = nasceu(rascCad.nasc), m = f => e => { f(e); if (certeza == 'cad') { certeza = null; pintar() } };
-    return [h('Confirme que você tem 18 anos'), p('O LiveCity mostra pessoas no mapa, por isso é só para maiores de idade.'),
-      el('label', {}, 'Data de nascimento', el('input', { id: 'cnasc', className: 'txt', inputMode: 'numeric', autocomplete: 'bday', maxLength: 10, placeholder: 'dd/mm/aaaa', value: rascCad.nasc, oninput: m(e => { rascCad.nasc = e.target.value = mascData(e.target.value) }) })),
+    return [h(T('Confirme que você tem 18 anos')), p(T('O LiveCity mostra pessoas no mapa, por isso é só para maiores de idade.')),
+      el('label', {}, T('Data de nascimento'), el('input', { id: 'cnasc', className: 'txt', inputMode: 'numeric', autocomplete: 'bday', maxLength: 10, placeholder: T('dd/mm/aaaa'), value: rascCad.nasc, oninput: m(e => { rascCad.nasc = e.target.value = mascData(e.target.value) }) })),
       el('label', {}, 'CPF', el('input', { id: 'ccpf', className: 'txt', inputMode: 'numeric', autocomplete: 'off', maxLength: 14, placeholder: '000.000.000-00', value: rascCad.cpf, oninput: m(e => { rascCad.cpf = e.target.value = so(e.target.value).slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})(\d{1,2})$/, (t, a, b, i) => i == 8 ? a + '-' + b : t) }) })),
-      p('Usamos só para confirmar sua idade. Outras pessoas não veem; só você e a administração do app têm acesso.', 'dica'), textos('Ao continuar, você aceita os '),
-      botao('cadok', certeza == 'cad' ? `Confirmar: nasci em ${rascCad.nasc}` : 'Continuar', enviarCad, enviando ? 'pri espera' : 'pri'), botao('vsair', 'Sair da conta', deslogar, 'sec')];
+      p(T('Usamos só para confirmar sua idade. Outras pessoas não veem; só você e a administração do app têm acesso.'), 'dica'), textos(T('Ao continuar, você aceita os ')),
+      botao('cadok', certeza == 'cad' ? T`Confirmar: nasci em ${rascCad.nasc}` : T('Continuar'), enviarCad, enviando ? 'pri espera' : 'pri'), botao('vsair', T('Sair da conta'), deslogar, 'sec')];
   },
   selfie: () => {
-    if (ver === undefined) return [p('Carregando…')]; const r = selfieR?.r, sair = botao('vsair', 'Sair da conta', deslogar, 'sec');
-    if (r == 'limite') return [h('Não deu para confirmar sua idade'), p('Você usou todas as tentativas. Peça ajuda ao suporte.'), botao('ssup', 'Falar com o suporte', () => { enviado = false; ir('suporte') }), sair];
-    return [h(r == 'analise' ? 'Sua verificação está em análise' : 'Falta uma selfie'), p(r == 'analise' ? 'Avisamos aqui assim que terminar.' : r == 'recusada' ? `Essa selfie não foi aprovada. Você ainda tem ${conta(selfieR.restam, 'tentativa', 'tentativas')}. Procure um lugar claro e tire os óculos.` : 'Leva cerca de um minuto e confirma que você tem 18 anos. Em alguns casos, também pede um documento.'),
-      p('Quem analisa é a Didit, empresa especializada. O LiveCity guarda só o resultado e pede que a imagem seja apagada em seguida.', 'dica'),
-      ...r == 'analise' ? [botao('sver', 'Atualizar', conferirSelfie)] : [botao('sfazer', r == 'recusada' ? 'Tentar de novo' : 'Aceitar e fazer a selfie', fazerSelfie, enviando ? 'pri espera' : 'pri')], ...exige ? [] : [botao('sdepois', 'Agora não', () => { depois = true; ir('') }, 'sec')], sair];
+    if (ver === undefined) return [p(T('Carregando…'))]; const r = selfieR?.r, sair = botao('vsair', T('Sair da conta'), deslogar, 'sec');
+    if (r == 'limite') return [h(T('Não deu para confirmar sua idade')), p(T('Você usou todas as tentativas. Peça ajuda ao suporte.')), botao('ssup', T('Falar com o suporte'), () => { enviado = false; ir('suporte') }), sair];
+    return [h(r == 'analise' ? T('Sua verificação está em análise') : T('Falta uma selfie')), p(r == 'analise' ? T('Avisamos aqui assim que terminar.') : r == 'recusada' ? T`Essa selfie não foi aprovada. Você ainda tem ${conta(selfieR.restam, T('tentativa'), T('tentativas'))}. Procure um lugar claro e tire os óculos.` : T('Leva cerca de um minuto e confirma que você tem 18 anos. Em alguns casos, também pede um documento.')),
+      p(T('Quem analisa é a Didit, empresa especializada. O LiveCity guarda só o resultado e pede que a imagem seja apagada em seguida.'), 'dica'),
+      ...r == 'analise' ? [botao('sver', T('Atualizar'), conferirSelfie)] : [botao('sfazer', r == 'recusada' ? T('Tentar de novo') : T('Aceitar e fazer a selfie'), fazerSelfie, enviando ? 'pri espera' : 'pri')], ...exige ? [] : [botao('sdepois', T('Agora não'), () => { depois = true; ir('') }, 'sec')], sair];
   },
   loja: () => {
-    const l = lojas.get(lojaA) || (lojaA == user.uid ? minhaL : null); if (!l) return [cab('Loja'), p('Esta loja saiu do mapa.')]; const of = ofertaHoje(l);
-    return [cab(l.nome, tipoL(l.tipo) + ' · Loja parceira'), ...of ? [el('div', { className: 'oferta' }, el('small', { textContent: 'Oferta de hoje' }), el('b', { textContent: of }))] : [], ...l.sobre ? [p(l.sobre)] : [], ...l.horario ? [p('Horário: ' + l.horario)] : [], ...blocoCupom(l), ...aquiL(l),
-      ...l.zap ? [el('a', { className: 'bt', href: 'https://wa.me/' + l.zap, target: '_blank', rel: 'noopener', textContent: 'Chamar no WhatsApp' })] : [], ...l.insta ? [el('a', { className: 'bt clara', href: 'https://www.instagram.com/' + l.insta, target: '_blank', rel: 'noopener', textContent: 'Instagram' })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: 'Como chegar' })];
+    const l = lojas.get(lojaA) || (lojaA == user.uid ? minhaL : null); if (!l) return [cab(T('Loja')), p(T('Esta loja saiu do mapa.'))]; const of = ofertaHoje(l);
+    return [cab(l.nome, tipoL(l.tipo) + T(' · Loja parceira')), ...of ? [el('div', { className: 'oferta' }, el('small', { textContent: T('Oferta de hoje') }), el('b', { textContent: of }))] : [], ...l.sobre ? [p(l.sobre)] : [], ...l.horario ? [p(T('Horário: ') + l.horario)] : [], ...blocoCupom(l), ...aquiL(l),
+      ...l.zap ? [el('a', { className: 'bt', href: 'https://wa.me/' + l.zap, target: '_blank', rel: 'noopener', textContent: T('Chamar no WhatsApp') })] : [], ...l.insta ? [el('a', { className: 'bt clara', href: 'https://www.instagram.com/' + l.insta, target: '_blank', rel: 'noopener', textContent: 'Instagram' })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: T('Como chegar') })];
   },
   minhaloja: () => {
-    const v = voltar(() => ir('config')), l = minhaL; if (!l) return [cab('Minha loja', '', v), p(`Coloque sua loja no mapa, com oferta do dia e cupom. Grátis por ${DIAS_L} dias.`), botao('lnova', 'Cadastrar minha loja', editarLoja)];
-    if (l.status != 'ativa') return [cab(l.nome, { pendente: 'Em análise', recusada: 'Não aprovada', pausada: 'Pausada' }[l.status] || '', v), p({ pendente: 'Recebemos seu pedido. A loja aparece no mapa assim que for aprovada.', recusada: 'Confira os dados e envie de novo.', pausada: 'Sua loja está fora do mapa. Fale com o suporte para voltar.' }[l.status] || ''), ...l.status == 'pausada' ? [] : [botao('leditar', 'Editar dados', editarLoja, 'sec')], botao('lapagar', certeza == 'loja' ? 'Toque de novo para apagar' : 'Apagar minha loja', confirmar('loja', tentar(() => apagarLoja(user.uid))), 'per')];
+    const v = voltar(() => ir('config')), l = minhaL; if (!l) return [cab(T('Minha loja'), '', v), p(T`Coloque sua loja no mapa, com oferta do dia e cupom. Grátis por ${DIAS_L} dias.`), botao('lnova', T('Cadastrar minha loja'), editarLoja)];
+    if (l.status != 'ativa') return [cab(l.nome, { pendente: T('Em análise'), recusada: T('Não aprovada'), pausada: T('Pausada') }[l.status] || '', v), p({ pendente: T('Recebemos seu pedido. A loja aparece no mapa assim que for aprovada.'), recusada: T('Confira os dados e envie de novo.'), pausada: T('Sua loja está fora do mapa. Fale com o suporte para voltar.') }[l.status] || ''), ...l.status == 'pausada' ? [] : [botao('leditar', T('Editar dados'), editarLoja, 'sec')], botao('lapagar', certeza == 'loja' ? T('Toque de novo para apagar') : T('Apagar minha loja'), confirmar('loja', tentar(() => apagarLoja(user.uid))), 'per')];
     const dias = Math.ceil((l.ate - Date.now()) / 864e5), sete = (numerosL || []).filter(n => n.dia > hoje() - 7), soma = k => sete.reduce((s, n) => s + n[k], 0), cs = cuponsL || [], valem = cs.filter(c => !c.usado && Date.now() - c.em < 864e5), novos = cs.filter(c => Date.now() - c.em < NOVO_CUPOM);
-    return [cab(l.nome, dias > 0 ? `No mapa por mais ${conta(dias, 'dia', 'dias')}` : 'O prazo no mapa acabou', v), ...dias > 0 ? [] : [p('Fale com o suporte para renovar.')], h3L('Últimos 7 dias'),
-      numerosL ? el('div', { className: 'numeros numl' }, ...[[soma('v'), 'viram'], [soma('c'), 'check-ins'], [novos.length, 'cupons'], [novos.filter(c => c.usado).length, 'usados']].map(([n, t]) => el('div', {}, el('b', { textContent: n }), el('small', { textContent: t })))) : p('Carregando…'),
-      el('label', {}, 'Oferta de hoje', el('input', { id: 'loferta', className: 'txt', maxLength: 80, autocomplete: 'off', placeholder: 'Ex.: Pão quente às 17h', value: rascO, oninput: e => { rascO = e.target.value } })), botao('lpubo', ofertaHoje(l) ? 'Atualizar oferta' : 'Publicar oferta', publicarOferta, enviando ? 'pri espera' : 'pri'), p('Aparece no mapa até meia-noite.', 'dica'),
-      ...l.cupom ? [h3L('Cupons para usar'), ...valem.length ? valem.map(c => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: c.cod + ' · ' + c.nome }), el('small', { textContent: c.texto })), botao('cu' + c.id, 'Usar', usarCupom(c), 'pri'))) : [p('Nenhum cupom esperando. Confira o código do cliente aqui.')], botao('lreler', 'Atualizar lista', irMinhaLoja, 'sec')] : [],
-      botao('lver', 'Ver como cliente', () => irLoja(user.uid), 'sec'), botao('leditar', 'Editar dados', editarLoja, 'sec'), botao('lapagar', certeza == 'loja' ? 'Toque de novo para apagar' : 'Apagar minha loja', confirmar('loja', tentar(async () => { await apagarLoja(user.uid); mudouL(null) })), 'per')];
+    return [cab(l.nome, dias > 0 ? T`No mapa por mais ${conta(dias, T('dia'), T('dias'))}` : T('O prazo no mapa acabou'), v), ...dias > 0 ? [] : [p(T('Fale com o suporte para renovar.'))], h3L(T('Últimos 7 dias')),
+      numerosL ? el('div', { className: 'numeros numl' }, ...[[soma('v'), T('viram')], [soma('c'), 'check-ins'], [novos.length, T('cupons')], [novos.filter(c => c.usado).length, T('usados')]].map(([n, t]) => el('div', {}, el('b', { textContent: n }), el('small', { textContent: t })))) : p(T('Carregando…')),
+      el('label', {}, T('Oferta de hoje'), el('input', { id: 'loferta', className: 'txt', maxLength: 80, autocomplete: 'off', placeholder: T('Ex.: Pão quente às 17h'), value: rascO, oninput: e => { rascO = e.target.value } })), botao('lpubo', ofertaHoje(l) ? T('Atualizar oferta') : T('Publicar oferta'), publicarOferta, enviando ? 'pri espera' : 'pri'), p(T('Aparece no mapa até meia-noite.'), 'dica'),
+      ...l.cupom ? [h3L(T('Cupons para usar')), ...valem.length ? valem.map(c => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: c.cod + ' · ' + c.nome }), el('small', { textContent: c.texto })), botao('cu' + c.id, T('Usar'), usarCupom(c), 'pri'))) : [p(T('Nenhum cupom esperando. Confira o código do cliente aqui.'))], botao('lreler', T('Atualizar lista'), irMinhaLoja, 'sec')] : [],
+      botao('lver', T('Ver como cliente'), () => irLoja(user.uid), 'sec'), botao('leditar', T('Editar dados'), editarLoja, 'sec'), botao('lapagar', certeza == 'loja' ? T('Toque de novo para apagar') : T('Apagar minha loja'), confirmar('loja', tentar(async () => { await apagarLoja(user.uid); mudouL(null) })), 'per')];
   },
   lojaform: () => {
-    if (!rascL) return [p('Carregando…')]; const c = (id, r, k, o = {}) => el('label', {}, r, el('input', { id, className: 'txt', autocomplete: 'off', value: rascL[k], oninput: e => { rascL[k] = e.target.value }, ...o }));
+    if (!rascL) return [p(T('Carregando…'))]; const c = (id, r, k, o = {}) => el('label', {}, r, el('input', { id, className: 'txt', autocomplete: 'off', value: rascL[k], oninput: e => { rascL[k] = e.target.value }, ...o }));
     const s = el('select', { id: 'ltipo', className: 'txt', onchange: e => { rascL.tipo = e.target.value } }, ...Object.entries(TIPOS_MAPA).map(([k, [t]]) => el('option', { value: k, textContent: t }))); s.value = rascL.tipo;
-    return [cab(minhaL ? 'Editar loja' : 'Cadastrar loja', 'Nome, tipo, documento e lugar passam por aprovação.', voltar(irMinhaLoja)), c('lnome', 'Nome da loja', 'nome', { maxLength: 40 }), el('label', {}, 'Tipo', s), c('ldoc', 'CNPJ, ou CPF se for autônomo', 'doc', { maxLength: 18, placeholder: 'Só a administração do app vê' }),
-      h3L('Onde fica'), botao('laquilo', rascL.lat != null ? '✓ Lugar marcado. Marcar onde estou' : 'Estou na loja agora', () => { if (minha) return marcarL([minha.lat, minha.lng]); erro = 'Ligue sua localização ou digite o endereço.'; pintar() }, 'sec'), c('lfim', 'Ou digite o endereço', 'fim', { maxLength: 150, placeholder: 'Rua, número, bairro, cidade' }), botao('lachar', 'Achar no mapa', acharFim, 'sec'),
-      h3L('Para os clientes'), c('lcup', 'Cupom de check-in (opcional)', 'cupom', { maxLength: 60, placeholder: 'Ex.: 10% no café' }), c('lzap', 'WhatsApp com DDD', 'zap', { inputMode: 'tel', maxLength: 20 }), c('linsta', 'Instagram', 'insta', { maxLength: 31, autocapitalize: 'none', placeholder: '@sualoja' }), c('lhor', 'Horário', 'horario', { maxLength: 60, placeholder: 'Seg a sáb, 8h às 18h' }), c('lsobre', 'Sobre', 'sobre', { maxLength: 200 }),
-      botao('lenviar', minhaL ? 'Salvar' : 'Enviar para aprovação', enviarLoja, enviando ? 'pri espera' : 'pri')];
+    return [cab(minhaL ? T('Editar loja') : T('Cadastrar loja'), T('Nome, tipo, documento e lugar passam por aprovação.'), voltar(irMinhaLoja)), c('lnome', T('Nome da loja'), 'nome', { maxLength: 40 }), el('label', {}, T('Tipo'), s), c('ldoc', T('CNPJ, ou CPF se for autônomo'), 'doc', { maxLength: 18, placeholder: T('Só a administração do app vê') }),
+      h3L(T('Onde fica')), botao('laquilo', rascL.lat != null ? T('✓ Lugar marcado. Marcar onde estou') : T('Estou na loja agora'), () => { if (minha) return marcarL([minha.lat, minha.lng]); erro = T('Ligue sua localização ou digite o endereço.'); pintar() }, 'sec'), c('lfim', T('Ou digite o endereço'), 'fim', { maxLength: 150, placeholder: T('Rua, número, bairro, cidade') }), botao('lachar', T('Achar no mapa'), acharFim, 'sec'),
+      h3L(T('Para os clientes')), c('lcup', T('Cupom de check-in (opcional)'), 'cupom', { maxLength: 60, placeholder: T('Ex.: 10% no café') }), c('lzap', T('WhatsApp com DDD'), 'zap', { inputMode: 'tel', maxLength: 20 }), c('linsta', 'Instagram', 'insta', { maxLength: 31, autocapitalize: 'none', placeholder: '@sualoja' }), c('lhor', T('Horário'), 'horario', { maxLength: 60, placeholder: T('Seg a sáb, 8h às 18h') }), c('lsobre', T('Sobre'), 'sobre', { maxLength: 200 }),
+      botao('lenviar', minhaL ? T('Salvar') : T('Enviar para aprovação'), enviarLoja, enviando ? 'pri espera' : 'pri')];
   },
   aprovar: () => {
-    const v = voltar(() => ir('config')), ps = pendentes(), outras = (todasL || []).filter(l => l.status != 'pendente'), d30 = l => Math.max(l.ate, Date.now()) + 30 * 864e5, dt = t => new Date(t).toLocaleDateString('pt-BR');
-    return [cab('Lojas do bairro', todasL ? `${ps.length} para aprovar` : 'Carregando…', v), ...ps.flatMap(l => [h3L(l.nome), p([tipoL(l.tipo), docsL.get(l.id) && (docsL.get(l.id).length == 11 ? 'CPF ' : 'CNPJ ') + mostraDoc(docsL.get(l.id)), l.zap && 'WhatsApp ' + l.zap, l.insta && '@' + l.insta, l.cupom && 'Cupom: ' + l.cupom, l.sobre].filter(Boolean).join(' · ')),
-      ...docsL.get(l.id)?.length == 14 ? [el('a', { className: 'bt clara', href: 'https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp', target: '_blank', rel: 'noopener', textContent: 'Conferir na Receita' })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: 'Ver o lugar' }),
-      botao('ap' + l.id, l.ate > Date.now() ? 'Aprovar mudança' : `Aprovar por ${DIAS_L} dias`, decidir(l, 'ativa', l.ate > Date.now() ? l.ate : Date.now() + DIAS_L * 864e5)), botao('re' + l.id, 'Recusar', decidir(l, 'recusada', l.ate || Date.now()), 'per')]),
-      ...outras.length ? [h3L('Já vistas'), ...outras.map(l => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: l.nome }), el('small', { textContent: l.status == 'ativa' ? 'No mapa até ' + dt(l.ate) : l.status == 'pausada' ? 'Pausada' : 'Recusada' })), ...l.status == 'recusada' ? [] : [botao('ma' + l.id, '+30 dias', decidir(l, 'ativa', d30(l)), 'sec')], ...l.status == 'ativa' ? [botao('pa' + l.id, 'Pausar', decidir(l, 'pausada', l.ate), 'sec')] : []))] : []];
+    const v = voltar(() => ir('config')), ps = pendentes(), outras = (todasL || []).filter(l => l.status != 'pendente'), d30 = l => Math.max(l.ate, Date.now()) + 30 * 864e5, dt = t => new Date(t).toLocaleDateString(LOC);
+    return [cab(T('Lojas do bairro'), todasL ? T`${ps.length} para aprovar` : T('Carregando…'), v), ...ps.flatMap(l => [h3L(l.nome), p([tipoL(l.tipo), docsL.get(l.id) && (docsL.get(l.id).length == 11 ? 'CPF ' : 'CNPJ ') + mostraDoc(docsL.get(l.id)), l.zap && 'WhatsApp ' + l.zap, l.insta && '@' + l.insta, l.cupom && T('Cupom: ') + l.cupom, l.sobre].filter(Boolean).join(' · ')),
+      ...docsL.get(l.id)?.length == 14 ? [el('a', { className: 'bt clara', href: 'https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp', target: '_blank', rel: 'noopener', textContent: T('Conferir na Receita') })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: T('Ver o lugar') }),
+      botao('ap' + l.id, l.ate > Date.now() ? T('Aprovar mudança') : T`Aprovar por ${DIAS_L} dias`, decidir(l, 'ativa', l.ate > Date.now() ? l.ate : Date.now() + DIAS_L * 864e5)), botao('re' + l.id, T('Recusar'), decidir(l, 'recusada', l.ate || Date.now()), 'per')]),
+      ...outras.length ? [h3L(T('Já vistas')), ...outras.map(l => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: l.nome }), el('small', { textContent: l.status == 'ativa' ? T('No mapa até ') + dt(l.ate) : l.status == 'pausada' ? T('Pausada') : T('Recusada') })), ...l.status == 'recusada' ? [] : [botao('ma' + l.id, T('+30 dias'), decidir(l, 'ativa', d30(l)), 'sec')], ...l.status == 'ativa' ? [botao('pa' + l.id, T('Pausar'), decidir(l, 'pausada', l.ate), 'sec')] : []))] : []];
   },
 });
 const quandoConv = u => { const c = convDe(u); return c ? quando(c.ult) : 0 };
-const hora = ms => { const d = new Date(ms), h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() == new Date().toDateString() ? h : dia(ms) + ', ' + h };
-const escrever = (dica, max, fn) => { const f = el('form', { className: 'fala' }, el('input', { id: 'ftxt', className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dica, ariaLabel: dica, value: rascF, oninput: e => { rascF = e.target.value } }), el('button', { className: 'pri', textContent: 'Enviar' })); f.onsubmit = e => { e.preventDefault(); fn() }; return f };
+const hora = ms => { const d = new Date(ms), h = d.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }); return d.toDateString() == new Date().toDateString() ? h : dia(ms) + ', ' + h };
+const escrever = (dica, max, fn) => { const f = el('form', { className: 'fala' }, el('input', { id: 'ftxt', className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dica, ariaLabel: dica, value: rascF, oninput: e => { rascF = e.target.value } }), el('button', { className: 'pri', textContent: T('Enviar') })); f.onsubmit = e => { e.preventDefault(); fn() }; return f };
 function recado(r, dono, cam) {
   const meu = r.de == user.uid, k = 'r' + r.id, ap = meu || dono;
-  return el('div', { className: meu ? 'eu' : '' }, ...meu ? [] : [el('small', { textContent: r.nome })], el('span', { textContent: r.texto }), el('button', { id: k, className: 'mini', textContent: certeza == k ? 'Toque de novo' : ap ? 'Apagar' : 'Denunciar', onclick: confirmar(k, ap ? apagarEm(cam) : denunciarEm(cam, r)) }));
+  return el('div', { className: meu ? 'eu' : '' }, ...meu ? [] : [el('small', { textContent: r.nome })], el('span', { textContent: r.texto }), el('button', { id: k, className: 'mini', textContent: certeza == k ? T('Toque de novo') : ap ? T('Apagar') : T('Denunciar'), onclick: confirmar(k, ap ? apagarEm(cam) : denunciarEm(cam, r)) }));
 }
 let anterior = '';
 // Troca o conteúdo sem tirar do lugar o campo em que a pessoa está digitando (no iPhone isso fecharia o teclado)
@@ -1488,13 +1490,13 @@ function pintar() {
   const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; $('app').classList.toggle('combarra', !$('abas').hidden);
   for (const b of $('abas').children) b.setAttribute('aria-current', b.dataset.t == (aba || 'mapa') ? 'page' : 'false');
   if (user) for (const [id, q] of [['namig', pedidos().length + propostas().length], ['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
-  $('topo').hidden = !user || !temNome() || falta; $('bconf').classList.toggle('tem', pendentes().length > 0); const n = user ? pedidos().length + propostas().length + novidades().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? `Avisos, ${conta(n, 'novo', 'novos')}` : 'Avisos';
+  $('topo').hidden = !user || !temNome() || falta; $('bconf').classList.toggle('tem', pendentes().length > 0); const n = user ? pedidos().length + propostas().length + novidades().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');
   const eu = foto(user ? euFoto() : euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
-  $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos veem' }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = 'Escondido aqui' } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = 'Só amigos aqui'; else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? 'Todos até ' : 'Amigos até ') + horaCurta(g.ate) }
-  $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
+  $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: T('Invisível'), amigos: T('Só amigos'), todos: T('Todos veem') }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = T('Escondido aqui') } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = T('Só amigos aqui'); else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? T('Todos até ') : T('Amigos até ')) + horaCurta(g.ate) }
+  $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;
   if (!['lugar', 'socorro', 'achar', 'lojaform'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bbusca').hidden = $('bmaps').hidden = $('acoes').hidden;
-  const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? 'Em casa' : pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
-  const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += ', tem prêmio para resgatar';
+  const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? T('Em casa') : pal.tipo == 'trabalho' ? T('Chegou ao trabalho?') : T`Você está em ${pal.nome}?` : T('Onde você está?');
+  const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += T(', tem prêmio para resgatar');
   abrirConvite();
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
   if (!tela && !carregando && user && temNome() && modo == 'todos' && !perguntouT && guarda.get('lc_todos') != user.uid) { perguntouT = true; return ir('todosexato') }

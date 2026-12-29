@@ -1,13 +1,14 @@
 // Modo Maps: lojas, mercados, restaurantes e outros lugares da área que está na tela.
 // Campo Grande (Rio) vem de dados/lugares (Overture Maps Foundation, overturemaps.org). Fora dali, busca no OpenStreetMap a área da tela.
+import { T } from './idioma.js?v=40';
 const C = .01, REGIAO = { a: [-2294, -2289], b: [-4360, -4354] }, guardados = new Map();
 export const TIPOS_MAPA = {
-  comida: ['Restaurante ou bar', '#e8710a', 'M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 3c-2 1-3 3.500-3 6.500V13h3M17 3v18'], cafe: ['Café ou padaria', '#a4561c', 'M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 10.500h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3'],
-  mercado: ['Mercado', '#1a73e8', 'M3 4h2.500l2.500 11h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01'], loja: ['Loja', '#1a73e8', 'M5 8h14l1 12H4ZM8.500 10V7a3.500 3.500 0 0 1 7 0v3'],
-  farmacia: ['Farmácia', '#0f9d58', 'M12 5v14M5 12h14'], saude: ['Saúde', '#d93025', 'M6 4v16M18 4v16M6 12h12'], beleza: ['Beleza', '#c2399a', 'M6 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5ZM6 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5ZM8 7.500 20 18M8 16.500 20 6'],
-  academia: ['Academia ou esporte', '#00838f', 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'], pet: ['Pet shop ou veterinário', '#8d5a34', 'M12 12c-3 0-5 3-5 5s2 2.500 5 2.500 5-.5 5-2.500-2-5-5-5ZM6 10.500h.01M10 6.500h.01M14 6.500h.01M18 10.500h.01'], posto: ['Posto', '#5f6368', 'M5 20V5h9v15M4 20h11M8 9h3M14 11h2.500v6a1.500 1.500 0 0 0 3 0V9l-3-3'],
-  carro: ['Carros', '#5f6368', 'M4 16v-4l2-5h12l2 5v4ZM4 12h16M7 16v2.500M17 16v2.500'], banco: ['Banco', '#5f6368', 'M3 9l9-5 9 5ZM6 12v5M12 12v5M18 12v5M3 20h18'], escola: ['Escola ou curso', '#5f6368', 'M2 9l10-5 10 5-10 5ZM6 11.500V17c3 2.500 9 2.500 12 0v-5.500'],
-  hotel: ['Hotel', '#c2399a', 'M3 6v13M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-7v5M7 12h.01'], igreja: ['Igreja ou templo', '#5f6368', 'M12 3v18M7 8.500h10'], parque: ['Lazer', '#188038', 'M12 21v-7M12 3 6 14h12Z'],
+  comida: [T('Restaurante ou bar'), '#e8710a', 'M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 3c-2 1-3 3.500-3 6.500V13h3M17 3v18'], cafe: [T('Café ou padaria'), '#a4561c', 'M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 10.500h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3'],
+  mercado: [T('Mercado'), '#1a73e8', 'M3 4h2.500l2.500 11h10l2-8H6.500M9.500 19.500h.01M16.500 19.500h.01'], loja: [T('Loja'), '#1a73e8', 'M5 8h14l1 12H4ZM8.500 10V7a3.500 3.500 0 0 1 7 0v3'],
+  farmacia: [T('Farmácia'), '#0f9d58', 'M12 5v14M5 12h14'], saude: [T('Saúde'), '#d93025', 'M6 4v16M18 4v16M6 12h12'], beleza: [T('Beleza'), '#c2399a', 'M6 8.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5ZM6 20.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5ZM8 7.500 20 18M8 16.500 20 6'],
+  academia: [T('Academia ou esporte'), '#00838f', 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'], pet: [T('Pet shop ou veterinário'), '#8d5a34', 'M12 12c-3 0-5 3-5 5s2 2.500 5 2.500 5-.5 5-2.500-2-5-5-5ZM6 10.500h.01M10 6.500h.01M14 6.500h.01M18 10.500h.01'], posto: [T('Posto'), '#5f6368', 'M5 20V5h9v15M4 20h11M8 9h3M14 11h2.500v6a1.500 1.500 0 0 0 3 0V9l-3-3'],
+  carro: [T('Carros'), '#5f6368', 'M4 16v-4l2-5h12l2 5v4ZM4 12h16M7 16v2.500M17 16v2.500'], banco: [T('Banco'), '#5f6368', 'M3 9l9-5 9 5ZM6 12v5M12 12v5M18 12v5M3 20h18'], escola: [T('Escola ou curso'), '#5f6368', 'M2 9l10-5 10 5-10 5ZM6 11.500V17c3 2.500 9 2.500 12 0v-5.500'],
+  hotel: [T('Hotel'), '#c2399a', 'M3 6v13M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-7v5M7 12h.01'], igreja: [T('Igreja ou templo'), '#5f6368', 'M12 3v18M7 8.500h10'], parque: [T('Lazer'), '#188038', 'M12 21v-7M12 3 6 14h12Z'],
 };
 function tipoOsm(t) {
   const s = t.shop, a = t.amenity || '', l = t.leisure || '', r = t.tourism || '';

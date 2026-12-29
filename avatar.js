@@ -1,13 +1,14 @@
 // Avatar desenhado em SVG a partir de um código curto (uma letra por parte).
 // O código viaja no campo "foto" com o prefixo AV, no formato que o firestore.rules já aceita. Nunca é buscado na internet.
+import { T } from './idioma.js?v=40';
 export const AV = 'https://lh3.googleusercontent.com/livecity-avatar/';
 export const PELES = ['#ffe0cc', '#f6c9a5', '#e3a97c', '#c5865a', '#965c39', '#6a3f28'], CABELOS = ['#1d1a1c', '#4a2d20', '#7d4a2a', '#c98d45', '#eac77d', '#b5452c', '#a9a9ae', '#e8e6e3', '#d14d8b', '#3f6fd8'];
 export const ROUPAS = ['#17181b', '#f4f4f2', '#d8364f', '#1f66d6', '#138a60', '#e2982b', '#7a4fc4', '#e58ab0'], FUNDOS = ['#cfe3ff', '#ffd9cf', '#d3f1dc', '#ffe9b8', '#e3d8fb', '#d9dde3', '#1f3a5f', '#3b2a4a'];
 // [chave, título, opções]; cores são listas de #rrggbb
 export const PARTES = [
-  ['pele', 'Pele', PELES], ['cabelo', 'Cabelo', ['Careca', 'Raspado', 'Curto', 'Topete', 'Cacheado', 'Black', 'Chanel', 'Longo liso', 'Longo cacheado', 'Coque', 'Rabo de cavalo', 'Tranças', 'Boné', 'Véu']], ['corc', 'Cor do cabelo', CABELOS],
-  ['barba', 'Barba', ['Sem barba', 'Por fazer', 'Bigode', 'Cavanhaque', 'Curta', 'Cheia']], ['oculos', 'Óculos', ['Sem óculos', 'Redondo', 'Quadrado', 'De sol']], ['rosto', 'Expressão', ['Sorriso', 'Sorrisão', 'Tranquilo', 'Piscando', 'Sério']],
-  ['roupa', 'Roupa', ['Camiseta', 'Gola V', 'Camisa', 'Moletom', 'Regata', 'Blazer']], ['corr', 'Cor da roupa', ROUPAS], ['fundo', 'Fundo', FUNDOS]];
+  ['pele', T('Pele'), PELES], ['cabelo', T('Cabelo'), [T('Careca'), T('Raspado'), T('Curto'), T('Topete'), T('Cacheado'), T('Black'), T('Chanel'), T('Longo liso'), T('Longo cacheado'), T('Coque'), T('Rabo de cavalo'), T('Tranças'), T('Boné'), T('Véu')]], ['corc', T('Cor do cabelo'), CABELOS],
+  ['barba', T('Barba'), [T('Sem barba'), T('Por fazer'), T('Bigode'), T('Cavanhaque'), T('Curta'), T('Cheia')]], ['oculos', T('Óculos'), [T('Sem óculos'), T('Redondo'), T('Quadrado'), T('De sol')]], ['rosto', T('Expressão'), [T('Sorriso'), T('Sorrisão'), T('Tranquilo'), T('Piscando'), T('Sério')]],
+  ['roupa', T('Roupa'), [T('Camiseta'), T('Gola V'), T('Camisa'), T('Moletom'), T('Regata'), T('Blazer')]], ['corr', T('Cor da roupa'), ROUPAS], ['fundo', T('Fundo'), FUNDOS]];
 const L = 'abcdefghijklmnopqrstuvwxyz';
 export const codigo = a => PARTES.map(([k]) => L[a[k] || 0]).join('');
 export function ler(foto) { // devolve as partes, ou null se não for um avatar válido

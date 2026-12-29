@@ -99,3 +99,4 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 .google{display:block;width:100%;height:min(48vh,380px);border:0;border-radius:14px;background:var(--soft)}
 .bt{display:grid;place-items:center;min-height:48px;border-radius:14px;background:var(--ink);color:var(--on);font-weight:600;text-decoration:none}
 #folha:has(#gbusca){top:0;bottom:auto;max-height:80%;border-radius:0 0 22px 22px;padding:calc(env(safe-area-inset-top) + 16px) 20px 20px}
+.pino.junto{visibility:hidden;pointer-events:none}.bando>div{display:flex}.bando .foto{flex:none}.bando .foto+.foto{margin-left:-26px}.pino .bando span{background:var(--ink);color:var(--on)}

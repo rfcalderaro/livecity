@@ -2,17 +2,17 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=23';
+import * as F from './vendor/firebase.js?v=24';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=23';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=23';
-import { achar, existe } from './opcoes-lugar.js?v=23';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=23';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=23';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=23';
-import { cena } from './cenas.js?v=23';
-import { REDES, OK, usuario } from './redes.js?v=23';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=23';
+import { improprio, temLink } from './moderacao.js?v=24';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=24';
+import { achar, existe } from './opcoes-lugar.js?v=24';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=24';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=24';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=24';
+import { cena } from './cenas.js?v=24';
+import { REDES, OK, usuario } from './redes.js?v=24';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=24';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -318,7 +318,9 @@ const iaLigada = () => guarda.get('lc_ia') != 'nao', pinosIA = {}; let iaA = nul
 // Amizade com os moradores: fica neste aparelho; o pedido é aceito quando o morador está acordado
 let muralA = null, secP = ''; // mural aberto e botão escolhido no perfil
 let iaPed = null, avEd = null, avParte = 'pele';
-const iaPedidos = () => { if (iaPed?.uid != user.uid) { iaPed = { uid: user.uid, p: {} }; try { iaPed.p = JSON.parse(guarda.get('lc_iaamigos_' + user.uid)) || {} } catch { } } return iaPed.p };
+// Fase de teste: em aparelho novo, os 10 primeiros moradores já começam como amigos
+const iaDeInicio = () => Object.fromEntries(MORADORES.slice(0, 10).map(m => [m.id, { t: 0, ok: true }]));
+const iaPedidos = () => { if (iaPed?.uid != user.uid) { iaPed = { uid: user.uid, p: iaDeInicio() }; try { iaPed.p = JSON.parse(guarda.get('lc_iaamigos_' + user.uid)) || iaPed.p } catch { } } return iaPed.p };
 const iaStatus = id => { const p = iaPedidos(), v = p[id]; if (!v) return ''; if (v.ok) return 'amigo'; if (aceitou(morador(id), v.t)) { v.ok = true; guarda.set('lc_iaamigos_' + user.uid, JSON.stringify(p)); return 'amigo' } return 'pedido' };
 const iaPedir = (id, quero) => () => { const p = iaPedidos(); if (quero) p[id] = { t: Date.now() }; else delete p[id]; guarda.set('lc_iaamigos_' + user.uid, JSON.stringify(p)); certeza = null; moverIA(); pintar() };
 const irIA = id => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'ia' ? volta : null; if (iaA != id) secP = ''; iaA = id; ir('ia'); volta = v; livre = true; pintar(); seguirIA(true) };
@@ -336,7 +338,7 @@ function moverIA() {
     k.setLatLng([a.lat, a.lng]); const c = k.getElement()?.firstChild; if (c) { c.classList.toggle('dorme', dorme); c.classList.toggle('on', !dorme); c.classList.toggle('anda', a.andando); c.classList.toggle('amigo', am) }
     if (tela == 'ia' && iaA == m.id && a.andando) seguirIA();
   }
-  if (txt != iaTxt) { iaTxt = txt; if (['ia', 'gente'].includes(tela)) pintar() }
+  agrupar(); if (txt != iaTxt) { iaTxt = txt; if (['ia', 'gente'].includes(tela)) pintar() }
 }
 const horaDe = ms => new Date(ms - 10800000).toISOString().slice(11, 16);
 const linhaIA = (id, sub) => { const m = morador(id); return el('button', { id: 'ia' + id, className: 'linha' + (iaStatus(id) == 'amigo' ? ' am' : ''), onclick: () => irIA(id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: sub || (iaStatus(id) == 'amigo' ? iaAgora(m).faz : iaStatus(id) == 'pedido' ? 'Pedido enviado' : m.oficio) }))) };
@@ -579,7 +581,7 @@ function desenhar() {
   if (minha) { pino('eu', { ...minha, ...euPessoa() }, 'Você', minha.prec, 'meu'); vivos.add('eu') }
   for (const x of lista) pino(x.uid, x, x.nome, x.exato ? x.prec : 300, (x.exato ? 'amigo' : 'longe') + (x.uid == sel ? ' sel' : '') + (Date.now() - x.em < 120000 ? ' on' : ' dorme')); // ativo: atualizou há menos de 2 min
   for (const k in pinos) if (!vivos.has(k)) { pinos[k].raio.remove(); pinos[k].remove(); delete pinos[k] }
-  desenharPlacas(); const quem = minha ? 'eu' : lista.filter(x => x.exato).map(x => x.uid).sort().join(); if (quem && !livre && quem != enquadrado) { enquadrado = quem; enquadrar() }
+  agrupar(); desenharPlacas(); const quem = minha ? 'eu' : lista.filter(x => x.exato).map(x => x.uid).sort().join(); if (quem && !livre && quem != enquadrado) { enquadrado = quem; enquadrar() }
   $('longe').hidden = !user || !temNome() || !$('folha').hidden || aproximado();
 }
 
@@ -594,6 +596,27 @@ function desenharPlacas() {
   }
   for (const id in marcas) if (!vivas.has(id)) { marcas[id].remove(); delete marcas[id] }
   $('mapa').classList.toggle('distante', mapa.getZoom() < 15);
+}
+// Quem está junto na tela vira um grupo só, em qualquer zoom; ninguém some por ficar atrás de outro
+const grupos = {}; let grupoA = [];
+function agrupar() {
+  const l = [...Object.entries(pinos).filter(([k]) => k != 'eu' && k != sel).map(([k, m]) => [k, m]), ...Object.entries(pinosIA).filter(([k]) => !(tela == 'ia' && iaA == k)).map(([k, m]) => ['ia:' + k, m])].sort(([a], [b]) => a.startsWith('ia:') - b.startsWith('ia:') || (a < b ? -1 : 1)), g = []; // gente de verdade na frente
+  for (const [k, m] of l) { const p = mapa.latLngToLayerPoint(m.getLatLng()), c = g.find(c => c.p.distanceTo(p) < 46); c ? c.q.push([k, m]) : g.push({ p, q: [[k, m]] }) }
+  for (const m of [...Object.values(pinos), ...Object.values(pinosIA)]) m.getElement()?.classList.remove('junto');
+  const vivos = new Set();
+  for (const { q } of g) {
+    if (q.length < 2) continue; const id = q.map(x => x[0]).join(), n = q.length, nome = q[0][0].startsWith('ia:') ? morador(q[0][0].slice(3)).nome : nomeDe(q[0][0]), ll = [q.reduce((s, [, m]) => s + m.getLatLng().lat, 0) / n, q.reduce((s, [, m]) => s + m.getLatLng().lng, 0) / n]; vivos.add(id);
+    for (const [, m] of q) m.getElement()?.classList.add('junto');
+    if (!grupos[id]) {
+      const caixa = el('div', { className: 'bando' }, el('div', {}, ...q.slice(0, 3).map(([k]) => foto(k.startsWith('ia:') ? morador(k.slice(3)) : quemE(k)))), el('span', { textContent: `${nome} +${n - 1}` }));
+      grupos[id] = L.marker(ll, { icon: L.divIcon({ className: 'pino', html: caixa, iconSize: [130, 72], iconAnchor: [65, 24] }), alt: `Grupo com ${n} pessoas: ${nome} e mais ${n - 1}` }).addTo(mapa).on('click', () => {
+        const b = L.latLngBounds(q.map(([, m]) => m.getLatLng())), z = Math.min(mapa.getBoundsZoom(b, false, L.point(140, 260)), 18);
+        if (z > mapa.getZoom()) { livre = true; mapa.setView(b.getCenter(), z) } else { grupoA = q.map(x => x[0]); ir('grupo') }
+      });
+    }
+    grupos[id].setLatLng(ll);
+  }
+  for (const id in grupos) if (!vivos.has(id)) { grupos[id].remove(); delete grupos[id] }
 }
 const pedidos = () => [...amizades].filter(([, a]) => a.status == 'pendente' && a.de != user.uid);
 const quemE = u => pessoa(u) || perfis.get(u) || { nome: nomeDe(u), cor: CORES[3] };
@@ -646,6 +669,7 @@ function acharGente(b) {
     ...ias.map(m => iaStatus(m.id) == 'amigo' || noRaio(iaAgora(m)) ? linhaIA(m.id) : longe('bi' + m.id, m, [m.nome, seloIA()], iaStatus(m.id), iaPedir(m.id, true)))].slice(0, 12);
 }
 const TELAS = {
+  grupo: () => [cab('Aqui juntos', conta(grupoA.length, 'pessoa', 'pessoas')), ...grupoA.map(k => k.startsWith('ia:') ? linhaIA(k.slice(3)) : linhaPessoa(k))],
   busca: () => {
     const b = junta(buscaG), g = b.length > 1 ? acharGente(b) : [], f = el('form', { onsubmit: e => { e.preventDefault(); if (junta(buscaG)) irLugar(junta(buscaG)) } }, el('input', { id: 'gbusca', className: 'txt', type: 'search', maxLength: 150, autocomplete: 'off', enterKeyHint: 'search', ariaLabel: 'Buscar pessoas ou lugares', placeholder: 'Nome, endereço ou lugar', value: buscaG, oninput: e => { buscaG = e.target.value; pintar() } }));
     return [cab('Buscar'), f, ...b ? [opcao('blug', `Buscar “${b}” no mapa`, 'Endereço, loja, restaurante…', () => irLugar(b))] : [p('Procure uma pessoa pelo nome ou digite um endereço, como no Google.')], ...g.length ? [el('h3', { textContent: 'Pessoas' }), ...g] : b.length > 1 ? [p('Nenhuma pessoa visível com esse nome.')] : []];

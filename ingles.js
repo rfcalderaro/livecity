@@ -1595,5 +1595,14 @@ export default {
   'Apareça no mapa': "Appear on the map",
   'Qualquer pessoa com login vê seu ponto exato e sua última posição, inclusive na sua casa. Você muda isso quando quiser, no botão do alto.': "Anyone logged in sees your exact spot and your last location, including at home. You can change this anytime with the button at the top.",
   'Ficar invisível': "Stay invisible",
-  'Você está invisível': "You're invisible"
+  'Você está invisível': "You're invisible",
+  '{0}, às {1}. Topa? Entre pelo LiveCity.': "{0}, at {1}. Are you in? Join on LiveCity.",
+  'Chamar gente': "Get people together",
+  'Vôlei, pelada, café: diga quantas pessoas faltam. Quem topar entra no chat do grupo.': "Volleyball, soccer, coffee: say how many people you need. Whoever joins enters the group chat.",
+  'O convite já está no mapa para todos. Chame também quem você quer.': "The invite is already on the map for everyone. Also invite the people you want.",
+  'Já vai': "Already going",
+  'Convite: {0}': "Invite: {0}",
+  'Ver e topar': "See and join",
+  'Já terminou': "Already over",
+  'Vôlei, pelada, café: veja quem topa': "Volleyball, soccer, coffee: see who's in"
 };

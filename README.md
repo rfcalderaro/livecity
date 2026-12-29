@@ -1,14 +1,12 @@
 # LiveCity
 
-Protótipo de um RPG em que o bairro real evolui com as ações dos moradores.
+Rede social no mapa: veja quem está por perto e peça amizade com um toque.
 
-- `index.html`, `estilo.css`, `jogo.js`: o jogo, sem etapa de build. Caminhos relativos e fonte local, para poder ser empacotado como app iOS e Android (por exemplo, com Capacitor).
-- `app.webmanifest` e `icone-*.png`: nome e ícone ao adicionar à tela de início.
+- `index.html`, `estilo.css`, `app.js`: o app, sem etapa de build. Caminhos relativos e fonte local, para poder ser empacotado para iOS e Android (por exemplo, com Capacitor).
+- `firebase-config.js`: projeto do Firebase (login Google e Firestore).
+- `firestore.rules`: regras de acesso. Ao mudar, é preciso colar no console do Firebase.
+- `vendor/`: Leaflet 1.9.4, Firebase 13.5.1 (empacotado com esbuild só com as funções usadas) e a fonte Figtree.
 
-O progresso fica só no aparelho. Moradores, comércios, sub-bairros e números são fictícios.
+Privacidade: a pessoa começa invisível. Em "Só amigos", amigos veem o ponto exato. Em "Todos", quem fez login vê a área aproximada (cerca de 500 m), e amigos veem o ponto exato. Ao voltar para invisível, a posição é apagada.
 
-## Mapa ao vivo
-
-`vivo.js` mostra as ruas (OpenStreetMap) e a posição pelo GPS. Com login Google (Firebase), duas pessoas ligadas por convite se veem no mapa. A posição só sai do aparelho quando a pessoa liga o compartilhamento, e é apagada quando ela desliga. As regras de acesso ficam em `firestore.rules` e precisam ser coladas no console do Firebase. A configuração do projeto vai em `firebase-config.js`.
-
-`vendor/` traz Leaflet 1.9.4 e Firebase 13.5.1 (empacotado com esbuild só com as funções usadas).
+O primeiro protótipo, em forma de jogo, está no histórico do git.

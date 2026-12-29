@@ -3,37 +3,76 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function me() { return request.auth.uid; }
     function google() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+    function novo() { return request.resource.data; }
+    function nomeOk(n) { return n is string && n.size() >= 1 && n.size() <= 16; }
+    function pessoaOk() {
+      return nomeOk(novo().nome) && novo().cor is string && novo().cor.size() == 7
+        && (novo().foto == '' || novo().foto.size() < 400 && novo().foto.matches('https://lh3[.]googleusercontent[.]com/.*')) && novo().em == request.time
+        && novo().lat is number && novo().lat >= -90 && novo().lat <= 90
+        && novo().lng is number && novo().lng >= -180 && novo().lng <= 180
+        && (novo().get('disc', '') == '' || novo().disc == get(/databases/$(db)/documents/disc/$(me())).data.cor);
+    }
+    // Coordenada arredondada a 0,005 grau (cerca de 500 m)
+    function grade(x) { return math.abs(x * 200 - math.round(x * 200)) < 0.0001; }
 
-    // Uma dupla tem no máximo 2 pessoas. O id do documento é o código secreto do convite.
+    // Quem escolheu "Todos": só a área aproximada, visível a quem fez login.
+    match /publico/{uid} {
+      allow read: if google();
+      allow create, update: if google() && me() == uid && pessoaOk()
+        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em'])
+        && grade(novo().lat) && grade(novo().lng);
+      allow delete: if google() && me() == uid;
+    }
+
+    // Ponto exato: só a própria pessoa e quem tem amizade aceita.
+    match /exato/{uid} {
+      function par() { return me() < uid ? me() + '_' + uid : uid + '_' + me(); }
+      function amigo() { return get(/databases/$(db)/documents/amizades/$(par())).data.status == 'aceita'; }
+      allow read: if google() && (me() == uid || amigo());
+      allow create, update: if google() && me() == uid && pessoaOk() && novo().prec is number
+        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'prec', 'em']);
+      allow delete: if google() && me() == uid;
+    }
+
+    // Teste DISC: uma vez só (sem alterar nem apagar) e o resultado completo é privado.
+    match /disc/{uid} {
+      function pt() { return novo().pontos; }
+      function maior(x) { return x >= pt().D && x >= pt().I && x >= pt().S && x >= pt().C; }
+      allow get: if google() && me() == uid;
+      allow create: if google() && me() == uid && novo().em == request.time
+        && novo().keys().hasOnly(['cor', 'pontos', 'em']) && novo().cor in ['D', 'I', 'S', 'C']
+        && pt().keys().hasOnly(['D', 'I', 'S', 'C'])
+        && pt().D is int && pt().I is int && pt().S is int && pt().C is int
+        && pt().D >= 0 && pt().I >= 0 && pt().S >= 0 && pt().C >= 0
+        && pt().D + pt().I + pt().S + pt().C in [20, 21] && maior(pt()[novo().cor]);
+    }
+
+    // Amizade: um pede, só o outro aceita. Quem bloqueia é o único que desbloqueia.
+    match /amizades/{id} {
+      function velho() { return resource.data; }
+      function mudou() { return novo().diff(velho()).affectedKeys(); }
+      allow read: if google() && me() in velho().membros;
+      allow create: if google()
+        && novo().membros is list && novo().membros.size() == 2
+        && novo().membros[0] < novo().membros[1]
+        && id == novo().membros[0] + '_' + novo().membros[1]
+        && me() in novo().membros && novo().de == me() && novo().em == request.time
+        && novo().nomes.keys().hasOnly([me()]) && nomeOk(novo().nomes[me()])
+        && (novo().status == 'pendente' && novo().keys().hasOnly(['membros', 'de', 'status', 'nomes', 'em'])
+          || novo().status == 'bloqueada' && novo().por == me() && novo().keys().hasOnly(['membros', 'de', 'status', 'nomes', 'em', 'por']));
+      allow update: if google() && me() in velho().membros && velho().status != 'bloqueada'
+        && (velho().status == 'pendente' && me() != velho().de && novo().status == 'aceita'
+            && mudou().hasOnly(['status', 'nomes'])
+            && novo().nomes.diff(velho().nomes).affectedKeys().hasOnly([me()]) && nomeOk(novo().nomes[me()])
+          || novo().status == 'bloqueada' && novo().por == me() && mudou().hasOnly(['status', 'por']));
+      allow delete: if google() && me() in velho().membros && (velho().status != 'bloqueada' || velho().por == me());
+    }
+
+    // Versão antiga (convite por link): só para o app apagar o que sobrou.
     match /duplas/{id} {
-      allow read: if google() && me() in resource.data.membros;
-      allow create: if google() && id.size() == 32
-        && request.resource.data.keys().hasOnly(['membros', 'em'])
-        && request.resource.data.membros == [me()]
-        && request.resource.data.em == request.time;
-      // Entrar: só com o código, só a si mesmo e só enquanto há vaga.
-      allow update: if google()
-        && resource.data.membros.size() == 1
-        && !(me() in resource.data.membros)
-        && request.resource.data.membros == resource.data.membros.concat([me()])
-        && request.resource.data.em == resource.data.em
-        && request.resource.data.keys().hasOnly(['membros', 'em']);
-      allow delete: if google() && me() in resource.data.membros;
-
-      // Posição: só a dupla lê; cada pessoa só escreve a própria.
+      allow read, delete: if google() && me() in resource.data.membros;
       match /pos/{uid} {
-        function dupla() { return get(/databases/$(db)/documents/duplas/$(id)).data.membros; }
-        allow read: if google() && me() in dupla();
-        allow create, update: if google() && me() == uid && me() in dupla()
-          && request.resource.data.keys().hasOnly(['lat', 'lng', 'prec', 'nome', 'cor', 'classe', 'em'])
-          && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
-          && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180
-          && request.resource.data.prec is number
-          && request.resource.data.nome is string && request.resource.data.nome.size() <= 16
-          && request.resource.data.cor is string && request.resource.data.cor.size() == 7
-          && request.resource.data.classe in [0, 1, 2, 3]
-          && request.resource.data.em == request.time;
-        allow delete: if google() && (me() == uid || me() in dupla());
+        allow delete: if google() && me() in get(/databases/$(db)/documents/duplas/$(id)).data.membros;
       }
     }
   }

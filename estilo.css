@@ -68,3 +68,6 @@ label{font-weight:600;display:grid;gap:6px}#nome,.txt{width:100%;height:50px;bor
 .nova{min-height:48px;padding:10px 14px;border-radius:14px;background:var(--soft);text-align:left;font-weight:600}.nl b,.nl small{color:var(--ink);font-weight:700}.bola{flex:none;width:12px;height:12px;border-radius:50%;background:var(--red)}
 .numeros{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.numeros button{display:grid;justify-items:center;padding:12px 4px;border-radius:14px;background:var(--soft)}.numeros b{font-size:20px;line-height:1.200}.numeros small{font-size:13px;color:var(--mut)}
 #folha{grid-auto-rows:max-content}
+/* Moradores de IA */
+.ia{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--mut);color:var(--bg);font:700 11px/17px Figtree,system-ui,sans-serif;vertical-align:1px}.pino .morador .foto{border-style:dashed;border-color:var(--bg)}.pino .morador .ia{margin-left:5px;padding:0 4px;font-size:10px;line-height:14px}.pino .dorme{opacity:.6}
+.rotina{display:grid;grid-template-columns:52px 1fr;gap:8px 6px;align-items:baseline}.rotina small{color:var(--mut)}.rotina .ja{font-weight:700}

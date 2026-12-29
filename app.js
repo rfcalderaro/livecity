@@ -2,12 +2,13 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=8';
+import * as F from './vendor/firebase.js?v=9';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=8';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=8';
-import { REDES, OK, usuario } from './redes.js?v=8';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=8';
+import { improprio, temLink } from './moderacao.js?v=9';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=9';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes } from './moradores.js?v=9';
+import { REDES, OK, usuario } from './redes.js?v=9';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=9';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -227,9 +228,10 @@ const minhaFrase = () => perfil.frase ?? perfilPub?.frase ?? '';
 
 // ---- Mural
 const topoId = () => String(9999999999999 - Date.now()) + F.doc(F.collection(db, 'posts')).id; // tempo invertido: os novos vêm primeiro
-const doMural = () => {
+const doMural = () => [...reais(), ...iaLigada() ? publicacoes() : []].sort((a, b) => a.id < b.id ? -1 : 1);
+const reais = () => {
   const m = new Map(); for (const x of [...todosP || [], ...meP || [], ...meusP || []]) if (x.de == user.uid || !some(x) && (x.ve?.includes('todos') || amizades.get(x.de)?.status == 'aceita')) m.set(x.id, x);
-  return [...m.values()].sort((a, b) => a.id < b.id ? -1 : 1);
+  return [...m.values()];
 };
 const publicarPost = unica(async () => {
   const texto = junta(rascP.texto); erro = texto ? reprova(texto) : 'Escreva alguma coisa.'; if (erro) return;
@@ -250,13 +252,37 @@ const lerVistos = () => { if (vistos?.uid != user.uid) { vistos = { uid: user.ui
 const novasEm = x => { const [c, n] = lerVistos()[x.id] || [0, 0], cs = x.curtidas.filter(u => u != user.uid).length; return [Math.max(0, cs - c), Math.max(0, x.n - n)] };
 const novidades = () => (meusP || []).map(x => [x, ...novasEm(x)]).filter(([, a, b]) => a || b);
 function verPost(x) { if (x?.de != user.uid) return; const v = lerVistos(), a = [x.curtidas.filter(u => u != user.uid).length, x.n]; if (v[x.id]?.join() != a.join()) { v[x.id] = a; const vivos = new Set((meusP || []).map(p => p.id)); for (const k in v) if (!vivos.has(k)) delete v[k]; guarda.set('lc_vistos_' + user.uid, JSON.stringify(v)) } }
+const seloIA = () => el('i', { className: 'ia', textContent: 'IA' });
+const cartaoIA = x => { const m = morador(x.ia); return el('article', { className: 'post' }, el('button', { id: 'pa' + x.id, className: 'linha', onclick: () => irIA(m.id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: ha(x.em) + ' · personagem de teste' }))), el('p', { className: 'dito', textContent: x.texto })) };
 function cartao(x, inteiro) {
+  if (x.ia) return cartaoIA(x);
   const meu = x.de == user.uid, curti = x.curtidas.includes(user.uid), so = !x.ve.includes('todos');
   const c = botao('cu' + x.id, '', curtir(x), 'acao' + (curti ? ' curti' : '')); c.innerHTML = CORACAO; c.append(String(x.curtidas.length || '')); c.ariaLabel = `${curti ? 'Descurtir' : 'Curtir'}, ${conta(x.curtidas.length, 'curtida', 'curtidas')}`; c.setAttribute('aria-pressed', curti);
   const m = botao('cm' + x.id, '', () => irPost(x.id), 'acao'); m.innerHTML = BALAO; m.append(String(x.n || '')); m.ariaLabel = conta(x.n, 'comentário', 'comentários');
   return el('article', { className: 'post' }, el('button', { id: 'pa' + x.id, className: 'linha', onclick: () => meu ? ir('eu') : abrir(x.de) }, foto(autor(x)), el('span', {}, el('b', { textContent: meu ? 'Você' : x.nome }), el('small', { textContent: ha(quando(x.em)) + (so ? ' · só amigos' : '') }))),
     inteiro ? el('p', { className: 'dito', textContent: x.texto }) : el('button', { id: 'pt' + x.id, className: 'dito', textContent: x.texto, onclick: () => irPost(x.id) }), el('div', { className: 'acoes' }, c, m));
 }
+
+// ---- Moradores de IA: personagens calculados no aparelho, sempre com selo
+const iaLigada = () => guarda.get('lc_ia') != 'nao', pinosIA = {}; let iaA = null, iaTxt = '';
+const irIA = id => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'ia' ? volta : null; iaA = id; ir('ia'); volta = v; livre = true; pintar(); seguirIA(true) };
+function seguirIA(perto) { const a = iaAgora(morador(iaA)); mapa.setView([a.lat, a.lng], perto ? Math.max(mapa.getZoom(), 17) : mapa.getZoom(), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) }
+function moverIA() {
+  if (document.hidden) return; const liga = user && temNome() && iaLigada(); let txt = '';
+  for (const m of MORADORES) {
+    if (!liga) { pinosIA[m.id]?.remove(); delete pinosIA[m.id]; continue }
+    const a = iaAgora(m), dorme = a.faz == 'Dormindo'; txt += a.faz; let k = pinosIA[m.id];
+    if (!k) {
+      const caixa = el('div', { className: 'morador' }, foto(m), el('span', {}, m.nome, seloIA()));
+      k = pinosIA[m.id] = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), alt: m.nome + ', personagem de IA', zIndexOffset: -200 }).addTo(mapa).on('click', () => irIA(m.id));
+    }
+    k.setLatLng([a.lat, a.lng]); const c = k.getElement()?.firstChild; if (c) { c.classList.toggle('dorme', dorme); c.classList.toggle('anda', a.andando) }
+    if (tela == 'ia' && iaA == m.id && a.andando) seguirIA();
+  }
+  if (txt != iaTxt) { iaTxt = txt; if (['ia', 'gente'].includes(tela)) pintar() }
+}
+const horaDe = ms => new Date(ms - 10800000).toISOString().slice(11, 16);
+const linhaIA = (id, sub) => { const m = morador(id); return el('button', { id: 'ia' + id, className: 'linha', onclick: () => irIA(id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: sub || iaAgora(m).faz }))) };
 
 // ---- Conversas entre amigos
 const convDe = u => convs?.find(c => c.id == idPar(u));
@@ -505,7 +531,7 @@ const TELAS = {
     const l = doMural(); if (l.length) it.push(...l.map(x => cartao(x))); else if (todosP && meP) it.push(p('Nada por aqui ainda. Que tal publicar a primeira?')); else if (!erro) it.push(p('Carregando…')); return it;
   },
   post: () => {
-    const v = voltar(() => ir('mural')), x = doMural().find(q => q.id == postA); if (!x) return [cab(todosP && meP ? 'Esta publicação saiu do ar' : 'Publicação', '', v)]; verPost(x);
+    const v = voltar(() => ir('mural')), x = reais().find(q => q.id == postA); if (!x) return [cab(todosP && meP ? 'Esta publicação saiu do ar' : 'Publicação', '', v)]; verPost(x);
     const meu = x.de == user.uid, it = [cab('Publicação', '', v), cartao(x, true)], cs = (coments || []).filter(c => !some(c));
     it.push(el('div', { className: 'falas', id: 'falas' }, ...cs.map(c => recado(c, meu, ['posts', postA, 'comentarios', c.id]))));
     if (coments && !cs.length) it.push(p('Ninguém comentou ainda.')); it.push(escrever('Comentar', 300, comentar));
@@ -575,6 +601,7 @@ const TELAS = {
     if (am.length) it.push(el('h3', { textContent: 'Amigos' }), ...am.map(linha));
     if (perto.length) it.push(el('h3', { textContent: 'No mapa agora' }), ...perto.map(x => linha(x.uid)));
     if (it.length == 1) it.push(p('Ninguém por aqui ainda. Quem escolher "Todos" aparece no mapa, e você pode pedir amizade com um toque.'));
+    it.push(el('h3', { textContent: 'Moradores de IA (teste)' }), ...iaLigada() ? MORADORES.map(m => linhaIA(m.id)) : [], botao('iavale', iaLigada() ? 'Esconder moradores de IA' : 'Mostrar moradores de IA', () => { guarda.set('lc_ia', iaLigada() ? 'nao' : null); moverIA(); pintar() }, 'sec'));
     if (navigator.share) it.push(botao('gchama', 'Chamar pessoas para o LiveCity', () => navigator.share({ title: 'LiveCity', text: 'Vem para o LiveCity!', url: location.origin + location.pathname }).catch(() => { }), 'sec')); return it;
   },
   rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? 'rubi' : 'rubis'}`, 'Cumpra missões para ganhar. Cada alerta no mapa gasta 1.', el('i', { className: 'gema' })), ...!carteira ? [p('Carregando seus rubis…')] : MISSOES.map(m => {
@@ -617,6 +644,12 @@ const TELAS = {
     return [cab(prova.atual.q, n < 20 ? `Pergunta ${n + 1} de 20` : 'Desempate'), el('div', { className: 'prog' }, b), ...prova.ops.map(([t, txt], i) => botao('d' + n + '_' + i, txt, () => responder(t), 'resp')),
       ...n ? [botao('dvolta', 'Voltar uma pergunta', () => { prova.r.pop(); guardarProva(); proxima() }, 'per neutro')] : []];
   },
+  ia: () => {
+    const m = morador(iaA), a = iaAgora(m), hj = agenda(m, hoje()), it = [cab(m.nome, a.faz, foto(m, 'g'))];
+    it.push(el('p', { className: 'dito', textContent: m.bio }), p(`Personagem de IA para teste, não é uma pessoa. ${m.oficio}, ${m.idade} anos. Perfil ${TIPOS[m.disc].nome.toLowerCase()}.`));
+    it.push(el('h3', { textContent: 'Rotina de hoje' }), el('div', { className: 'rotina' }, ...hj.flatMap((x, i) => { const at = Date.now() >= x.t && !(Date.now() >= hj[i + 1]?.t); return [el('small', { textContent: horaDe(x.t) }), el('span', { className: at ? 'ja' : '', textContent: x.faz })] })));
+    it.push(el('h3', { textContent: 'Vida social' }), ...Object.entries(m.laços).map(([id, t]) => linhaIA(id, t))); return it;
+  },
   pessoa: () => {
     const u = sel, x = pessoa(u), a = amizades.get(u), it = [cab(nomeDe(u), maiusc(situacao(x)), foto(quemE(u), 'g'))]; if (TIPOS[x?.disc]) it.push(p(`Perfil ${TIPOS[x.disc].nome.toLowerCase()}: ${TIPOS[x.disc].perfil}`));
     const fr = perfis.get(u)?.frase; if (fr) it.push(el('p', { className: 'dito', textContent: fr })); if (a?.status == 'aceita') it.push(botao('vmsg', 'Mandar mensagem', () => irConv(u)));
@@ -628,7 +661,7 @@ const TELAS = {
       else if (certeza == 'laco') it.push(p('O que vocês são? Só vale se a outra pessoa aceitar.'), el('div', { className: 'dois' }, ...Object.entries(LACOS).map(([k, t]) => botao('l_' + k, t, () => { certeza = null; laco(u, { tipo: k, de: user.uid, ok: false })() }, 'esc'))));
       else it.push(botao('ldef', 'Definir laço (casal, família…)', () => { certeza = 'laco'; pintar() }, 'sec'));
     }
-    const ps = doMural().filter(q => q.de == u).slice(0, 3); if (ps.length) it.push(el('h3', { textContent: 'Publicações' }), ...ps.map(q => el('button', { id: 'pq' + q.id, className: 'linha', onclick: () => irPost(q.id) }, el('span', {}, el('b', { textContent: q.texto }), el('small', { textContent: ha(quando(q.em)) })))));
+    const ps = reais().filter(q => q.de == u).slice(0, 3); if (ps.length) it.push(el('h3', { textContent: 'Publicações' }), ...ps.map(q => el('button', { id: 'pq' + q.id, className: 'linha', onclick: () => irPost(q.id) }, el('span', {}, el('b', { textContent: q.texto }), el('small', { textContent: ha(quando(q.em)) })))));
     if (delasC?.length) it.push(el('h3', { textContent: 'Comunidades' }), ...delasC.filter(c => !improprio(c.titulo)).slice(0, 6).map(c => linhaCom(c.com, c.titulo, c.tom, sou(c.com) ? 'Você também participa' : '')));
     if (!a) it.push(botao('vpedir', 'Pedir amizade', pedir(u)));
     else if (a.status == 'pendente') it.push(...a.de == user.uid ? [botao('vcanc', 'Pedido enviado. Cancelar?', apagar(u), 'sec')] : [el('div', { className: 'dois' }, botao('vac', 'Aceitar amizade', aceitar(u)), botao('vrec', 'Recusar', apagar(u), 'sec'))]);
@@ -684,6 +717,7 @@ mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
 $('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bgente').onclick = () => ir('gente'); $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => ir('lugares'); mapa.on('zoomend', () => desenharPlacas());
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
+setInterval(moverIA, 1000);
 setInterval(() => { if (user && !document.hidden) { publicar(); pintar() } }, 30000);
 if (guarda.get('lc_gps')) gps();
 pintar();

@@ -57,7 +57,7 @@ label{font-weight:600;display:grid;gap:6px}#nome,.txt{width:100%;height:50px;bor
 /* Barra de abas e telas cheias */
 #abas{position:absolute;z-index:2;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding:0 4px env(safe-area-inset-bottom)}
 #abas button{position:relative;height:60px;padding:0;background:none;color:var(--mut);display:grid;justify-items:center;align-content:center;gap:3px;font-weight:600}#abas span{font-size:12px;line-height:1.200}#abas svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
-#abas [aria-current=page]{color:var(--ink)}#abas [aria-current=page] svg{stroke-width:2.400}#abas b{position:absolute;top:4px;left:calc(50% + 6px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;line-height:19px;box-shadow:0 0 0 2px var(--bg)}
+#abas [aria-current=page]{color:var(--ink)}#abas [aria-current=page] svg{stroke-width:2.400}#abas b{position:absolute;top:4px;left:calc(50% + 6px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;line-height:19px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
 .combarra #acoes,.combarra #bcentro{bottom:calc(env(safe-area-inset-bottom) + 86px)}.combarra #blugar{bottom:calc(env(safe-area-inset-bottom) + 144px)}.combarra .leaflet-control-attribution{margin-bottom:calc(env(safe-area-inset-bottom) + 61px)}
 #folha.cheia{top:0;bottom:calc(env(safe-area-inset-bottom) + 61px);max-height:none;border-radius:0;box-shadow:none;padding:calc(env(safe-area-inset-top) + 18px) 16px 16px;gap:14px;overscroll-behavior:contain}.cheia #fechar{display:none}
 .cheia .falas{max-height:none}.conversa .fala{position:sticky;bottom:-16px;background:var(--bg);padding:10px 0 16px;margin-bottom:-16px}#folha.conversa{grid-template-rows:auto 1fr auto}.conversa .falas{align-content:end}.conversa .falas small{font-size:12px;font-weight:400;opacity:.75;justify-self:end;color:inherit}
@@ -169,7 +169,7 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 }
 @media(min-width:1200px){
 #app:not(.z){--lado:224px;--painel:440px}
-#app:not(.z) #abas button{height:50px;grid-template-columns:26px 1fr auto;justify-items:start;align-items:center;gap:14px;padding:0 14px;text-align:left}#app:not(.z) #abas span{font-size:16px}#app:not(.z) #abas b{position:static;box-shadow:none}
+#app:not(.z) #abas button{height:50px;grid-template-columns:26px 1fr auto;justify-items:start;align-items:center;gap:14px;padding:0 14px;text-align:left}#app:not(.z) #abas span{font-size:16px}#app:not(.z) #abas b{position:static;box-shadow:none;min-width:24px;height:24px;border-radius:12px;padding:0 7px;font-size:14px;line-height:24px}
 #app.combarra:not(.z) #marca{justify-content:flex-start;padding-left:26px}#app:not(.z) #marca span{display:block}
 }
 @media(hover:hover) and (min-width:900px){

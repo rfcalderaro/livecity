@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=62';
-import * as F from './vendor/firebase.js?v=62';
+import cfg from './firebase-config.js?v=63';
+import * as F from './vendor/firebase.js?v=63';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=62';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=62';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=62';
-import { achar, existe } from './opcoes-lugar.js?v=62';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=62';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=62';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=62';
-import { cena } from './cenas.js?v=62';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=62';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=62';
-import { REDES, OK, usuario } from './redes.js?v=62';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=62';
+import { improprio, temLink } from './moderacao.js?v=63';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=63';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=63';
+import { achar, existe } from './opcoes-lugar.js?v=63';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=63';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=63';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=63';
+import { cena } from './cenas.js?v=63';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=63';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=63';
+import { REDES, OK, usuario } from './redes.js?v=63';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=63';
 
 traduzPagina();
 const $ = i => document.getElementById(i);

@@ -299,7 +299,7 @@ export default {
   'Agora volte para o LiveCity no seu celular. O resultado aparece lá.': 'Now go back to LiveCity on your phone. The result shows up there.',
   'Entrar por aqui': 'Sign in here',
   'Veja quem está por perto': 'See who\'s nearby',
-  'Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.': 'Sign in to see people on the map and make friends with a tap. You start invisible and choose who can see you.',
+  'Entre para ver pessoas no mapa e fazer amigos com um toque. Na entrada você escolhe quem pode ver você.': 'Sign in to see people on the map and make friends with a tap. When you join, you choose who can see you.',
   'Entrar com Google': 'Sign in with Google',
   'Ao entrar, você aceita os ': 'By signing in, you accept the ',
   'Sua localização no LiveCity': 'Your location on LiveCity',
@@ -1591,5 +1591,9 @@ export default {
   'Quando sua posição para de atualizar, a última continua no mapa. Para sumir, escolha Invisível.': "When your location stops updating, the last one stays on the map. To disappear, choose Invisible.",
   'Sua última posição fica no mapa': "Your last location stays on the map",
   'Agora o mapa mostra a última posição de quem escolheu "Todos", mesmo com o app fechado. Se você fechar em casa, qualquer pessoa com login vê sua casa.': "The map now shows the last location of anyone who chose \"Everyone\", even with the app closed. If you close it at home, anyone logged in can see your home.",
-  'Continuar em Todos': "Stay on Everyone"
+  'Continuar em Todos': "Stay on Everyone",
+  'Apareça no mapa': "Appear on the map",
+  'Qualquer pessoa com login vê seu ponto exato e sua última posição, inclusive na sua casa. Você muda isso quando quiser, no botão do alto.': "Anyone logged in sees your exact spot and your last location, including at home. You can change this anytime with the button at the top.",
+  'Ficar invisível': "Stay invisible",
+  'Você está invisível': "You're invisible"
 };

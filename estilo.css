@@ -207,3 +207,4 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 .presente .est,.faixa .est{position:static;flex:none;width:56px;height:56px}.faixa .est{width:32px;height:32px}.presente .est svg,.faixa .est svg{display:block;width:100%;height:100%}.presente .gema{width:52px;height:46px;margin:5px 0}
 .qv{gap:12px;min-height:56px}.qv span{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #longe{border:0;color:var(--ink)}#longe.toca{pointer-events:auto;cursor:pointer;animation:none;opacity:1;min-height:44px;border-radius:22px;padding:8px 18px}
+#bver.inv{background:var(--red);color:#fff}#bver.inv i{background:#fff}@media (max-width:359px){#bver.inv{padding:0 10px!important;font-size:13px}#bver.inv i{display:none}}

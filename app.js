@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=63';
-import * as F from './vendor/firebase.js?v=63';
+import cfg from './firebase-config.js?v=64';
+import * as F from './vendor/firebase.js?v=64';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=63';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=63';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=63';
-import { achar, existe } from './opcoes-lugar.js?v=63';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=63';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=63';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=63';
-import { cena } from './cenas.js?v=63';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=63';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=63';
-import { REDES, OK, usuario } from './redes.js?v=63';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=63';
+import { improprio, temLink } from './moderacao.js?v=64';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=64';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=64';
+import { achar, existe } from './opcoes-lugar.js?v=64';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=64';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=64';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=64';
+import { cena } from './cenas.js?v=64';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=64';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=64';
+import { REDES, OK, usuario } from './redes.js?v=64';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=64';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -841,6 +841,13 @@ const mudar = m => tentar(async () => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && NATIVO && pediuN) ligarNotif(); if (!document.hidden && watch != null) { gps(); if (modo != 'nada' && !NATIVO) navigator.wakeLock?.request('screen').then(w => { trava = w }, () => { }) } });
 
+// Dentro do Instagram, Facebook, TikTok e parecidos o Google recusa o login: a pessoa precisa abrir no navegador do celular
+const DENTRO = !NATIVO && /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|LinkedInApp|Snapchat|Threads|Barcelona|; wv\)/i.test(navigator.userAgent), noAndroid = /Android/i.test(navigator.userAgent);
+let copiouL = false;
+const copiarL = async () => { try { await navigator.clipboard.writeText(location.href); copiouL = true } catch { const i = el('input', { value: location.href, readOnly: true }); document.body.append(i); i.select(); copiouL = document.execCommand('copy'); i.remove() } pintar() };
+const telaDentro = () => [h(T('Abra no navegador')), p(T('O Google não deixa entrar por dentro deste aplicativo. No navegador do celular funciona.')),
+  ...noAndroid ? [el('a', { id: 'dabre', className: 'bt', href: `intent://${location.host}${location.pathname}${location.search}${location.hash}#Intent;scheme=https;end`, textContent: T('Abrir no navegador') })] : [],
+  el('ol', { className: 'passos' }, ...[T('Toque nos três pontinhos, no alto da tela.'), T('Escolha abrir no navegador.')].map(t => el('li', { textContent: t }))), botao('dcopia', copiouL ? T('Link copiado') : T('Copiar o link'), copiarL, 'sec')];
 const entrar = tentar(async () => NATIVO ? F.signInWithCredential(auth, F.GoogleAuthProvider.credential(await tokenGoogle())) : F.signInWithPopup(auth, new F.GoogleAuthProvider()));
 const deslogar = tentar(async () => { await mudar('nada')(); await desligarNotif(); guarda.set('lc_pos', null); await F.signOut(auth); if (NATIVO) sairGoogle() });
 
@@ -1349,7 +1356,7 @@ const TELAS = {
       botao('dpub', T('Publicar dica'), publicarDica, enviando ? 'pri espera' : 'pri'), p(T('Todos veem a dica no lugar, com seu nome. Ela some em 24 horas.'), 'dica')];
   },
   lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? T('Fotos, horários e avaliações') : T('Abrir no Google Maps') }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoDicas(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', T('Buscar outro'), () => ir('busca'), 'sec')]],
-  entrar: () => voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.')), botao('ventrar', T('Entrar com Google'), entrar), textos(T('Ao entrar, você aceita os '))],
+  entrar: () => DENTRO ? telaDentro() : voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.')), botao('ventrar', T('Entrar com Google'), entrar), textos(T('Ao entrar, você aceita os '))],
   gpsaviso: () => [cab(T('Sua localização no LiveCity')), p(T('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.')), p(T('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.')), botao('gpsim', T('Continuar'), () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), botao('gpnao', T('Agora não'), async () => { await mudar('nada')(); ir('') }, 'sec')],
   semgps: () => {
     const a = navigator.userAgent, passos = semGps == 'sinal' ? [T('Ligue a localização do celular ou do computador.'), T('Se estiver em lugar fechado, chegue perto de uma janela.')]

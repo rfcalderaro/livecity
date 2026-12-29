@@ -1536,5 +1536,11 @@ export default {
   'Nenhuma mensagem.': 'No messages.',
   'Quem entrou, uso por dia e mensagens': 'Who joined, daily usage and messages',
   'máximo {0}': 'max {0}',
-  'Pessoas novas: {0}': 'New people: {0}'
+  'Pessoas novas: {0}': 'New people: {0}',
+  'Abra no navegador': "Open in your browser",
+  'O Google não deixa entrar por dentro deste aplicativo. No navegador do celular funciona.': "Google does not allow signing in from inside this app. It works in your phone's browser.",
+  'Abrir no navegador': "Open in browser",
+  'Toque nos três pontinhos, no alto da tela.': "Tap the three dots at the top of the screen.",
+  'Escolha abrir no navegador.': "Choose to open in browser.",
+  'Copiar o link': "Copy link"
 };

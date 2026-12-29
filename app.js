@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=74';
-import * as F from './vendor/firebase.js?v=74';
+import cfg from './firebase-config.js?v=75';
+import * as F from './vendor/firebase.js?v=75';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=74';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=74';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=74';
-import { achar, existe } from './opcoes-lugar.js?v=74';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=74';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=74';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=74';
-import { cena } from './cenas.js?v=74';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=74';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=74';
-import { REDES, OK, usuario } from './redes.js?v=74';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=74';
+import { improprio, temLink } from './moderacao.js?v=75';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=75';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=75';
+import { achar, existe } from './opcoes-lugar.js?v=75';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=75';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=75';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=75';
+import { cena } from './cenas.js?v=75';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=75';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=75';
+import { REDES, OK, usuario } from './redes.js?v=75';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=75';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -43,7 +43,7 @@ const codigoC = /^#criador=([a-f0-9-]{20,60})$/.exec(location.hash)?.[1]; try { 
 const convC = /^#com=([\w-]{3,80})$/.exec(location.hash)?.[1]; if (convC) guarda.set('lc_convite', convC);
 const amigoC = /^#amigo=([\w-]{5,128})$/.exec(location.hash)?.[1]; if (amigoC) guarda.set('lc_amigo', amigoC);
 const dropC = /^#drop=([\w-]{10,40})$/.exec(location.hash)?.[1]; if (dropC) guarda.set('lc_drop', dropC);
-const toqueC = /^#aviso=(msg|pedido|casa|sos|drop|perto)\.([\w-]{5,128})$/.exec(location.hash); // veio de uma notificação do navegador
+const toqueC = /^#aviso=(msg|pedido|casa|sos|drop|perto|membro)\.([\w-]{5,128})$/.exec(location.hash); // veio de uma notificação do navegador
 const valeC = /^#cupom=([\w-]{8,160}\.[A-Z0-9]{6})$/.exec(location.hash)?.[1]; if (valeC) guarda.set('lc_vale', valeC); // QR de um cupom, lido pela câmera do celular da loja
 let querApagar = location.hash == '#conta'; // veio de apagar-conta.html
 if (location.hash) history.replaceState(null, '', location.pathname);
@@ -172,7 +172,7 @@ function ouvirExatos(noServidor) {
 }
 function ouvir() {
   for (const f of ouvintes) f(); for (const f of ouvExato.values()) f();
-  ouvintes = []; ouvG = ''; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; nomePub = undefined; nomeEnviado = ''; achadosN.clear(); achadoQ = ''; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); placas.clear(); aberta = null; ouvirFalas(null);
+  ouvintes = []; ouvG = ''; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; sobre = undefined; sobreDela = rascSo = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; nomePub = undefined; nomeEnviado = ''; achadosN.clear(); achadoQ = ''; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); placas.clear(); aberta = null; ouvirFalas(null);
   tela = !user ? 'entrar' : temNome() ? '' : 'eu'; rasc = null; carregando = !!user; pintar(); if (!user) return;
   lojas.clear(); lojasEm = 0; camps = new Map(); meusCup = minhasCamp = cupA = vale_ = null; cupons.clear(); docsL.clear(); todasL = null; todasEm = 0; minhaL = undefined; boas = undefined; criandoB = false; lerBoas(); ouvirCad();
   const ruim = e => { carregando = false; falha(e); pintar() };
@@ -212,6 +212,7 @@ function ouvir() {
     if (!d.exists()) { if (!d.metadata.fromCache && !criou && !apagando) criou = true, F.setDoc(d.ref, { saldo: 0, feitas: [], dia: 0, op: 'inicio', ref: '' }).then(() => { if (user && !carteira) { carteira = { saldo: 0, feitas: [], dia: 0, op: 'inicio', ref: '' }; pintar() } }, e => console.warn(e)); return }
     carteira = d.data(); pintar();
   }, e => console.warn(e)));
+  ouvintes.push(F.onSnapshot(F.doc(db, 'sobre', user.uid), d => { sobre = limpaSobre(d.data()); pintar() }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.doc(db, 'redes', user.uid), d => { redes = d.data() || null; pintar() }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'participa'), F.where('uid', '==', user.uid)), s => { minhasC = s.docs.map(d => d.data()); if (!s.metadata.fromCache) guardarNomes(); pintar() }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.doc(db, 'perfis', user.uid), d => { perfilPub = d.data() || null; if (!d.metadata.hasPendingWrites && !d.metadata.fromCache) daNuvem(); salvarPerfil(); pintar() }, e => console.warn(e)));
@@ -223,8 +224,9 @@ function ouvir() {
 // Redes da pessoa aberta na tela; se ela mostra só para amigos, o servidor recusa e nada aparece
 function verRedes(u) {
   const chave = u && u + amizades.get(u)?.status; if (ouvDela?.chave == chave) return;
-  ouvDela?.f(); ouvDela = null; dela = null; if (!u) return;
+  ouvDela?.f(); ouvDela = null; dela = null; sobreDela = null; if (!u) return;
   const o = ouvDela = { chave, f: () => { } }; o.f = F.onSnapshot(F.doc(db, 'redes', u), d => { if (ouvDela == o) { dela = d.data() || null; pintar() } }, () => { });
+  F.getDoc(F.doc(db, 'sobre', u)).then(d => { if (ouvDela == o) { sobreDela = limpaSobre(d.data()); pintar() } }, () => { }); // só amigos: o servidor recusa
 }
 const salvarRedes = tentar(async () => {
   const d = { para: rascR.para }; for (const k in REDES) { const v = usuario(k, rascR[k] || ''); if (v === null) { erro = T`Confira o ${REDES[k][0]}: use o @ ou o link do perfil.`; return } if (v) d[k] = v }
@@ -362,7 +364,7 @@ function salvarPerfil() { salvarNome(); // grava só quando algo mudou; discLido
   if (apagando || !user || !temNome() || perfilPub === undefined || !discLido || perfilPub?.nomeEm === null) return; const d = { ...euPessoa(), frase: perfil.frase ?? perfilPub?.frase ?? '' }, k = user.uid + JSON.stringify(d);
   if (perfilPub && !perfilPub.saindo && Object.keys(d).every(c => perfilPub[c] === d[c]) || perfilEnviado == k) return;
   const troca = !!perfilPub?.nome && perfilPub.nome !== d.nome, env = x => F.setDoc(F.doc(db, 'perfis', user.uid), { ...d, ...x, em: F.serverTimestamp() });
-  perfilEnviado = k; env(troca ? { nomeEm: F.serverTimestamp() } : perfilPub?.nomeEm ? { nomeEm: perfilPub.nomeEm } : {}).catch(e => { if (e.code != 'permission-denied' || !troca) throw e; return env({}) }) // regras antigas não têm nomeEm
+  perfilEnviado = k; env(troca ? { nomeEm: F.serverTimestamp() } : perfilPub?.nomeEm ? { nomeEm: perfilPub.nomeEm } : {}).then(membroNovo).catch(e => { if (e.code != 'permission-denied' || !troca) throw e; return env({}) }) // regras antigas não têm nomeEm
     .catch(e => { console.warn(e); if (troca && e.code == 'permission-denied' && user) { delete perfil.sujo; daNuvem(); pintar() } }); // recusado: volta ao nome do servidor
 }
 // O nome muda uma vez; depois, só 30 dias após a última mudança. O servidor confere.
@@ -380,6 +382,23 @@ function daNuvem() {
 }
 const guardaPerfil = p => { perfil = { ...p, sujo: true }; guarda.set('lc_perfil', JSON.stringify(perfil)); ultExato = ultArea = null; publicar(); salvarPerfil() };
 const minhaFrase = () => perfil.frase ?? perfilPub?.frase ?? '';
+
+// ---- Sobre mim: interesses e detalhes, tudo opcional. Fica em sobre/{uid}
+const INTERESSES = { praia: T('Praia'), churras: T('Churrasco'), samba: T('Samba'), pagode: T('Pagode'), funk: T('Funk'), rock: T('Rock'), sertanejo: T('Sertanejo'), shows: T('Shows'), danca: T('Dança'), futebol: T('Futebol'), volei: T('Vôlei'), corrida: T('Corrida'), musculacao: T('Musculação'), ciclismo: T('Ciclismo'), lutas: T('Lutas'), trilha: T('Trilhas'), yoga: T('Yoga'), viagem: T('Viagens'), cafe: T('Cafezinho'), cerveja: T('Cerveja'), cozinhar: T('Cozinhar'), comerfora: T('Comer fora'), cinema: T('Filmes'), series: T('Séries'), anime: T('Animes'), games: T('Games'), tabuleiro: T('Jogos de tabuleiro'), livros: T('Livros'), foto: T('Fotografia'), arte: T('Arte'), tatuagem: T('Tatuagens'), moda: T('Moda'), tecnologia: T('Tecnologia'), negocios: T('Negócios'), carros: T('Carros e motos'), natureza: T('Natureza'), animais: T('Animais'), plantas: T('Plantas'), voluntario: T('Voluntariado'), familia: T('Família') }, MAX_INT = 5;
+const PROCURA = { amizade: T('Novas amizades'), treino: T('Companhia para treinar'), eventos: T('Gente para eventos'), bairro: T('Conhecer o bairro'), namoro: T('Namoro'), trabalho: T('Contatos de trabalho') }, MAX_PROC = 3;
+const DETALHES = [['signo', T('Signo'), { aries: T('Áries'), touro: T('Touro'), gemeos: T('Gêmeos'), cancer: T('Câncer'), leao: T('Leão'), virgem: T('Virgem'), libra: T('Libra'), escorpiao: T('Escorpião'), sagitario: T('Sagitário'), capricornio: T('Capricórnio'), aquario: T('Aquário'), peixes: T('Peixes') }], ['pets', T('Pets'), { cao: T('Tenho cachorro'), gato: T('Tenho gato'), varios: T('Tenho vários'), quero: T('Quero ter'), nao: T('Não tenho') }], ['treino', T('Exercício'), { sempre: T('Quase todo dia'), vezes: T('Às vezes'), raro: T('Raramente') }], ['bebida', T('Bebida'), { social: T('Socialmente'), fds: T('Nos fins de semana'), nao: T('Não bebo') }], ['cigarro', T('Cigarro'), { nao: T('Não fumo'), vezes: T('Às vezes'), sim: T('Fumo') }]];
+const ESCRITOS = [['sou', T('De onde eu sou'), T('Ex.: Recife')], ['faz', T('O que eu faço'), T('Ex.: Designer')], ['time', T('Time do coração'), T('Ex.: Flamengo')], ['musica', T('Música favorita'), T('Ex.: Tim Maia, Azul da Cor do Mar')]];
+let sobre, sobreDela = null, rascSo = null; // sobre: undefined ainda não leu
+const limpaSobre = d => !d ? null : { para: d.para == 'amigos' ? 'amigos' : 'todos', int: (Array.isArray(d.int) ? d.int : []).filter(k => Object.hasOwn(INTERESSES, k)).slice(0, MAX_INT), proc: (Array.isArray(d.proc) ? d.proc : []).filter(k => Object.hasOwn(PROCURA, k)).slice(0, MAX_PROC), ...Object.fromEntries(DETALHES.map(([k, , o]) => [k, Object.hasOwn(o, d[k]) ? d[k] : ''])), ...Object.fromEntries(ESCRITOS.map(([k]) => { const t = String(d[k] || '').slice(0, 40); return [k, reprova(t) ? '' : t] })) };
+const feitosSo = s => s ? ['int', 'proc'].filter(k => s[k].length).length + [...DETALHES, ...ESCRITOS].filter(x => s[x[0]]).length : 0, TOTAL_SO = 2 + DETALHES.length + ESCRITOS.length;
+const fichas = (l, meus) => el('div', { className: 'fichas' }, ...l.map(k => el('span', { className: meus?.includes(k) ? 'igual' : '', textContent: INTERESSES[k] })));
+const blocoSobre = s => { if (!feitosSo(s)) return []; const meus = sobre?.int || [], l = [...s.int].sort((a, b) => meus.includes(b) - meus.includes(a)), n = l.filter(k => meus.includes(k)).length;
+  const f = [...s.proc.length ? [[T('Procura'), s.proc.map(k => PROCURA[k]).join(', ')]] : [], ...ESCRITOS.filter(x => s[x[0]]).map(([k, t]) => [t, s[k]]), ...DETALHES.filter(x => s[x[0]]).map(([k, t, o]) => [t, o[s[k]]])];
+  return [...l.length ? [h3L(n ? T`Interesses, ${n} em comum com você` : T('Interesses')), fichas(l, meus)] : [], ...f.length ? [el('dl', { className: 'dados' }, ...f.map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b }))))] : []] };
+const salvarSobre = tentar(async () => {
+  const d = { ...rascSo }; for (const [k] of ESCRITOS) { d[k] = junta(d[k]).slice(0, 40); erro = reprova(d[k]); if (erro) return }
+  const r = F.doc(db, 'sobre', user.uid); await (feitosSo(d) ? F.setDoc(r, { ...d, em: F.serverTimestamp() }) : F.deleteDoc(r)); rascSo = null; ir('eu');
+});
 
 // ---- Mural
 // Foto no mapa: some em 24 horas. Se a pessoa escondeu aquele lugar, a opção não aparece
@@ -549,7 +568,7 @@ function telaNotifWeb() {
 }
 // Tocar na notificação abre o assunto, assim que os dados da conta chegam
 function abrirToque() {
-  const t = toqueN; if (!t || !user || !temNome() || pede() || Date.now() - t.em > 20000) return; const a = amizades.get(t.de); if (t.tipo == 'cupom') { if (lojas.has(t.de)) { toqueN = null; irLoja(t.de) } return } if (t.tipo == 'pedido' ? !a : t.tipo == 'perto' ? !pessoa(t.de) : t.tipo == 'msg' ? !falaCom(t.de) : a?.status != 'aceita' || t.tipo == 'sos' && !sosDe(t.de) || t.tipo == 'drop' && !leuP) return;
+  const t = toqueN; if (!t || !user || !temNome() || pede() || Date.now() - t.em > 20000) return; const a = amizades.get(t.de); if (t.tipo == 'cupom') { if (lojas.has(t.de)) { toqueN = null; irLoja(t.de) } return } if (t.tipo == 'pedido' ? !a : t.tipo == 'membro' ? false : t.tipo == 'perto' ? !pessoa(t.de) : t.tipo == 'msg' ? !falaCom(t.de) : a?.status != 'aceita' || t.tipo == 'sos' && !sosDe(t.de) || t.tipo == 'drop' && !leuP) return;
   toqueN = null; t.tipo == 'msg' ? irConv(t.de) : t.tipo == 'pedido' ? ir('avisos') : t.tipo == 'sos' ? verSos(t.de) : t.tipo == 'drop' && dropsAmigos().some(a => a.de == t.de) ? abrirPlaca(dropsAmigos().find(a => a.de == t.de).id) : abrir(t.de);
 }
 
@@ -655,9 +674,9 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('posts', 'de', '==')) { if (d.data().img) await tira(F.doc(d.ref, 'midia', 'foto')); await tira(d.ref) }
   for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
-  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('nomes', u)).catch(() => { }); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); await tira(D('quemve', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
+  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('sobre', u)).catch(() => { }); await tira(D('nomes', u)).catch(() => { }); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); await tira(D('quemve', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
   await F.setDoc(D('perfis', u), { saindo: true }); for (const d of await lista('acessos', 'uid', '==').catch(() => [])) await tira(d.ref).catch(() => { }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const k of ['cupons', 'resgates']) for (const d of await lista(k, 'uid', '==').catch(() => [])) await tira(d.ref); for (const c of ['cadastro', 'verificado', 'verificacoes']) await tira(D(c, u)).catch(() => { }); await tira(D('perfis', u));
-  for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_dropv_' + u, 'lc_boas', 'lc_boasv', 'lc_pp', 'lc_pdrop', 'lc_novo', 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_filtro', 'lc_ult', 'lc_comeco', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
+  for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_dropv_' + u, 'lc_boas', 'lc_boasv', 'lc_pp', 'lc_pdrop', 'lc_novo', 'lc_membro', 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_filtro', 'lc_ult', 'lc_comeco', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
 });
@@ -825,6 +844,8 @@ function fazendo() {
 const ehAgora = v => !!v?.isEqual?.(F.serverTimestamp());
 const grava = async (r, d) => NATIVO && document.hidden ? gravarFora(cfg.projectId, r.path, d, ehAgora, await user.getIdToken()) : F.setDoc(r, d);
 // Parado, a posição só é renovada a cada 4 minutos: cada gravação é uma leitura para todo mundo que está com o mapa aberto. O tremor do GPS não conta como andar
+// Conta nova com nome: avisa o criador do app, uma vez. O servidor confere
+const membroNovo = () => { if (!cad?.em || Date.now() - quando(cad.em) > 30 * 60000 || guarda.get('lc_membro') == user?.uid) return; guarda.set('lc_membro', user.uid); avisar('membro') };
 // Quem acabou de se cadastrar e apareceu para todos: avisa, uma vez, quem está perto e ligou esse aviso. O servidor confere tudo
 const chegueiNovo = () => { if (!cad?.em || Date.now() - quando(cad.em) > 30 * 60000 || guarda.get('lc_novo') == user.uid) return; guarda.set('lc_novo', user.uid); avisar('perto') };
 const RENOVA = 4 * 60000, ATIVO = 5 * 60000, andou = (de, min) => dist(de, minha) > Math.max(min, Math.min(40, (minha.prec || 0) / 2));
@@ -1588,6 +1609,7 @@ const TELAS = {
     if (!novo) it.push(p(preso ? T`Você já mudou o nome. Pode mudar de novo em ${new Date(preso).toLocaleDateString(LOC)}.` : perfilPub?.nomeEm ? T('Se mudar o nome, só poderá mudar de novo depois de 30 dias.') : T('Você pode mudar o nome 1 vez. Depois, só a cada 30 dias.'), 'dica'));
     if (!novo) it.push(el('label', {}, T('Sua frase'), el('input', { id: 'frase', className: 'txt', maxLength: 100, autocomplete: 'off', placeholder: T('Ex.: Sempre por aí'), value: rasc.frase, oninput: e => { rasc.frase = e.target.value } })));
     if (!novo) it.push(opcao('ostatus', T('Meu status'), statusAgora() || T('Diga o que está fazendo'), () => { rascSt = null; ir('status') }), opcao('odesc', T('Mapa descoberto'), conta(descobertos().size, T('pedaço'), T('pedaços')), () => ir('descoberto')), opcao('omed', T('Medalhas'), T`${Object.keys(ganhas()).length} de ${MEDALHAS.length}, ${conta(seq().n, T('dia seguido'), T('dias seguidos'))}`, () => ir('medalhas')));
+    if (!novo && sobre !== undefined) it.push(opcao('osobre', T('Sobre mim'), feitosSo(sobre) ? T`${feitosSo(sobre)} de ${TOTAL_SO} preenchidos` : T('Interesses, signo, pets e mais'), () => { rascSo = null; ir('sobre') }), ...sobre?.int.length ? [fichas(sobre.int)] : []);
     const temAv = !!ler(rasc.avatar); it.push(botao('bavatar', temAv ? T('Mudar avatar') : T('Criar meu avatar'), () => { avEd ??= ler(rasc.avatar) || sortear(tenho); avParte = 'pele'; tela = 'avatar'; pintar() }, 'sec'));
     if (temAv) it.push(el('label', { className: 'chave' }, T('Usar meu avatar'), el('input', { type: 'checkbox', id: 'usaav', checked: !!rasc.usaAv, onchange: e => { rasc.usaAv = e.target.checked; pintar() } })));
     if (temFoto) it.push(el('label', { className: 'chave' }, T('Usar minha foto do Google'), chave));
@@ -1795,7 +1817,7 @@ const TELAS = {
   tema: () => [cab(T('Aparência'), '', voltar(() => ir('config'))), ...[[null, T('Automático'), T('Segue o seu celular')], ['claro', T('Claro'), T('Melhor sob o sol')], ['escuro', T('Escuro'), T('Mais confortável à noite')]].map(([k, t, d]) => { const b = el('button', { id: 'tm_' + (k || 'auto'), className: 'opc', onclick: () => { guarda.set('lc_tema', k); tema(); desenharNevoa(); pintar() } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', guarda.get('lc_tema') == k); return b })],
   pedirnotif: () => [cab(T('Quer receber avisos?')), p(T('SOS da família, mensagens, pedidos de amizade, chegadas em casa e Drops dos amigos, mesmo com o LiveCity fechado.')), ...erroNotif(), Object.assign(botao('pnsim', ligandoN ? T('Ligando…') : T('Ligar notificações'), aceitarN), { disabled: ligandoN }), botao('pnnao', T('Agora não'), () => { guarda.set('lc_notif_dep', String(Date.now() + 3 * 864e5)); ir('') }, 'sec')],
   cuidados: () => [cab(faltaC() ? T('Falta pouco para os avisos') : T('Tudo certo')), p(faltaC() ? T('Seu celular pode bloquear os avisos quando o LiveCity está fechado. Toque em cada item para liberar.') : T('Os avisos podem chegar com o LiveCity fechado.')), ...blocoCelular(), faltaC() ? botao('cdep', T('Agora não'), () => { guarda.set('lc_cuid_dep', String(Date.now() + 3 * 864e5)); ir('') }, 'sec') : botao('cok2', T('Voltar ao mapa'), () => ir(''))],
-  notif: () => [cab(T('Notificações'), T('O SOS da família sempre avisa.'), voltar(() => ir('config'))), ...!NATIVO && telaNotifWeb() || (permN === false ? [p(T('As notificações estão desligadas nos ajustes do celular.')), p(T('Toque em "Abrir ajustes" e ligue "Mostrar notificações".')), botao('najuste', T('Abrir ajustes'), () => celular('abrirAvisos').catch(ajustes))] : [...NATIVO && falhaN ? [...erroNotif(), botao('nligar', T('Tentar de novo'), () => ligarNotif(true))] : [], ...TIPOS_N.map(([k, t]) => el('label', { className: 'chave' }, t, el('input', { type: 'checkbox', id: 'n_' + k, checked: querK(k), onchange: mudarN(k) }))), ...NATIVO ? [el('label', { className: 'chave' }, T('Cupom perto de mim'), el('input', { type: 'checkbox', id: 'n_cupom', checked: avisaCupom(), onchange: e => { guarda.set('lc_cupom_on', e.target.checked ? user.uid : null) } }))] : [],
+  notif: () => [cab(T('Notificações'), T('O SOS da família sempre avisa.'), voltar(() => ir('config'))), ...!NATIVO && telaNotifWeb() || (permN === false ? [p(T('As notificações estão desligadas nos ajustes do celular.')), p(T('Toque em "Abrir ajustes" e ligue "Mostrar notificações".')), botao('najuste', T('Abrir ajustes'), () => celular('abrirAvisos').catch(ajustes))] : [...NATIVO && falhaN ? [...erroNotif(), botao('nligar', T('Tentar de novo'), () => ligarNotif(true))] : [], ...[...souCriador() ? [['membro', T('Membros novos (só você, criador)')]] : [], ...TIPOS_N].map(([k, t]) => el('label', { className: 'chave' }, t, el('input', { type: 'checkbox', id: 'n_' + k, checked: querK(k), onchange: mudarN(k) }))), ...NATIVO ? [el('label', { className: 'chave' }, T('Cupom perto de mim'), el('input', { type: 'checkbox', id: 'n_cupom', checked: avisaCupom(), onchange: e => { guarda.set('lc_cupom_on', e.target.checked ? user.uid : null) } }))] : [],
     p(T('Das 22h às 7h, só o SOS e as mensagens tocam. O resto chega sem som.')), ...blocoTeste(), ...NATIVO ? [...cel ? [el('h3', { textContent: T('Com o LiveCity fechado') })] : [], ...blocoCelular()] : [p(T('No computador, o navegador precisa estar aberto.')), botao('nparar', T('Desligar neste aparelho'), pararN, 'sec')]])],
   idioma: () => [cab(T('Idioma'), '', voltar(() => ir('config'))), ...[['pt', 'Português', 'Textos do app em português'], ['en', 'English', 'App text in English']].map(([k, t, d]) => { const on = k == LINGUA, b = el('button', { id: 'id_' + k, className: 'opc', onclick: () => { if (!on) { guarda.set('lc_lingua', k); location.reload() } } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', on); return b })],
   tutorial: () => {
@@ -1885,6 +1907,14 @@ el('div', { className: 'fim' }, ...!custa ? [botao('asalva', T('Usar este avatar
         : saldo < custa ? [p(T`Esse visual custa ${custa} e você tem ${saldo}.`), botao('aganha', T('Ganhar rubis'), () => { ir('rubis') })]
         : [p(T`Você tem ${saldo}. O que comprar fica seu para sempre.`), botao('acompra', certeza == 'av' ? T('Toque de novo para comprar') : T`Comprar por ${custa} ${custa == 1 ? T('rubi') : T('rubis')}`, confirmar('av', comprarAvatar))])];
   },
+  sobre: () => {
+    const r = rascSo ??= sobre ? { ...sobre, int: [...sobre.int], proc: [...sobre.proc] } : limpaSobre({});
+    const varias = (k, o, max) => el('div', { className: 'partes', role: 'group' }, ...Object.entries(o).map(([v, t]) => { const on = r[k].includes(v), b = botao('s_' + k + v, t, () => { r[k] = on ? r[k].filter(x => x != v) : [...r[k], v]; pintar() }, 'esc'); b.setAttribute('aria-pressed', on); b.disabled = !on && r[k].length >= max; return b }));
+    return [cab(T('Sobre mim'), T('Tudo é opcional. Preencha só o que quiser.'), voltar(() => ir('eu'))), h3L(T`Interesses (${r.int.length} de ${MAX_INT})`), varias('int', INTERESSES, MAX_INT), h3L(T`O que procuro aqui (${r.proc.length} de ${MAX_PROC})`), varias('proc', PROCURA, MAX_PROC), h3L(T('Mais sobre você')),
+      ...ESCRITOS.map(([k, t, ex]) => el('label', { className: 'campo' }, t, el('input', { id: 's_' + k, className: 'txt', maxLength: 40, autocomplete: 'off', placeholder: ex, value: r[k], oninput: e => { r[k] = e.target.value } }))),
+      ...DETALHES.map(([k, t, o]) => { const s = el('select', { id: 's_' + k, className: 'txt', onchange: e => { r[k] = e.target.value } }, el('option', { value: '', textContent: T('Prefiro não dizer') }), ...Object.entries(o).map(([v, n]) => el('option', { value: v, textContent: n }))); s.value = r[k]; return el('label', { className: 'campo' }, t, s) }),
+      h3L(T('Quem pode ver')), el('div', { className: 'dois', role: 'group' }, ...[['todos', T('Todos')], ['amigos', T('Só amigos')]].map(([v, t]) => { const b = botao('sp' + v, t, () => { r.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', r.para == v); return b })), botao('ssalva', T('Salvar'), salvarSobre)];
+  },
   redes: () => {
     rascR ??= { para: 'amigos', ...redes };
     return [cab(T('Suas redes sociais'), T('Cole o link do perfil ou escreva seu @.')), ...Object.keys(REDES).map(k => el('label', { className: 'campo' }, REDES[k][0], el('input', { id: 'r_' + k, className: 'txt', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, placeholder: '@', value: rascR[k] || '', oninput: e => { rascR[k] = e.target.value } }))),
@@ -1922,6 +1952,7 @@ el('div', { className: 'fim' }, ...!custa ? [botao('asalva', T('Usar este avatar
     if (!a) it.push(botao('vpedir', T('Pedir amizade'), pedir(u)));
     else if (a.status == 'pendente') it.push(...a.de == user.uid ? [botao('vcanc', T('Pedido enviado. Cancelar?'), apagar(u), 'sec')] : [el('div', { className: 'dois' }, botao('vac', T('Aceitar amizade'), aceitar(u)), botao('vrec', T('Recusar'), apagar(u), 'sec'))]);
     it.push(teclas([...falaCom(u) ? [['vmsg', 'conversa', T('Conversa'), () => irConv(u)]] : [], ['bmural', 'mural', T('Mural'), () => irMural(u)], ['bcoms', 'grupo', T('Comunidades'), 'com'], ['bredes', 'rede', T('Redes sociais'), 'redes'], ...am ? [['ldef', 'coracao', l?.ok ? LACOS[l.tipo] : T('Laço'), 'laco']] : [], ['bmais', 'mais', am ? T('Amizade') : T('Mais'), 'mais']]));
+    if (!secP) it.push(...blocoSobre(sobreDela));
     if (secP == 'com') it.push(...cs.length ? cs.slice(0, 12).map(c => linhaCom(c.com, c.titulo, c.tom, sou(c.com) ? T('Você também participa') : '')) : [p(delasC ? T('Ainda não participa de comunidades.') : T('Carregando…'))]);
     if (secP == 'redes') it.push(lk.length ? el('div', { className: 'redes' }, ...lk) : p(T('Não mostrou redes sociais para você.')));
     if (secP == 'laco' && am) {

@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=74';
+import { T } from './idioma.js?v=75';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.();
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -43,7 +43,7 @@ export async function aparelhoAvisos(cfg) {
 export const esquecerAvisos = async () => { try { NATIVO ? await FM('deleteToken') : await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe() } catch (e) { console.warn(e) } };
 // Com o app aberto, o Android entrega o aviso ao app em vez de mostrar. O app então mostra, menos se a pessoa já está vendo o assunto
 export const aoChegar = vendo => C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationReceived' }, e => {
-  const n = e?.notification, d = n?.data || {}; if (!n?.title || vendo(d)) return; const h = new Date(Date.now() - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa', 'drop', 'perto'].includes(d.tipo); let id = 7; for (const c of d.tipo + (d.de || '')) id = (id * 31 + c.charCodeAt(0)) % 2147483647;
+  const n = e?.notification, d = n?.data || {}; if (!n?.title || vendo(d)) return; const h = new Date(Date.now() - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa', 'drop', 'perto', 'membro'].includes(d.tipo); let id = 7; for (const c of d.tipo + (d.de || '')) id = (id * 31 + c.charCodeAt(0)) % 2147483647;
   LN('schedule', { notifications: [{ id, title: n.title, body: n.body || '', channelId: d.tipo == 'sos' ? 'sos' : quieto ? 'quieto' : 'avisos', smallIcon: 'aviso', iconColor: '#2FC26F', isExactNotification: false, extra: { tipo: d.tipo, de: d.de } }] }).catch(x => console.warn(x));
 });
 // Aviso criado pelo próprio app, sem servidor

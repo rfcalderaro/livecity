@@ -79,7 +79,7 @@ async function docs(env, ...caminhos) { // lê vários de uma vez, na ordem pedi
   const achou = new Map((await cru(env, ':batchGet', { documents: caminhos.map(c => raiz(env) + '/' + c) })).filter(x => x.found).map(x => [x.found.name.split('/documents/')[1], abre(x.found)])); return caminhos.map(c => achou.get(c) || null);
 }
 const json = (t, vazio) => { try { return JSON.parse(t) ?? vazio } catch { return vazio } }, UID = /^[\w-]{5,128}$/, TOKEN = /^[\w:.-]{20,4096}$/;
-const TIPOS = ['msg', 'pedido', 'casa', 'drop', 'perto'], MAX_AP = 5, MAX_ENVIOS = 35; // o plano grátis da Cloudflare aceita 50 chamadas por pedido
+const TIPOS = ['msg', 'pedido', 'casa', 'drop', 'perto', 'membro'], MAX_AP = 5, MAX_ENVIOS = 35; // o plano grátis da Cloudflare aceita 50 chamadas por pedido
 async function ligar(uid, env, x) {
   if (!TOKEN.test(x.token || '')) throw new Falha(400, 'token'); const [d] = await docs(env, 'avisos/' + uid);
   const q = Object.fromEntries(TIPOS.map(k => [k, k == 'perto' ? x.quer?.[k] === true : x.quer?.[k] !== false])), ap = [{ t: x.token, l: x.lingua == 'en' ? 'en' : 'pt', q }, ...json(d?.ap, []).filter(a => a.t != x.token)].slice(0, MAX_AP); // cada aparelho tem as suas escolhas
@@ -90,8 +90,8 @@ async function desligar(uid, env, x) {
   if (ap.length) await banco(env, 'PATCH', 'avisos/' + uid, { ...d, ap: JSON.stringify(ap) }); else await banco(env, 'DELETE', 'avisos/' + uid); return { r: 'ok' };
 }
 const TXT = {
-  pt: { msg: 'Mandou uma mensagem', pedido: 'Pediu sua amizade', casa: 'Chegou em casa', drop: 'Fez um Drop: ', perto: 'Tem gente nova perto de você', sos: ['SOS de ', 'Precisa de ajuda. Toque para ver onde está'] },
-  en: { msg: 'Sent you a message', pedido: 'Sent you a friend request', casa: 'Got home', drop: 'Left a Drop: ', perto: 'There is someone new near you', sos: ['SOS from ', 'Needs help. Tap to see where they are'] },
+  pt: { msg: 'Mandou uma mensagem', pedido: 'Pediu sua amizade', casa: 'Chegou em casa', drop: 'Fez um Drop: ', perto: 'Tem gente nova perto de você', membro: 'Acabou de entrar no LiveCity', sos: ['SOS de ', 'Precisa de ajuda. Toque para ver onde está'] },
+  en: { msg: 'Sent you a message', pedido: 'Sent you a friend request', casa: 'Got home', drop: 'Left a Drop: ', perto: 'There is someone new near you', membro: 'Just joined LiveCity', sos: ['SOS from ', 'Needs help. Tap to see where they are'] },
 };
 async function avisar(uid, env, x) {
   const agora = Date.now(), novo = (t, min) => { const m = +new Date(t); return m > agora - min * 6e4 ? m : 0 }; let para = [], em = 0, frase = ''; if (x.tipo == 'casaf') x.tipo = 'casa'; let chave = x.tipo; // casaf: pedido de quem usa a visibilidade personalizada; versões antigas deste servidor recusam, para não avisar quem ficou de fora
@@ -107,6 +107,8 @@ async function avisar(uid, env, x) {
     if (!em) return { r: 0 };
     const l = (await cru(env, ':runQuery', { structuredQuery: { from: [{ collectionId: 'amizades' }], where: { fieldFilter: { field: { fieldPath: 'membros' }, op: 'ARRAY_CONTAINS', value: { stringValue: uid } } }, limit: 300 } })).filter(y => y.document).map(y => abre(y.document)).filter(a => a.status == 'aceita');
     const fam = a => a.laco?.ok === true && ['familia', 'casamento', 'namoro'].includes(a.laco.tipo); para = l.filter(a => x.tipo == 'drop' || s.para == 'amigos' || fam(a)).sort((a, b) => fam(b) - fam(a)).map(a => a.membros.find(m => m != uid)).filter(u => x.tipo == 'sos' || !f?.on || f.novos != (f.l || []).includes(u)).slice(0, 100);
+  } else if (x.tipo == 'membro') { // conta nova: avisa só o criador do app
+    const [c, k] = await docs(env, 'cadastro/' + uid, 'criador/unico'); em = c?.nasc > 0 && k?.uid && k.uid != uid ? novo(c.em, 40) : 0; para = [k?.uid];
   } else if (x.tipo == 'perto') { // gente nova: avisa quem está a até 5 km e ligou este aviso, no máximo uma vez a cada 20 horas para cada um
     const [c, p] = await docs(env, 'cadastro/' + uid, 'publico/' + uid); em = c?.nasc > 0 && p ? novo(c.em, 40) : 0; if (!em) return { r: 0 };
     const km = q => Math.hypot((q.lat - p.lat) * 111, (q.lng - p.lng) * 111 * Math.cos(p.lat * Math.PI / 180));
@@ -117,7 +119,7 @@ async function avisar(uid, env, x) {
   // O mesmo fato só avisa uma vez. O SOS atualiza a posição sem parar, então vale um intervalo de 2 minutos
   if (x.tipo == 'sos' ? agora - (ult.sos || 0) < 12e4 : ult[chave] >= em) return { r: 0 };
   ult[chave] = x.tipo == 'sos' ? agora : em; await banco(env, 'PATCH', 'avisos/' + uid, { ap: eu?.ap || '[]', q: eu?.q || '{}', ult: JSON.stringify(Object.fromEntries(Object.entries(ult).sort((a, b) => b[1] - a[1]).slice(0, 40))) });
-  const nome = String(perfil?.nome || 'LiveCity').slice(0, 16), h = new Date(agora - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa', 'drop', 'perto'].includes(x.tipo), canal = x.tipo == 'sos' ? 'sos' : quieto ? 'quieto' : 'avisos';
+  const nome = String(perfil?.nome || 'LiveCity').slice(0, 16), h = new Date(agora - 108e5).getUTCHours(), quieto = (h >= 22 || h < 7) && ['pedido', 'casa', 'drop', 'perto', 'membro'].includes(x.tipo), canal = x.tipo == 'sos' ? 'sos' : quieto ? 'quieto' : 'avisos';
   const perto = x.tipo == 'perto', cabem = perto ? new Set(para.filter((u, i) => deles[i] && agora - (json(deles[i].ult, {}).vizinho || 0) > 72e6 && json(deles[i].ap, []).some(a => a.q?.perto === true)).slice(0, 12)) : null;
   const envios = deles.flatMap((d, i) => d && (!perto || cabem.has(para[i])) ? json(d.ap, []).filter(a => x.tipo == 'sos' || (perto ? a.q?.perto === true : (a.q || json(d.q, {}))[x.tipo] !== false)).map(a => ({ ...a, u: para[i], d })) : []).slice(0, perto ? 18 : MAX_ENVIOS), mortos = []; let r = 0;
   if (perto) for (const u of cabem) { const d = deles[para.indexOf(u)]; d.ult = JSON.stringify({ ...json(d.ult, {}), vizinho: agora }); await banco(env, 'PATCH', 'avisos/' + u, { ap: d.ap, q: d.q || '{}', ult: d.ult }).catch(() => { }) }

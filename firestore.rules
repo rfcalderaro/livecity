@@ -171,6 +171,18 @@ service cloud.firestore {
     }
 
     // Redes sociais: só nomes de usuário (o app monta o link). A própria pessoa escolhe quem vê.
+    // Sobre mim: interesses e detalhes opcionais do perfil
+    match /sobre/{uid} {
+      function lista(k, n) { return novo()[k] is list && novo()[k].size() <= n && novo()[k].join(',').matches('^([a-z]{2,14}(,[a-z]{2,14})*)?$'); }
+      function opcaoOk(k) { return novo()[k] is string && novo()[k].matches('^[a-z]{0,14}$'); }
+      allow get: if google() && (me() == uid || resource == null || resource.data.para == 'todos' || amigo(uid));
+      allow create, update: if google() && me() == uid && adulto() && novo().para in ['amigos', 'todos'] && novo().em == request.time
+        && novo().keys().hasOnly(['para', 'int', 'proc', 'sou', 'faz', 'time', 'musica', 'signo', 'pets', 'treino', 'bebida', 'cigarro', 'em'])
+        && lista('int', 5) && lista('proc', 3) && textoOk(novo().sou, 0, 40) && textoOk(novo().faz, 0, 40) && textoOk(novo().time, 0, 40) && textoOk(novo().musica, 0, 40)
+        && opcaoOk('signo') && opcaoOk('pets') && opcaoOk('treino') && opcaoOk('bebida') && opcaoOk('cigarro');
+      allow delete: if google() && me() == uid;
+    }
+
     match /redes/{uid} {
       function redeOk(k) { return !(k in novo()) || novo()[k] is string && novo()[k].matches('^[A-Za-z0-9._-]{1,60}$'); }
       allow get: if google() && (me() == uid || resource.data.para == 'todos' || amigo(uid));
@@ -287,7 +299,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229s'; }
+    match /versao/{v} { allow get: if v == '20261229t'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.

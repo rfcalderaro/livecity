@@ -1,9 +1,9 @@
 // Moradores de IA: personagens de teste, com casa, trabalho, horários e amigos. Não são pessoas nem usam o servidor:
 // a posição é calculada pela hora de Brasília, então todo mundo vê a mesma cena ao mesmo tempo.
 // Ruas em moradores-ruas.js, geradas por ferramentas/ruas.py (dados © OpenStreetMap, via Overture Maps).
-import { LUGARES, RUAS } from './moradores-ruas.js?v=26';
+import { LUGARES, RUAS } from './moradores-ruas.js?v=27';
 export { LUGARES };
-import { AV, PARTES, codigo } from './avatar.js?v=26';
+import { AV, PARTES, codigo } from './avatar.js?v=27';
 
 // Lugares reais do bairro (Overture Maps): nome, artigo, tipo no modo Maps e a palavra genérica usada nas agendas. As casas são inventadas.
 export const REAIS = {
@@ -116,3 +116,10 @@ export function publicacoes(t = Date.now(), dias = 3) {
 
 // Aceita a amizade meio minuto depois do pedido, se estiver com os olhos abertos; senão, quando acordar
 export const aceitou = (m, pedido, t = Date.now()) => t - pedido > 30000 && (!/^Dormindo/.test(agora(m, t).faz) || t - pedido > 12 * 36e5);
+
+// Últimos deslocamentos: só quando a pessoa troca de lugar, com a hora da chegada
+export function movimentos(m, t = Date.now(), horas = 12) {
+  const d = Math.floor((t - FUSO) / DIA), l = [...agenda(m, d - 1), ...agenda(m, d)], r = [];
+  for (let i = 1; i < l.length; i++) { const x = l[i], de = l[i - 1].onde; if (de == x.onde) continue; const em = x.t + (rota(de, x.onde)?.m || 0) / (m.vel / 3.6) * 1000; if (em <= t && em > t - horas * 36e5 && !(l[i + 1]?.t < em)) r.unshift({ em, txt: x.onde == m.casa ? 'Chegou em casa' : x.faz }) }
+  return r;
+}

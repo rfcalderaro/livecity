@@ -49,8 +49,9 @@ service cloud.firestore {
     match /publico/{uid} {
       allow read: if google();
       allow create, update: if google() && me() == uid && pessoaOk()
-        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'st', 'ate']) && textoOk(novo().get('st', ''), 0, 40) && prazoOk()
-        && grade(novo().lat) && grade(novo().lng);
+        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'st', 'ate', 'prec']) && textoOk(novo().get('st', ''), 0, 40) && prazoOk()
+        // com 'prec' é o ponto exato, que a pessoa confirmou mostrar a todos; sem ele, só a área
+        && ('prec' in novo() ? novo().prec is number && novo().prec >= 0 : grade(novo().lat) && grade(novo().lng));
       allow delete: if google() && me() == uid;
     }
 
@@ -72,6 +73,15 @@ service cloud.firestore {
         && (!('bat' in novo()) || novo().bat is int && novo().bat >= 0 && novo().bat <= 100)
         && (!('sos' in novo()) || novo().sos.keys().hasOnly(['lat', 'lng', 'em']) && novo().sos.lat is number && novo().sos.lng is number && novo().sos.em is timestamp && novo().sos.em <= request.time);
       allow delete: if google() && me() == uid;
+    }
+
+    // Achar meu celular: última posição de cada aparelho, só para a própria conta
+    match /aparelhos/{id} {
+      allow read, delete: if google() && resource.data.uid == me();
+      allow create, update: if google() && id.matches('^' + me() + '_[a-z0-9]{6,16}$') && novo().uid == me() && novo().em == request.time
+        && novo().keys().hasOnly(['uid', 'nome', 'lat', 'lng', 'prec', 'em', 'bat']) && novo().nome is string && novo().nome.size() >= 1 && novo().nome.size() <= 30
+        && novo().lat is number && novo().lng is number && novo().prec is number
+        && (!('bat' in novo()) || novo().bat is int && novo().bat >= 0 && novo().bat <= 100);
     }
 
     // Prefeito do lugar: vence quem tem mais dias de visita. A contagem de cada um é privada e sobe no máximo 1 por dia.
@@ -135,9 +145,27 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229c'; }
+    match /versao/{v} { allow get: if v == '20261229e'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
+    // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
+    function precoE(n) { return n == 1 ? 100 : n == 2 ? 500 : n == 3 ? 1000 : n == 4 ? 3000 : 0; }
+    function estrela() { return exists(/databases/$(db)/documents/estrelas/$(me())) ? get(/databases/$(db)/documents/estrelas/$(me())).data.t : 0; }
+    match /estrelas/{uid} {
+      function carteira(d) { return d.data.saldo; }
+      allow get: if google();
+      allow create, update: if google() && me() == uid && (
+        novo() == {'t': 5} && get(/databases/$(db)/documents/criador/unico).data.uid == me()
+        || novo().keys().hasOnly(['t']) && novo().t in [1, 2, 3, 4] && novo().t > estrela()
+          && carteira(getAfter(/databases/$(db)/documents/carteiras/$(me()))) == carteira(get(/databases/$(db)/documents/carteiras/$(me()))) - precoE(novo().t) + precoE(estrela()));
+      allow delete: if saindo(uid);
+    }
+    // Só pode ser criado uma vez, por quem tem o código (aqui fica apenas o resumo dele). Ninguém lê, muda ou apaga.
+    match /criador/unico {
+      allow create: if google() && novo().keys().hasOnly(['uid', 'codigo']) && novo().uid == me() && novo().codigo is string
+        && hashing.sha256(novo().codigo).toHexString().lower() == '39b3521ba73d26933db00e3b3403792229cefc93876d87e047d05488285b40b5';
+    }
+
     match /carteiras/{uid} {
       function era() { return resource.data; }
       function hoje() { return (request.time.toMillis() - 10800000) / 86400000; }
@@ -163,6 +191,11 @@ service cloud.firestore {
           && itens(novo()) == itens(era()).concat([novo().ref]) && novo().feitas == era().feitas && novo().dia == era().dia
           && novo().saldo >= 0 && novo().saldo == era().saldo - (novo().ref.matches('^[achi].*') ? 1 : 2);
       }
+      function subirEstrela() {
+        let depois = getAfter(/databases/$(db)/documents/estrelas/$(me())).data.t;
+        return depois in [1, 2, 3, 4] && depois > estrela() && novo().feitas == era().feitas && novo().dia == era().dia
+          && novo().saldo >= 0 && novo().saldo == era().saldo - precoE(depois) + precoE(estrela());
+      }
       allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'itens', 'conq', 'diac', 'op', 'ref'])
         && (novo().op == 'avatar' || itens(novo()) == itens(era())) && (novo().op == 'visita' || diav(novo()) == diav(era()))
         && (novo().op == 'lugares' || conq(novo()) == conq(era()) && diac(novo()) == diac(era())) && (
@@ -176,6 +209,7 @@ service cloud.firestore {
         || novo().op == 'comunidade' && missao('comunidade', 1) && novo().ref is string && exists(/databases/$(db)/documents/participa/$(novo().ref + '_' + me()))
         || novo().op == 'amigo' && missao('amigo', 2) && novo().ref is string && amigo(novo().ref)
         || novo().op == 'avatar' && compra()
+        || novo().op == 'estrela' && subirEstrela()
         || novo().op == 'alerta' && gasto());
       allow delete: if saindo(uid);
     }

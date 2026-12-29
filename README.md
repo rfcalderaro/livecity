@@ -21,7 +21,7 @@ Rede social: `perfis` (nome, foto, frase), `posts` (mural; `ve` lista quem pode 
 
 Moradores de IA (`moradores.js`): vinte personagens de teste, sempre com selo. Quem não é amigo só aparece a até 1 km do centro do mapa, como qualquer desconhecido. A posição sai da hora e da agenda, no próprio aparelho, sem servidor. Trabalham e passeiam em lugares reais (`REAIS`), sem ligação com os negócios; as casas são inventadas. `ferramentas/ruas.py` gera os caminhos (dados © OpenStreetMap, via Overture Maps).
 
-Privacidade: a pessoa começa invisível. Em "Só amigos", amigos veem o ponto exato. Em "Todos", quem fez login vê a área aproximada (cerca de 500 m), e amigos veem o ponto exato. Ao voltar para invisível, a posição é apagada.
+Privacidade: a pessoa começa invisível. Em "Só amigos", amigos veem o ponto exato. Em "Todos", qualquer pessoa com login vê o ponto exato (decisão de 29/12/2026); quem usava "Todos" antes continua com a área aproximada até confirmar. Ao voltar para invisível, a posição é apagada.
 
 O primeiro protótipo, em forma de jogo, está no histórico do git.
 
@@ -41,3 +41,7 @@ Uma comunidade pode guardar a região (~2 km) onde foi criada, e a lista sugere 
 ## Fotos no mural
 
 A foto é reduzida no aparelho, passa pelo filtro `vendor/nsfw` (NSFWJS, licença MIT, roda no próprio aparelho) e fica em `posts/{id}/midia/foto`, no Firestore, porque o plano grátis não tem armazenamento de arquivos. O filtro pode ser burlado por quem altera o app; antes de abrir para muita gente, conferir também no servidor. As fotos dos moradores de IA são ilustrações de `cenas.js`.
+
+## Movimentos, SOS, estrelas e achar o celular
+
+`passos/{uid}`: chegadas, saídas, check-ins, bateria (só Android) e SOS. A pessoa liga e escolhe família ou todos os amigos. Só percebe com o app aberto. `aparelhos`: última posição de cada aparelho, só para a própria conta. `estrelas/{uid}`: nível 1 a 4, comprado com rubis (sobe pagando a diferença), e 5, do criador, que só `criador/unico` libera (criado uma vez, com código). Míticos (4) em "Todos" aparecem de qualquer distância.

@@ -4,7 +4,11 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function google() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
     function novo() { return request.resource.data; }
-    function nomeOk(n) { return n is string && n.size() >= 1 && n.size() <= 16; }
+    // Moderação: padrão gerado por ferramentas/regras.mjs a partir de moderacao.js
+    // <moderacao>
+    function limpo(t) { return !t.lower().matches('.*(?:^|[^a-z0-9à-ÿ])(?:[cçk]+[._*-]?[uúùûüv]+(?:$|[^a-z0-9à-ÿ])|[cçk]+[._*-]?[uúùûüv]+[._*-]?[zs]+[._*-]?[oóòôõö0]+[._*-]?[eéèêë3]+[._*-]?[s5$z]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[uúùûüv]+[._*-]?t+[._*-]?[aáàâãä4@]+[._*-]?[s5$z]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[uúùûüv]+[._*-]?t+[._*-]?[iíìîï1!]+[._*-]?n+[._*-]?h+|[cçk]+[._*-]?[aáàâãä4@]+[._*-]?r+[._*-]?[aáàâãä4@]+[._*-]?l+[._*-]?h+|f+[._*-]?[oóòôõö0]+[._*-]?d+[._*-]?[eéèêë3]+[._*-]?r+|f+[._*-]?[oóòôõö0]+[._*-]?d+[._*-]?[aáàâãä4@]+[._*-]?[s5$z]+(?:$|[^a-z0-9à-ÿ])|f+[._*-]?[uúùûüv]+[._*-]?d+[._*-]?[eéèêë3]+[._*-]?r+|b+[._*-]?[uúùûüv]+[._*-]?[cçk]+[._*-]?[eéèêë3]+[._*-]?t+[._*-]?[aáàâãä4@]+|x+[._*-]?[oóòôõö0]+[._*-]?t+[._*-]?[aáàâãä4@]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[iíìîï1!]+[._*-]?r+[._*-]?[oóòôõö0]+[._*-]?q+[._*-]?[uúùûüv]+|[s5$z]+[._*-]?[iíìîï1!]+[._*-]?r+[._*-]?[iíìîï1!]+[._*-]?r+[._*-]?[iíìîï1!]+[._*-]?[cçk]+[._*-]?[aáàâãä4@]+|v+[._*-]?[aáàâãä4@]+[._*-]?d+[._*-]?[iíìîï1!]+[._*-]?[aáàâãä4@]+(?:$|[^a-z0-9à-ÿ])|v+[._*-]?[iíìîï1!]+[._*-]?[aáàâãä4@]+[._*-]?d+[._*-]?[iíìîï1!]+[._*-]?n+[._*-]?h+|f+[._*-]?d+[._*-]?p+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?q+[._*-]?p+(?:$|[^a-z0-9à-ÿ])|[cçk]+[._*-]?r+[._*-]?l+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[oóòôõö0]+[._*-]?r+[._*-]?n+[._*-]?[oóòôõö0]+|g+[._*-]?[oóòôõö0]+[._*-]?[zs]+[._*-]?[aáàâãä4@]+[._*-]?d+|[eéèêë3]+[._*-]?[s5$z]+[._*-]?t+[._*-]?[uúùûüv]+[._*-]?p+[._*-]?r+|h+[._*-]?[iíìîï1!]+[._*-]?t+[._*-]?l+[._*-]?[eéèêë3]+[._*-]?r+(?:$|[^a-z0-9à-ÿ])|[s5$z]+[._*-]?h+[._*-]?[iíìîï1!]+[._*-]?t+[._*-]?[s5$z]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[uúùûüv]+[._*-]?[s5$z]+[._*-]?[s5$z]+[._*-]?y+(?:$|[^a-z0-9à-ÿ])|[cçk]+[._*-]?[uúùûüv]+[._*-]?n+[._*-]?t+|n+[._*-]?[iíìîï1!]+[._*-]?g+[._*-]?g+).*') && !t.lower().matches('.*(?:^|[^a-z0-9à-ÿ])(?:[cçk]+[._*-]?[uúùûüv]+[._*-]?[s5$z]+(?:$|[^a-z0-9à-ÿ])|[cçk]+[._*-]?[uúùûüv]+[._*-]?[zs]+[._*-]?[iíìîï1!]+[._*-]?n+[._*-]?h+[._*-]?[oóòôõö0]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[uúùûüv]+[._*-]?t+[._*-]?[oóòôõö0]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[uúùûüv]+[._*-]?t+[._*-]?[aáàâãä4@]+[._*-]?r+[._*-]?[iíìîï1!]+[._*-]?[aáàâãä4@]+|p+[._*-]?[oóòôõö0]+[._*-]?r+[._*-]?r+[._*-]?[aáàâãä4@]+|f+[._*-]?[oóòôõö0]+[._*-]?d+[._*-]?[eéèêë3]+(?:$|[^a-z0-9à-ÿ])|f+[._*-]?[oóòôõö0]+[._*-]?d+[._*-]?[iíìîï1!]+[._*-]?d+|m+[._*-]?[eéèêë3]+[._*-]?r+[._*-]?d+[._*-]?[aáàâãä4@]+|b+[._*-]?[oóòôõö0]+[._*-]?[cçk]+[._*-]?[eéèêë3]+[._*-]?t+[._*-]?[aáàâãä4@]+|x+[._*-]?[oóòôõö0]+[._*-]?x+[._*-]?[oóòôõö0]+[._*-]?t+[._*-]?[aáàâãä4@]+|p+[._*-]?[uúùûüv]+[._*-]?n+[._*-]?h+[._*-]?[eéèêë3]+[._*-]?t+|[aáàâãä4@]+[._*-]?r+[._*-]?r+[._*-]?[oóòôõö0]+[._*-]?m+[._*-]?b+[._*-]?[aáàâãä4@]+[._*-]?d+|v+[._*-]?[aáàâãä4@]+[._*-]?d+[._*-]?[iíìîï1!]+[._*-]?[aáàâãä4@]+[._*-]?[s5$z]+(?:$|[^a-z0-9à-ÿ])|[cçk]+[._*-]?[oóòôõö0]+[._*-]?r+[._*-]?n+[._*-]?[oóòôõö0]+(?:$|[^a-z0-9à-ÿ])|v+[._*-]?[s5$z]+[._*-]?f+(?:$|[^a-z0-9à-ÿ])|t+[._*-]?n+[._*-]?[cçk]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?n+[._*-]?[cçk]+(?:$|[^a-z0-9à-ÿ])|[s5$z]+[._*-]?[eéèêë3]+[._*-]?x+[._*-]?[oóòôõö0]+(?:$|[^a-z0-9à-ÿ])|g+[._*-]?[oóòôõö0]+[._*-]?[zs]+[._*-]?[aáàâãä4@]+[._*-]?r+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[eéèêë3]+[._*-]?d+[._*-]?[oóòôõö0]+[._*-]?f+[._*-]?[iíìîï1!]+[._*-]?l+|f+[._*-]?[uúùûüv]+[._*-]?[cçk]+[._*-]?[kc]+|[s5$z]+[._*-]?h+[._*-]?[iíìîï1!]+[._*-]?t+[._*-]?t+[._*-]?y+(?:$|[^a-z0-9à-ÿ])|d+[._*-]?[iíìîï1!]+[._*-]?[cçk]+[._*-]?[kc]+(?:$|[^a-z0-9à-ÿ])|w+[._*-]?h+[._*-]?[oóòôõö0]+[._*-]?r+[._*-]?[eéèêë3]+|r+[._*-]?[aáàâãä4@]+[._*-]?p+[._*-]?[eéèêë3]+(?:$|[^a-z0-9à-ÿ])).*') && !t.lower().matches('.*(?:^|[^a-z0-9à-ÿ])(?:[cçk]+[._*-]?[uúùûüv]+[._*-]?[zs]+[._*-]?[aáàâãä4@]+[._*-]?[oóòôõö0]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[uúùûüv]+[._*-]?t+[._*-]?[aáàâãä4@]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[uúùûüv]+[._*-]?t+[._*-]?[oóòôõö0]+[._*-]?[s5$z]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[uúùûüv]+[._*-]?t+[._*-]?[oóòôõö0]+[._*-]?n+[._*-]?[aáàâãä4@]+(?:$|[^a-z0-9à-ÿ])|f+[._*-]?[oóòôõö0]+[._*-]?d+[._*-]?[aáàâãä4@]+(?:$|[^a-z0-9à-ÿ])|f+[._*-]?[oóòôõö0]+[._*-]?d+[._*-]?[aáàâãä4@]+[._*-]?[s5$z]+[._*-]?[eéèêë3]+(?:$|[^a-z0-9à-ÿ])|f+[._*-]?[uúùûüv]+[._*-]?d+[._*-]?[iíìîï1!]+[._*-]?d+|b+[._*-]?[oóòôõö0]+[._*-]?[s5$z]+[._*-]?t+[._*-]?[aáàâãä4@]+|b+[._*-]?[uúùûüv]+[._*-]?[cçk]+[._*-]?[eéèêë3]+[._*-]?t+|p+[._*-]?[iíìîï1!]+[._*-]?r+[._*-]?[oóòôõö0]+[._*-]?[cçk]+[._*-]?[aáàâãä4@]+|b+[._*-]?[oóòôõö0]+[._*-]?q+[._*-]?[uúùûüv]+[._*-]?[eéèêë3]+[._*-]?t+|v+[._*-]?[aáàâãä4@]+[._*-]?g+[._*-]?[aáàâãä4@]+[._*-]?b+[._*-]?[uúùûüv]+[._*-]?n+[._*-]?d+|v+[._*-]?[iíìîï1!]+[._*-]?[aáàâãä4@]+[._*-]?d+[._*-]?[oóòôõö0]+|[cçk]+[._*-]?[oóòôõö0]+[._*-]?r+[._*-]?n+[._*-]?[oóòôõö0]+[._*-]?[s5$z]+(?:$|[^a-z0-9à-ÿ])|v+[._*-]?t+[._*-]?n+[._*-]?[cçk]+(?:$|[^a-z0-9à-ÿ])|[kc]+[._*-]?r+[._*-]?l+(?:$|[^a-z0-9à-ÿ])|n+[._*-]?[uúùûüv]+[._*-]?d+[._*-]?[eéèêë3]+[._*-]?[s5$z]+(?:$|[^a-z0-9à-ÿ])|[s5$z]+[._*-]?[eéèêë3]+[._*-]?x+[._*-]?[uúùûüv]+[._*-]?[aáàâãä4@]+[._*-]?l+(?:$|[^a-z0-9à-ÿ])|[s5$z]+[._*-]?[uúùûüv]+[._*-]?r+[._*-]?[uúùûüv]+[._*-]?b+[._*-]?[aáàâãä4@]+|n+[._*-]?[aáàâãä4@]+[._*-]?[zs]+[._*-]?[iíìîï1!]+[._*-]?[s5$z]+|[s5$z]+[._*-]?h+[._*-]?[iíìîï1!]+[._*-]?t+(?:$|[^a-z0-9à-ÿ])|b+[._*-]?[iíìîï1!]+[._*-]?t+[._*-]?[cçk]+[._*-]?h+|[cçk]+[._*-]?[oóòôõö0]+[._*-]?[cçk]+[._*-]?[kc]+(?:$|[^a-z0-9à-ÿ])|p+[._*-]?[oóòôõö0]+[._*-]?r+[._*-]?n+(?:$|[^a-z0-9à-ÿ])).*') && !t.matches('.*[\\n\\r].*'); }
+    // </moderacao>
+    function nomeOk(n) { return n is string && n.size() >= 1 && n.size() <= 16 && limpo(n); }
     function pessoaOk() {
       return nomeOk(novo().nome) && novo().cor is string && novo().cor.size() == 7
         && (novo().foto == '' || novo().foto.size() < 400 && novo().foto.matches('https://lh3[.]googleusercontent[.]com/.*')) && novo().em == request.time
@@ -77,6 +81,59 @@ service cloud.firestore {
             && novo().nomes.diff(velho().nomes).affectedKeys().hasOnly([me()]) && nomeOk(novo().nomes[me()])
           || novo().status == 'bloqueada' && novo().por == me() && mudou().hasOnly(['status', 'por']));
       allow delete: if google() && me() in velho().membros && (velho().status != 'bloqueada' || velho().por == me());
+    }
+
+    // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
+    match /carteiras/{uid} {
+      function era() { return resource.data; }
+      function hoje() { return (request.time.toMillis() - 10800000) / 86400000; }
+      function existe(col) { return exists(/databases/$(db)/documents/$(col)/$(me())); }
+      function missao(op, valor) {
+        return !(op in era().feitas) && novo().feitas == era().feitas.concat([op]) && novo().saldo == era().saldo + valor && novo().dia == era().dia;
+      }
+      function gasto() {
+        return era().saldo >= 1 && novo().saldo == era().saldo - 1 && novo().feitas == era().feitas && novo().dia == era().dia
+          && novo().ref is string && novo().ref.size() == 20
+          && !exists(/databases/$(db)/documents/placas/$(novo().ref))
+          && existsAfter(/databases/$(db)/documents/placas/$(novo().ref));
+      }
+      allow get: if google() && me() == uid;
+      allow create: if google() && me() == uid && novo() == {'saldo': 0, 'feitas': [], 'dia': 0, 'op': 'inicio', 'ref': ''};
+      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'op', 'ref']) && (
+        novo().op == 'dia' && novo().dia == hoje() && hoje() > era().dia && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas
+        || novo().op == 'disc' && missao('disc', 3) && existe('disc')
+        || novo().op == 'redes' && missao('redes', 1) && existe('redes')
+        || novo().op == 'mapa' && missao('mapa', 1) && existe('exato')
+        || novo().op == 'amigo' && missao('amigo', 2) && novo().ref is string && amigo(novo().ref)
+        || novo().op == 'alerta' && gasto());
+    }
+
+    // Plaquinhas: todos veem por 1 hora. Criar exige gastar 1 rubi na mesma gravação.
+    match /placas/{id} {
+      function paga() { return getAfter(/databases/$(db)/documents/carteiras/$(me())).data; }
+      function velha() { return resource.data; }
+      allow read: if google();
+      allow create: if google() && novo().de == me() && pessoaOk()
+        && paga().op == 'alerta' && paga().ref == id
+        && paga().saldo == get(/databases/$(db)/documents/carteiras/$(me())).data.saldo - 1
+        && novo().keys().hasOnly(['de', 'tipo', 'titulo', 'texto', 'denuncias', 'nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em'])
+        && novo().tipo in ['msg', 'chat'] && novo().denuncias == []
+        && novo().titulo is string && novo().titulo.size() >= 2 && novo().titulo.size() <= 30 && limpo(novo().titulo)
+        && novo().texto is string && novo().texto.size() <= 200 && limpo(novo().texto);
+      // Denunciar: cada pessoa uma vez, sem mexer em mais nada
+      allow update: if google() && me() != velha().de && !(me() in velha().denuncias) && velha().denuncias.size() < 20
+        && novo().diff(velha()).affectedKeys().hasOnly(['denuncias']) && novo().denuncias == velha().denuncias.concat([me()]);
+      allow delete: if google() && me() == velha().de;
+
+      match /falas/{fala} {
+        function placa() { return get(/databases/$(db)/documents/placas/$(id)).data; }
+        allow read: if google();
+        allow create: if google() && novo().de == me() && novo().em == request.time
+          && placa().tipo == 'chat' && placa().denuncias.size() < 3 && placa().em + duration.value(1, 'h') > request.time
+          && novo().keys().hasOnly(['de', 'nome', 'texto', 'em']) && nomeOk(novo().nome)
+          && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 200 && limpo(novo().texto);
+        allow delete: if google() && (me() == resource.data.de || me() == placa().de);
+      }
     }
 
     // Versão antiga (convite por link): só para o app apagar o que sobrou.

@@ -8,6 +8,8 @@ const poe = (arq, t) => { mkdirSync(dirname(arq), { recursive: true }); writeFil
 if (process.argv[2] == 'www') {
   const www = join(AQUI, 'www'); rmSync(www, { recursive: true, force: true }); mkdirSync(www);
   for (const n of readdirSync(SITE)) if (/\.(js|css|html|png)$/.test(n) || ['vendor', 'dados'].includes(n)) cpSync(join(SITE, n), join(www, n), { recursive: true });
+  // identifica esta montagem, para o app saber se há uma mais nova
+  poe(join(www, 'montagem.json'), JSON.stringify({ id: (process.env.GITHUB_SHA || 'local').slice(0, 10), v: +/app\.js\?v=(\d+)/.exec(readFileSync(join(SITE, 'index.html'), 'utf8'))[1] }));
 } else if (process.argv[2] == 'android') {
   const app = join(AQUI, 'android/app'), main = join(app, 'src/main'), res = join(main, 'res'), gota = 'M110 168C67 124 43 97 43 63a67 67 0 0 1 134 0c0 34-24 61-67 105Z';
   // login do Google dentro do app

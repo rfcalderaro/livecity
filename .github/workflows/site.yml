@@ -1,0 +1,27 @@
+# Pacote do site para o app instalado se atualizar sozinho. Fica no release "site", com o resumo SHA-256 que o app confere.
+name: Atualização do app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['servidor/**', 'ferramentas/**', 'firestore.rules', 'README.md']
+permissions:
+  contents: write
+concurrency: { group: site, cancel-in-progress: false }
+jobs:
+  pacote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          node aplicativo/preparar.mjs www
+          ID=${GITHUB_SHA:0:10}; Z=livecity-$ID.zip; (cd aplicativo/www && zip -qr "$GITHUB_WORKSPACE/$Z" .)
+          V=$(node -p "require('./aplicativo/www/montagem.json').v")
+          printf '{"id":"%s","v":%s,"minimo":%s,"sha256":"%s","url":"https://github.com/%s/releases/download/site/%s"}\n' "$ID" "$V" "$(cat aplicativo/minimo.txt)" "$(sha256sum "$Z" | cut -d' ' -f1)" "$GITHUB_REPOSITORY" "$Z" > site.json; cat site.json
+          gh release view site >/dev/null 2>&1 || gh release create site --prerelease --latest=false --title "Atualizações do app" --notes "Pacotes usados pelo app instalado para se atualizar sozinho. Para instalar o app, use a versão mais recente do LiveCity para Android."
+          gh release upload site "$Z" --clobber && gh release upload site site.json --clobber
+          # guarda só os 5 pacotes mais novos
+          gh release view site --json assets --jq '[.assets[]|select(.name|endswith(".zip"))]|sort_by(.createdAt)|reverse|.[5:][].name' | while read -r A; do gh release delete-asset site "$A" -y; done

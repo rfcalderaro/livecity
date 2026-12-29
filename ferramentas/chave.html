@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Chave do app · LiveCity</title>
+<style>body{margin:0;background:#17181b;color:#f5f6f7;font:17px/1.5 system-ui,sans-serif}main{max-width:560px;margin:auto;padding:32px 20px}h1{font-size:26px;line-height:1.2}button,a.b{display:block;width:100%;box-sizing:border-box;min-height:52px;margin:12px 0;padding:12px;border:0;border-radius:14px;background:#f5f6f7;color:#101113;font:600 17px/1.5 system-ui;text-align:center;text-decoration:none;cursor:pointer}button:disabled{opacity:.4}p{color:#c3c6cc}</style></head>
+<body><main><h1>Chave do app de Android</h1>
+<p>A chave é criada neste computador e não é enviada para lugar nenhum. Ela prova que as atualizações do LiveCity são suas.</p>
+<button id="cria">1. Criar a chave</button>
+<button id="baixa" disabled>2. Baixar a cópia de segurança</button>
+<button id="copia" disabled>3. Copiar a chave</button>
+<a class="b" href="https://github.com/rfcalderaro/livecity/settings/secrets/actions/new" target="_blank" rel="noopener noreferrer">4. Abrir o GitHub e colar</a>
+<p>No GitHub, em <b>Name</b>, escreva <b>ANDROID_CHAVE</b>. Em <b>Secret</b>, cole a chave. Guarde o arquivo baixado em um lugar seguro e não mande para ninguém: sem ele, não dá para atualizar o app se o segredo sumir.</p>
+<p id="diz" role="status"></p></main>
+<script>
+const $ = i => document.getElementById(i), diz = t => { $('diz').textContent = t }; let pem = '';
+$('cria').onclick = async () => {
+  $('cria').disabled = true; diz('Criando. Pode levar alguns segundos.');
+  try {
+    const k = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 4096, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+    const b = new Uint8Array(await crypto.subtle.exportKey('pkcs8', k.privateKey)); let s = ''; for (const x of b) s += String.fromCharCode(x);
+    pem = '-----BEGIN PRIVATE KEY-----\n' + btoa(s).replace(/.{64}/g, '$&\n').trim() + '\n-----END PRIVATE KEY-----\n';
+    $('baixa').disabled = false; diz('Chave criada. Agora baixe a cópia de segurança.');
+  } catch (e) { $('cria').disabled = false; diz('Não consegui criar a chave neste navegador. Tente no Chrome.') }
+};
+$('baixa').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pem], { type: 'application/x-pem-file' })); a.download = 'livecity-chave-android.pem'; a.click(); $('copia').disabled = false; diz('Cópia baixada. Agora copie a chave.') };
+$('copia').onclick = async () => { try { await navigator.clipboard.writeText(pem); diz('Copiada. Abra o GitHub e cole em Secret.') } catch { diz('Não consegui copiar. Abra o arquivo baixado no Bloco de Notas e copie tudo.') } };
+</script></body></html>

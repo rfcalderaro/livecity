@@ -19,7 +19,20 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci --no-audit --no-fund
       - run: node preparar.mjs www && npx cap add android && node preparar.mjs android
-      - run: ./gradlew assembleDebug --no-daemon
+      # A chave que assina o app fica só no segredo ANDROID_CHAVE, criado por ferramentas/chave.html. Aqui ela vive apenas durante a montagem.
+      - name: Montar e assinar
         working-directory: aplicativo/android
+        env: { CHAVE: '${{ secrets.ANDROID_CHAVE }}' }
+        run: |
+          if [ -z "$CHAVE" ]; then echo "Sem ANDROID_CHAVE: monto só para conferir."; ./gradlew assembleDebug --no-daemon; exit 0; fi
+          env -u CHAVE ./gradlew assembleRelease --no-daemon
+          T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; umask 077
+          printf '%s\n' "$CHAVE" | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$T/k.der"
+          bash ../certificado.sh "$T"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$T/livre.apk"
+          "$BT/apksigner" sign --key "$T/k.der" --cert "$T/cert.pem" --out LiveCity.apk "$T/livre.apk"
+          "$BT/apksigner" verify --print-certs LiveCity.apk; echo "ASSINADO=1" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
-        with: { name: livecity-teste, path: aplicativo/android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 7 }
+        if: env.ASSINADO == '1'
+        with: { name: LiveCity, path: aplicativo/android/LiveCity.apk, retention-days: 30 }

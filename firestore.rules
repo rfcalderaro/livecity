@@ -234,6 +234,14 @@ service cloud.firestore {
         && (novo().disc == '' || novo().disc == get(/databases/$(db)/documents/disc/$(me())).data.cor);
     }
 
+    // Suporte: a pessoa manda uma mensagem por hora; quem cuida do app lê no console do Firebase
+    match /suporte/{id} {
+      allow read, delete: if google() && me() == resource.data.uid;
+      allow create: if google() && novo().uid == me() && id == me() + '_' + string(request.time.toMillis() / 3600000)
+        && novo().keys().hasOnly(['uid', 'nome', 'texto', 'em']) && nomeOk(novo().nome) && novo().em == request.time
+        && novo().texto is string && novo().texto.size() >= 5 && novo().texto.size() <= 1000;
+    }
+
     // Mural: 've' diz quem pode ler ('todos' ou a lista de amigos). O id começa com o tempo invertido, para os novos virem primeiro.
     match /posts/{id} {
       function era() { return resource.data; }

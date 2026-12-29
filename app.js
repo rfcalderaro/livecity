@@ -1,19 +1,19 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=31';
+import cfg from './firebase-config.js?v=32';
+import * as F from './vendor/firebase.js?v=32';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=31';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=31';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=31';
-import { achar, existe } from './opcoes-lugar.js?v=31';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=31';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=31';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=31';
-import { cena } from './cenas.js?v=31';
-import { REDES, OK, usuario } from './redes.js?v=31';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=31';
+import { improprio, temLink } from './moderacao.js?v=32';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=32';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=32';
+import { achar, existe } from './opcoes-lugar.js?v=32';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=32';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=32';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=32';
+import { cena } from './cenas.js?v=32';
+import { REDES, OK, usuario } from './redes.js?v=32';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=32';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -26,7 +26,8 @@ const guarda = { get: k => { try { return localStorage.getItem(k) } catch { retu
 let todosP = null, meP = null, meusP = null, coments = null, postA = null, rascP = null, convs = null, msgs = null, convA = null, perfis = new Map(), perfilPub = undefined, volta = null;
 let rascC = null, rascT = null, busca = '', comA = null, topA = null, com = null, tops = null, resps = null, membros = null, coms = null, minhasC = null, delasC = null;
 let auth, db, user = null, carregando = !!cfg, erro = '', minha = null, watch = null, trava = null, mapa = null, pinos = {}, enquadrado = '', livre = false;
-let cad, rascCad = { nasc: '', cpf: '' }, lojas = new Map(), lojasEm = 0, lojaA = null, minhaL, rascL = null, rascO = '', numerosL = null, cuponsL = null, todasL = null, todasEm = 0; const marcasL = new Map(), cupons = new Map(), docsL = new Map();
+const voltouS = /[?&](selfie|verificationSessionId)=/.test(location.search); if (voltouS) history.replaceState(null, '', location.pathname + location.hash);
+let ver, exige = false, depois = false, conferiu = false, selfieR = null, cad, rascCad = { nasc: '', cpf: '' }, lojas = new Map(), lojasEm = 0, lojaA = null, minhaL, rascL = null, rascO = '', numerosL = null, cuponsL = null, todasL = null, todasEm = 0; const marcasL = new Map(), cupons = new Map(), docsL = new Map();
 let disc = null, discLido = false, prova = null, redes = null, rascR = null, carteira = null, placas = new Map(), falas = [], ouvFalas = null, aberta = null, rascA = null, rascF = '', convida = false, enviando = false, dela = null, ouvDela = null; // disc: resultado salvo; prova: respostas em andamento
 let modo = 'nada', tela = 'entrar', sel = null, certeza = null, rasc = null, ultExato = null, ultArea = null, pintado = '';
 let publico = new Map(), exatos = new Map(), amizades = new Map(), ouvintes = [], ouvExato = new Map();
@@ -425,8 +426,8 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
   for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
-  await F.setDoc(D('perfis', u), { saindo: true }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const d of await lista('cupons', 'uid', '==').catch(() => [])) await tira(d.ref); await tira(D('cadastro', u)).catch(() => { }); await tira(D('perfis', u));
-  for (const k of ['lc_cad', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_pref', 'lc_achar', 'lc_todos', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u]) guarda.set(k, null);
+  await F.setDoc(D('perfis', u), { saindo: true }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const d of await lista('cupons', 'uid', '==').catch(() => [])) await tira(d.ref); for (const c of ['cadastro', 'verificado', 'verificacoes']) await tira(D(c, u)).catch(() => { }); await tira(D('perfis', u));
+  for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_pref', 'lc_achar', 'lc_todos', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u]) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
 });
@@ -918,7 +919,8 @@ function acharGente(b) {
 // Check-in direto no lugar tocado, só para quem está lá
 const aquiG = x => { const l = { id: 'g' + x.id, tipo: x.tipo, nome: x.nome, lat: x.lat, lng: x.lng }; return !minha || dist(x, minha) > 100 ? p('Chegue mais perto para fazer check-in aqui.') : jaFoi(l) ? p('Você já fez check-in aqui.') : botao('gaqui', 'Estou aqui', visitar(l), 'sec') };
 // ---- Cadastro: só maiores de 18. A data e o CPF são conferidos pelo servidor (firestore.rules) e só a própria pessoa lê.
-const so = t => String(t || '').replace(/\D/g, ''), pede = () => !!user && cad !== 'sem' && !cad?.nasc;
+const so = t => String(t || '').replace(/\D/g, ''), pede = () => !user || cad === 'sem' ? '' : !cad?.nasc ? 'cadastro' : SERVIDOR && ver !== 'sem' && !ver && !depois ? 'selfie' : '';
+const SERVIDOR = String(cfg?.servidor || '').replace(/\/$/, '');
 function cpfOk(c) { if (!/^\d{11}$/.test(c) || /^(\d)\1+$/.test(c)) return false; const d = n => [...c.slice(0, n)].reduce((s, x, i) => s + x * (n + 1 - i), 0) * 10 % 11 % 10; return d(9) == c[9] && d(10) == c[10] }
 // O CNPJ novo pode ter letras nas 12 primeiras posições; cada uma vale o código dela menos 48
 function cnpjOk(c) { if (!/^[A-Z0-9]{12}\d{2}$/.test(c) || /^(.)\1+$/.test(c)) return false; const d = n => { const r = [...c.slice(0, n)].reduce((s, x, i) => s + (x.charCodeAt(0) - 48) * ((n - 1 - i) % 8 + 2), 0) % 11; return r < 2 ? 0 : 11 - r }; return d(12) == c[12] && d(13) == c[13] }
@@ -931,7 +933,19 @@ const enviarCad = unica(async () => {
   const menor = anos(n) < 18; await F.setDoc(F.doc(db, 'cadastro', u), menor ? { menor: true, em: F.serverTimestamp() } : { nasc: n, cpf: c, em: F.serverTimestamp() });
   rascCad = { nasc: '', cpf: '' }; cad = menor ? { menor: true } : { nasc: n }; if (menor) return; guarda.set('lc_cad', u); ir(temNome() ? '' : 'eu'); salvarPerfil(); publicar(); carregarLojas(true);
 });
+// ---- Selfie: o servidor abre a verificação na Didit e grava o resultado. Aqui só se lê se a pessoa já foi verificada.
+async function servidor(rota) { const r = await fetch(SERVIDOR + rota, { method: 'POST', headers: { authorization: 'Bearer ' + await user.getIdToken() }, signal: AbortSignal.timeout?.(20000) }), d = await r.json(); if (!r.ok) throw Object.assign(new Error('servidor: ' + d.erro), { code: 'servidor', motivo: d.erro }); return d }
+const conferirSelfie = async () => { const u = user?.uid; try { const d = await servidor('/conferir'); if (user?.uid != u) return; selfieR = d; if (d.r == 'ok') selfieOk() } catch (e) { console.warn(e) } pintar() };
+const selfieOk = () => { ver = true; guarda.set('lc_ver', user.uid); salvarPerfil(); publicar() };
+const fazerSelfie = unica(async () => { try { const d = await servidor('/iniciar'); selfieR = d; if (d.r == 'ok') selfieOk(); if (d.url) location.href = d.url } catch (e) { console.warn(e); erro = 'A verificação não abriu agora. Tente de novo em alguns minutos.' } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user && pede() == 'selfie') conferirSelfie() });
+function ouvirSelfie() {
+  ver = guarda.get('lc_ver') == user.uid ? true : undefined; exige = depois = conferiu = false; selfieR = null; if (!SERVIDOR) return;
+  ouvintes.push(F.onSnapshot(F.doc(db, 'verificado', user.uid), { includeMetadataChanges: true }, d => { if (!d.exists() && d.metadata.fromCache || apagando) return; ver = d.exists() || null; guarda.set('lc_ver', ver ? user.uid : null); pintar() }, e => { console.warn(e); if (e.code == 'permission-denied') ver = 'sem'; pintar() }));
+  ouvintes.push(F.onSnapshot(F.doc(db, 'config', 'idade'), d => { exige = d.exists(); if (exige) depois = false; pintar() }, e => console.warn(e)));
+}
 function ouvirCad() {
+  ouvirSelfie();
   cad = guarda.get('lc_cad') == user.uid ? { nasc: 1 } : undefined;
   ouvintes.push(F.onSnapshot(F.doc(db, 'cadastro', user.uid), { includeMetadataChanges: true }, d => {
     if (!d.exists() && d.metadata.fromCache || d.metadata.hasPendingWrites || apagando) return; cad = d.data() || null; guarda.set('lc_cad', cad?.nasc ? user.uid : null);
@@ -1022,7 +1036,7 @@ const TELAS = {
     return [cab('Buscar'), f, ...b ? [opcao('blug', `Buscar “${b}” no mapa`, 'Endereço, loja, restaurante…', () => irLugar(b))] : [p('Procure uma pessoa pelo nome ou digite um endereço, como no Google.')], ...g.length ? [el('h3', { textContent: 'Pessoas' }), ...g] : b.length > 1 ? [p('Nenhuma pessoa visível com esse nome.')] : []];
   },
   lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? 'Fotos, horários e avaliações' : 'Abrir no Google Maps' }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', 'Buscar outro', () => ir('busca'), 'sec')]],
-  entrar: () => [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar)],
+  entrar: () => voltouS ? [h('Pronto'), p('Agora volte para o LiveCity no seu celular. O resultado aparece lá.'), botao('ventrar', 'Entrar por aqui', entrar, 'sec')] : [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar)],
   ver: () => [cab('Quem pode ver você?'), ...[['nada', 'Invisível', 'Ninguém vê você no mapa.'], ['amigos', 'Só amigos', 'Amigos veem seu ponto exato.'], ['todos', 'Todos', 'Qualquer pessoa com login vê seu ponto exato, mesmo sem ser sua amiga. Inclusive na sua casa.']].map(([m, t, d]) => {
     const b = el('button', { id: 'm' + m, className: 'opc', onclick: async () => { if (m == 'todos') guarda.set('lc_todos', user.uid); await mudar(m)(); if (!erro && tela == 'ver') ir('') } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', modo == m); return b
   }), ...modo == 'nada' ? [] : [el('h3', { textContent: 'Por quanto tempo?' }), chips([[0, 'Sem prazo'], [1, '1 hora'], ['dia', 'Até o fim do dia']], meuA().ate ? meuA().prazo : 0, mudarPrazo, 'pz'), ...meuA().ate ? [p(`Às ${horaCurta(meuA().ate)} você fica Invisível.`)] : []],
@@ -1354,6 +1368,13 @@ Object.assign(TELAS, {
       p('Usamos só para confirmar sua idade. Outras pessoas não veem; só você e a administração do app têm acesso.', 'dica'),
       botao('cadok', certeza == 'cad' ? `Confirmar: nasci em ${rascCad.nasc.split('-').reverse().join('/')}` : 'Continuar', enviarCad, enviando ? 'pri espera' : 'pri'), botao('vsair', 'Sair da conta', deslogar, 'sec')];
   },
+  selfie: () => {
+    if (ver === undefined) return [p('Carregando…')]; const r = selfieR?.r, sair = botao('vsair', 'Sair da conta', deslogar, 'sec');
+    if (r == 'limite') return [h('Não deu para confirmar sua idade'), p('Você usou todas as tentativas. Peça ajuda ao suporte.'), botao('ssup', 'Falar com o suporte', () => { enviado = false; ir('suporte') }), sair];
+    return [h(r == 'analise' ? 'Sua verificação está em análise' : 'Falta uma selfie'), p(r == 'analise' ? 'Avisamos aqui assim que terminar.' : r == 'recusada' ? `Essa selfie não foi aprovada. Você ainda tem ${conta(selfieR.restam, 'tentativa', 'tentativas')}. Procure um lugar claro e tire os óculos.` : 'Leva cerca de um minuto e confirma que você tem 18 anos. Em alguns casos, também pede um documento.'),
+      p('Quem analisa é a Didit, empresa especializada. O LiveCity guarda só o resultado e pede que a imagem seja apagada em seguida.', 'dica'),
+      ...r == 'analise' ? [botao('sver', 'Atualizar', conferirSelfie)] : [botao('sfazer', r == 'recusada' ? 'Tentar de novo' : 'Aceitar e fazer a selfie', fazerSelfie, enviando ? 'pri espera' : 'pri')], ...exige ? [] : [botao('sdepois', 'Agora não', () => { depois = true; ir('') }, 'sec')], sair];
+  },
   loja: () => {
     const l = lojas.get(lojaA) || (lojaA == user.uid ? minhaL : null); if (!l) return [cab('Loja'), p('Esta loja saiu do mapa.')]; const of = ofertaHoje(l);
     return [cab(l.nome, tipoL(l.tipo) + ' · Loja parceira'), ...of ? [el('div', { className: 'oferta' }, el('small', { textContent: 'Oferta de hoje' }), el('b', { textContent: of }))] : [], ...l.sobre ? [p(l.sobre)] : [], ...l.horario ? [p('Horário: ' + l.horario)] : [], ...blocoCupom(l), ...aquiL(l),
@@ -1403,7 +1424,7 @@ function trocar(f, it) {
 function pintar() {
   if (tela == 'pessoa' && !sel) tela = '';
   if (cad?.nasc && souCriador() && Date.now() - todasEm > 6e5) { todasEm = Date.now(); lerTodas().catch(e => console.warn(e)) } // pedidos de loja novos
-  const falta = pede(); if (falta && tela != 'conta') tela = 'cadastro'; else if (!falta && tela == 'cadastro') tela = temNome() ? '' : 'eu';
+  const falta = pede(); if (falta && tela != 'conta' && !(falta == 'selfie' && tela == 'suporte')) tela = falta; else if (!falta && ['cadastro', 'selfie'].includes(tela)) tela = temNome() ? '' : 'eu'; if (falta == 'selfie' && ver === null && !conferiu) { conferiu = true; conferirSelfie() }
   ouvirFalas(user && tela == 'placa' && (q => q && (q.tipo == 'chat' || q.tipo == 'topa' && (q.de == user.uid || q.vao.includes(user.uid))))(placas.get(aberta)) ? aberta : null);
   verRedes(user && tela == 'pessoa' ? sel : null); ouvirTelas();
   const pronto = !carregando, f = $('folha'), it = pronto && TELAS[tela] ? TELAS[tela]() : [];

@@ -36,7 +36,12 @@ service cloud.firestore {
     function saindo(uid) { return google() && me() == uid && get(/databases/$(db)/documents/perfis/$(uid)).data.get('saindo', false) == true; }
 
     // Só maiores de 18: a data de nascimento e o CPF são conferidos aqui e só a própria pessoa lê. Quem é menor fica marcado, sem data nem CPF.
-    function adulto() { return get(/databases/$(db)/documents/cadastro/$(me())).data.get('nasc', 0) > 0; }
+    // Depois da primeira selfie aprovada, o servidor cria config/idade e a selfie passa a ser obrigatória
+    function adulto() { return get(/databases/$(db)/documents/cadastro/$(me())).data.get('nasc', 0) > 0 && (exists(/databases/$(db)/documents/verificado/$(me())) || !exists(/databases/$(db)/documents/config/idade)); }
+    // Só o servidor (servidor/idade.js) grava nestes três
+    match /verificado/{uid} { allow get: if google() && me() == uid; allow delete: if saindo(uid); }
+    match /verificacoes/{uid} { allow delete: if saindo(uid); }
+    match /config/idade { allow get: if google(); }
     function hoje8() { let t = request.time - duration.value(3, 'h'); return t.year() * 10000 + t.month() * 100 + t.day(); }
     function dg(c, i) { return int(c[i:i + 1]); }
     function cpfOk(c) {
@@ -219,7 +224,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229f'; }
+    match /versao/{v} { allow get: if v == '20261229g'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.

@@ -5,5 +5,6 @@ export default {
   projectId: 'livecity-e6625',
   storageBucket: 'livecity-e6625.firebasestorage.app',
   messagingSenderId: '1062121063228',
-  appId: '1:1062121063228:web:d5b552f978dac375799439'
+  appId: '1:1062121063228:web:d5b552f978dac375799439',
+  servidor: '' // endereço do servidor da selfie (servidor/idade.js); vazio = selfie desligada
 };

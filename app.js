@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=75';
-import * as F from './vendor/firebase.js?v=75';
+import cfg from './firebase-config.js?v=76';
+import * as F from './vendor/firebase.js?v=76';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=75';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=75';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=75';
-import { achar, existe } from './opcoes-lugar.js?v=75';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=75';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=75';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=75';
-import { cena } from './cenas.js?v=75';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=75';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=75';
-import { REDES, OK, usuario } from './redes.js?v=75';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=75';
+import { improprio, temLink } from './moderacao.js?v=76';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=76';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=76';
+import { achar, existe } from './opcoes-lugar.js?v=76';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=76';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=76';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=76';
+import { cena } from './cenas.js?v=76';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=76';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=76';
+import { REDES, OK, usuario } from './redes.js?v=76';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=76';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -43,7 +43,7 @@ const codigoC = /^#criador=([a-f0-9-]{20,60})$/.exec(location.hash)?.[1]; try { 
 const convC = /^#com=([\w-]{3,80})$/.exec(location.hash)?.[1]; if (convC) guarda.set('lc_convite', convC);
 const amigoC = /^#amigo=([\w-]{5,128})$/.exec(location.hash)?.[1]; if (amigoC) guarda.set('lc_amigo', amigoC);
 const dropC = /^#drop=([\w-]{10,40})$/.exec(location.hash)?.[1]; if (dropC) guarda.set('lc_drop', dropC);
-const toqueC = /^#aviso=(msg|pedido|casa|sos|drop|perto|membro)\.([\w-]{5,128})$/.exec(location.hash); // veio de uma notificação do navegador
+const toqueC = /^#aviso=(msg|pedido|casa|sos|drop|perto|membro|status|mural)\.([\w-]{5,128})$/.exec(location.hash); // veio de uma notificação do navegador
 const valeC = /^#cupom=([\w-]{8,160}\.[A-Z0-9]{6})$/.exec(location.hash)?.[1]; if (valeC) guarda.set('lc_vale', valeC); // QR de um cupom, lido pela câmera do celular da loja
 let querApagar = location.hash == '#conta'; // veio de apagar-conta.html
 if (location.hash) history.replaceState(null, '', location.pathname);
@@ -167,7 +167,7 @@ document.addEventListener('visibilitychange', () => {
 function ouvirExatos(noServidor) {
   if (pausado) return;
   for (const [u, a] of amizades) if (a.status == 'aceita' && noServidor.has(u) && !ouvExato.has(u)) ouvExato.set(u, F.onSnapshot(F.doc(db, 'exato', u), d => {
-    const x = limpa(d.data({ serverTimestamps: 'estimate' })); x ? exatos.set(u, x) : exatos.delete(u); pintar();
+    const x = limpa(d.data({ serverTimestamps: 'estimate' })), era = exatos.get(u); x ? exatos.set(u, x) : exatos.delete(u); if (era && x?.st && x.st != era.st) { verPerfil(u); mostrarCartao([{ u, em: x.em, txt: T('Mudou o status: ') + TD(x.st), abre: () => abrir(u) }]) } pintar();
   }, e => { console.warn(e); exatos.delete(u); ouvExato.delete(u); pintar(); setTimeout(() => { if (user) ouvirExatos(confirmados) }, 60000) })); // prazo vencido: o servidor recusa, e a pessoa pode voltar
 }
 function ouvir() {
@@ -275,6 +275,13 @@ const letreiro = a => a.tipo != 'topa' ? a.titulo : `${a.titulo} · ${horaTopa(a
 function avisarTopa(era, a) { if (!era || a?.tipo != 'topa' || a.de != user.uid) return; const u = a.vao.find(v => !era.vao.includes(v)); if (u) { verPerfil(u); mostrarCartao([{ u, em: Date.now(), txt: T('Topou: ') + a.titulo }]) } }
 // Drop novo de amigo: cartão no mapa, lista no sino e, com o app fechado, notificação
 function avisarDrop(a) { if (!vale(a) || amizades.get(a.de)?.status != 'aceita' || Date.now() - a.em > 5 * 60000) return; verPerfil(a.de); mostrarCartao([{ u: a.de, em: a.em, txt: T('Fez um Drop: ') + a.titulo, drop: a.id }]) }
+// Status e mural dos amigos: cartão no mapa quando acontece e lista no sino, com o que ainda não foi visto
+const stVistos = () => { try { return JSON.parse(guarda.get('lc_stv_' + user.uid)) || {} } catch { return {} } };
+const statusAmigos = () => amigos().filter(u => exatos.get(u)?.st), statusNovos = () => { const v = stVistos(); return statusAmigos().filter(u => v[u] != exatos.get(u).st) };
+const muralAmigos = () => reais().filter(x => amizades.get(x.de)?.status == 'aceita' && Date.now() - quando(x.em) < 7 * DIA24).sort((a, b) => quando(b.em) - quando(a.em)), muralNovos = () => { const v = +guarda.get('lc_murv_' + user.uid) || Date.now() - DIA24; return muralAmigos().filter(x => quando(x.em) > v) };
+const txtPost = x => x.texto ? T('Publicou no mural: ') + x.texto : T('Publicou uma foto no mural');
+let muralMostrado = '';
+function cartaoMural() { if (!user) return; const x = muralAmigos()[0]; if (!x || x.id == muralMostrado || Date.now() - quando(x.em) > 5 * 60000 || !muralNovos().includes(x)) return; muralMostrado = x.id; verPerfil(x.de); mostrarCartao([{ u: x.de, em: quando(x.em), txt: txtPost(x), abre: () => irPost(x.id) }]) }
 const dropsAmigos = () => visiveis().filter(a => amizades.get(a.de)?.status == 'aceita').sort((a, b) => b.em - a.em), dropsNovos = () => { const v = +guarda.get('lc_dropv_' + user.uid) || 0; return dropsAmigos().filter(a => a.em > v) };
 const topar = a => unica(() => F.updateDoc(F.doc(db, 'placas', a.id), { vao: a.vao.includes(user.uid) ? F.arrayRemove(user.uid) : F.arrayUnion(user.uid) }));
 const proximaHora = t => { const m = /^(\d\d):(\d\d)$/.exec(t); if (!m) return 0; const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return +d };
@@ -328,8 +335,8 @@ function ouvirTelas() {
   canal('membros', c && ['membros', 'convidar'].includes(t) && c, () => F.query(F.collection(db, 'participa'), F.where('com', '==', c), F.limit(100)), s => { membros = dados(s) });
   canal('resps', c && t == 'topico' && topA, () => F.query(col(c, 'topicos', topA, 'respostas'), F.orderBy('em', 'desc'), F.limit(50)), s => { resps = dados(s)?.reverse() ?? null });
   const mural = u && temNome(); // sempre ligado: as fotos também aparecem no mapa
-  canal('todosP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', 'todos'), F.limit(40)), s => { todosP = dados(s) });
-  canal('meP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', u), F.limit(40)), s => { meP = dados(s) });
+  canal('todosP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', 'todos'), F.limit(40)), s => { todosP = dados(s); cartaoMural() });
+  canal('meP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', u), F.limit(40)), s => { meP = dados(s); cartaoMural() });
   canal('coments', u && t == 'post' && postA, () => F.query(F.collection(db, 'posts', postA, 'comentarios'), F.orderBy('em', 'desc'), F.limit(50)), s => { coments = dados(s)?.reverse() ?? null });
   canal('msgs', u && t == 'conversa' && convA && idPar(convA), () => F.query(F.collection(db, 'conversas', idPar(convA), 'msgs'), F.orderBy('em', 'desc'), F.limit(80)), s => { const pend = new Set(s?.docs.filter(d => d.metadata.hasPendingWrites).map(d => d.id)); msgs = dados(s)?.map(m => ({ ...m, pend: pend.has(m.id) })).reverse() ?? null });
   const p1 = u && (t == 'pessoa' ? sel : t == 'conversa' ? convA : null);
@@ -435,7 +442,7 @@ const publicarDica = unica(async () => {
   b.set(r, { ...regiao(l), pt: { lat: +l.lat.toFixed(5), lng: +l.lng.toFixed(5) }, dica: d.vale, lug: l.nome.slice(0, 60), de: user.uid, ...euPessoa(), texto, ve: ['todos'], em: F.serverTimestamp(), curtidas: [], n: 0, ur: '', denuncias: [], img: f.r });
   b.set(F.doc(r, 'midia', 'foto'), { d: f.d });
   try { await b.commit() } catch (e) { if (e.code != 'permission-denied') throw e; erro = T('As dicas ainda não foram liberadas. Tente mais tarde.'); return }
-  fotosP.set(r.id, f.url); rascD = null; irLugar(l.nome, d.q, l);
+  avisar('mural', r.id); fotosP.set(r.id, f.url); rascD = null; irLugar(l.nome, d.q, l);
 });
 const publicarPost = unica(async () => {
   const texto = junta(rascP.texto), f = rascP.foto; if (rascP.vendo) return; erro = texto ? reprova(texto) : f ? '' : T('Escreva algo ou escolha uma foto.'); if (erro) return;
@@ -443,7 +450,7 @@ const publicarPost = unica(async () => {
   const todos = rascP.para == 'todos', lugar = { ...todos && rascP.bairro !== false && minha ? regiao(minha) : {}, ...f && podeNoMapa() && rascP.mapa ? { pt: { lat: +minha.lat.toFixed(5), lng: +minha.lng.toFixed(5) } } : {} };
   b.set(r, { ...lugar, de: user.uid, ...euPessoa(), texto, ve: rascP.para == 'todos' ? ['todos'] : [user.uid, ...amigos()].slice(0, 500), em: F.serverTimestamp(), curtidas: [], n: 0, ur: '', denuncias: [], ...f ? { img: f.r } : {} });
   if (f) { b.set(F.doc(r, 'midia', 'foto'), { d: f.d }); fotosP.set(r.id, f.url) }
-  await b.commit(); rascP = { texto: '', para: rascP.para }; const c = $('ptxt'); if (c) c.value = '';
+  await b.commit(); avisar('mural', r.id); rascP = { texto: '', para: rascP.para }; const c = $('ptxt'); if (c) c.value = '';
 });
 const escolherFoto = async (arq, eu = rascP) => {
   if (!arq || !eu) return; eu.foto = null; eu.vendo = true; erro = ''; pintar();
@@ -522,7 +529,7 @@ const horaDe = ms => new Date(ms - 10800000).toISOString().slice(11, 16);
 const linhaIA = (id, sub) => { const m = morador(id); return el('button', { id: 'ia' + id, className: 'linha' + (iaStatus(id) == 'amigo' ? ' am' : ''), onclick: () => irIA(id) }, foto(m), el('span', {}, el('b', {}, m.nome, seloIA()), el('small', { textContent: sub || (iaStatus(id) == 'amigo' ? TD(iaAgora(m).faz) : iaStatus(id) == 'pedido' ? T('Pedido enviado') : m.oficio) }))) };
 
 // ---- Notificações. Quem age pede ao servidor para avisar; o servidor confere e escolhe quem recebe. Se falhar, o app segue igual
-const AVISOS = String(cfg?.avisos || '').replace(/\/$/, ''), TIPOS_N = [['msg', T('Mensagens')], ['pedido', T('Pedidos de amizade')], ['casa', T('Chegadas em casa')], ['drop', T('Drops dos amigos')], ['perto', T('Gente nova perto de mim')]], querK = k => k == 'perto' ? querN()[k] === true : querN()[k] !== false;
+const AVISOS = String(cfg?.avisos || '').replace(/\/$/, ''), TIPOS_N = [['msg', T('Mensagens')], ['pedido', T('Pedidos de amizade')], ['casa', T('Chegadas em casa')], ['drop', T('Drops dos amigos')], ['status', T('Status dos amigos')], ['mural', T('Publicações dos amigos no mural')], ['perto', T('Gente nova perto de mim')]], querK = k => k == 'perto' ? querN()[k] === true : querN()[k] !== false;
 let ligandoN = false, permN = null, tokenN = '', toqueN = toqueC && { tipo: toqueC[1], de: toqueC[2], em: Date.now() }, pediuN = '', falhaN = '', perguntouN = false;
 // No navegador só funciona depois que a pessoa liga, em cada aparelho
 const ligadaN = () => NATIVO || !!user && guarda.get('lc_notif_web') == user.uid;
@@ -568,8 +575,8 @@ function telaNotifWeb() {
 }
 // Tocar na notificação abre o assunto, assim que os dados da conta chegam
 function abrirToque() {
-  const t = toqueN; if (!t || !user || !temNome() || pede() || Date.now() - t.em > 20000) return; const a = amizades.get(t.de); if (t.tipo == 'cupom') { if (lojas.has(t.de)) { toqueN = null; irLoja(t.de) } return } if (t.tipo == 'pedido' ? !a : t.tipo == 'membro' ? false : t.tipo == 'perto' ? !pessoa(t.de) : t.tipo == 'msg' ? !falaCom(t.de) : a?.status != 'aceita' || t.tipo == 'sos' && !sosDe(t.de) || t.tipo == 'drop' && !leuP) return;
-  toqueN = null; t.tipo == 'msg' ? irConv(t.de) : t.tipo == 'pedido' ? ir('avisos') : t.tipo == 'sos' ? verSos(t.de) : t.tipo == 'drop' && dropsAmigos().some(a => a.de == t.de) ? abrirPlaca(dropsAmigos().find(a => a.de == t.de).id) : abrir(t.de);
+  const t = toqueN; if (!t || !user || !temNome() || pede() || Date.now() - t.em > 20000) return; const a = amizades.get(t.de); if (t.tipo == 'cupom') { if (lojas.has(t.de)) { toqueN = null; irLoja(t.de) } return } if (t.tipo == 'pedido' ? !a : t.tipo == 'membro' ? false : t.tipo == 'perto' ? !pessoa(t.de) : t.tipo == 'msg' ? !falaCom(t.de) : a?.status != 'aceita' || t.tipo == 'sos' && !sosDe(t.de) || t.tipo == 'drop' && !leuP || t.tipo == 'mural' && !(todosP && meP)) return;
+  toqueN = null; t.tipo == 'msg' ? irConv(t.de) : t.tipo == 'pedido' ? ir('avisos') : t.tipo == 'sos' ? verSos(t.de) : t.tipo == 'drop' && dropsAmigos().some(a => a.de == t.de) ? abrirPlaca(dropsAmigos().find(a => a.de == t.de).id) : t.tipo == 'mural' && muralAmigos().some(x => x.de == t.de) ? irPost(muralAmigos().find(x => x.de == t.de).id) : abrir(t.de);
 }
 
 // ---- Ajustes que o Android exige para avisar com o app fechado. O app pede e abre a tela; quem confirma é a pessoa
@@ -676,7 +683,7 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
   for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); await tira(D('sobre', u)).catch(() => { }); await tira(D('nomes', u)).catch(() => { }); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); await tira(D('quemve', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
   await F.setDoc(D('perfis', u), { saindo: true }); for (const d of await lista('acessos', 'uid', '==').catch(() => [])) await tira(d.ref).catch(() => { }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('disc', u)); for (const k of ['cupons', 'resgates']) for (const d of await lista(k, 'uid', '==').catch(() => [])) await tira(d.ref); for (const c of ['cadastro', 'verificado', 'verificacoes']) await tira(D(c, u)).catch(() => { }); await tira(D('perfis', u));
-  for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_dropv_' + u, 'lc_boas', 'lc_boasv', 'lc_pp', 'lc_pdrop', 'lc_novo', 'lc_membro', 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_filtro', 'lc_ult', 'lc_comeco', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
+  for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_dropv_' + u, 'lc_stv_' + u, 'lc_murv_' + u, 'lc_boas', 'lc_boasv', 'lc_pp', 'lc_pdrop', 'lc_novo', 'lc_membro', 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_filtro', 'lc_ult', 'lc_comeco', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
 });
@@ -860,7 +867,7 @@ function publicar() {
   const extra = (r, d, x) => Object.keys(x).length ? grava(r, { ...d, ...x }).catch(e => { if (e.code != 'permission-denied') throw e; semExtra = true; return grava(r, d) }) : grava(r, d); // regras antigas não aceitam os campos novos
   if (some < 2 && (!ultExato || t - ultExato.t > RENOVA || t - ultExato.t > 8000 && andou(ultExato, 10))) {
     ultExato = { ...minha, t }; const faz = semExtra ? '' : fazendo(), n = descobertos().size;
-    extra(F.doc(db, 'exato', user.uid), { ...base, lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec) }, { ...comum, ...faz ? { faz } : {}, ...n && !semExtra ? { q: n } : {} }).catch(ruim);
+    extra(F.doc(db, 'exato', user.uid), { ...base, lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec) }, { ...comum, ...faz ? { faz } : {}, ...n && !semExtra ? { q: n } : {} }).then(() => { if (stNovo && stNovo == comum.st) { stNovo = ''; avisar('status') } }).catch(ruim);
   }
   const a = { lat: arred(minha.lat), lng: arred(minha.lng) }, ponto = !semExtra && !soArea() && guarda.get('lc_todos') == user.uid;
   if (!some && modo == 'todos' && areaLida && (!ultArea || t - ultArea.t > RENOVA || t - ultArea.t > 15000 && (ponto ? andou(ultArea, 15) : a.lat != ultArea.lat || a.lng != ultArea.lng))) {
@@ -921,8 +928,8 @@ const ganhas = () => { if (medG?.uid != user.uid) medG = { uid: user.uid, m: ler
 function conferirMedalhas() { const g = ganhas(); seq(); for (const [id, nome, , meta, f, cor, ic] of MEDALHAS) if (!g[id] && f() >= meta) { g[id] = Date.now(); guarda.set('lc_med_' + user.uid, JSON.stringify(g)); mostrarCartao([{ medalha: id, nome, cor, ic }]) } }
 const broche = (cor, ic, tem) => { const i = el('i', { className: 'broche' + (tem ? '' : ' falta') }); i.style.setProperty('--cor', cor); i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg>`; return i };
 const STATUS = ['☕ Tomando café', '🍕 Comendo', '💪 Treinando', '⚽ Jogando bola', '🎬 Vendo filme', '🚗 Na estrada', '📚 Estudando', '🎉 Na festa', '😴 Descansando'];
-let rascSt = null;
-const porStatus = t => () => { t = junta(t).slice(0, 40); erro = reprova(t); if (erro) return pintar(); const g = meuA(); g.st = t; g.stAte = t ? Date.now() + 4 * 36e5 : 0; guardarA(); rascSt = null; const inv = modo == 'nada'; republicar(); ir(t && inv ? 'ver' : '') };
+let rascSt = null, stNovo = ''; // stNovo: status que os amigos ainda não souberam
+const porStatus = t => () => { t = junta(t).slice(0, 40); erro = reprova(t); if (erro) return pintar(); const g = meuA(); g.st = t; g.stAte = t ? Date.now() + 4 * 36e5 : 0; guardarA(); rascSt = null; stNovo = t; const inv = modo == 'nada'; republicar(); ir(t && inv ? 'ver' : '') };
 // Mapa descoberto: quadrados de uns 100 m por onde a pessoa passou. Fica só neste aparelho; amigos veem só a quantidade
 let desc = null, nevoa = null;
 function descobertos() { if (desc?.uid != user.uid) { let l = []; try { l = JSON.parse(guarda.get('lc_desc_' + user.uid)) || [] } catch { } desc = { uid: user.uid, s: new Set(l) } } return desc.s }
@@ -1121,7 +1128,7 @@ const desligarSos = unica(async () => { const c = meuC(), s = c.sos; c.sos = nul
 function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true; ir('socorro'); pinoG?.remove(); pinoG = L.marker([s.lat, s.lng], { icon: L.divIcon({ className: 'alvo', iconSize: [22, 22] }), alt: 'SOS' }).addTo(mapa); mapa.setView([s.lat, s.lng], 17, { animate: false }); desviar(20) }
 navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.level * 100); if (user && temNome() && batEnv != null && Math.abs(bateria - batEnv) >= 10) mandarQuieto() }; v(); b.addEventListener('levelchange', v) }, () => { });
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
-function mostrarCartao(l) { cartaoM = l; if (l[0].u && !l[0].drop) guarda.set('lc_movv_' + user.uid, String(l[0].em)); clearTimeout(cartaoT); if (!l[0].versao) cartaoT = setTimeout(() => { cartaoM = null; pintar() }, l[0].u ? 8000 : 14000) }
+function mostrarCartao(l) { cartaoM = l; if (l[0].u && !l[0].drop && !l[0].abre) guarda.set('lc_movv_' + user.uid, String(l[0].em)); clearTimeout(cartaoT); if (!l[0].versao) cartaoT = setTimeout(() => { cartaoM = null; pintar() }, l[0].u ? 8000 : 14000) }
 function avisos() {
   const c = $('cartao'), s = $('faixasos'); if (!user || !temNome()) { c.hidden = s.hidden = true; return }
   const u = [...passosDe.keys()].find(sosDe), meuSos = meuC().sos; s.hidden = !u && !meuSos || ['sos', 'socorro'].includes(tela); s.textContent = u ? T`SOS de ${nomeDe(u)}. Toque para ver` : T('Seu SOS está ligado'); s.onclick = () => u ? verSos(u) : irSos();
@@ -1134,7 +1141,7 @@ function avisos() {
   if (cartaoM[0].cupom) { const l = cartaoM[0].cupom; return c.replaceChildren(el('div', {}, el('b', { textContent: T('Cupom aqui perto') }), x), el('button', { className: 'mov', id: 'ccupom', onclick: () => { cartaoM = null; irLoja(l.id) } }, Object.assign(icone('loja'), { className: 'ico' }), el('span', {}, el('b', { textContent: cupomDe(l) }), el('br'), el('small', { textContent: l.nome + ' · ' + mostraDist(dist(l, minha)) })))) }
   if (cartaoM[0].prefeito) return c.replaceChildren(el('div', {}, el('b', { textContent: T('Você é o prefeito!') }), x), el('p', { textContent: cartaoM[0].prefeito }));
   if (cartaoM[0].medalha) return c.replaceChildren(el('div', {}, el('b', { textContent: T('Medalha nova') }), x), el('button', { className: 'mov', id: 'cmed', onclick: () => ir('medalhas') }, broche(cartaoM[0].cor, cartaoM[0].ic, 1), el('span', {}, el('b', { textContent: cartaoM[0].nome }))));
-  const m = cartaoM[0]; c.replaceChildren(el('button', { className: 'mov', id: 'vermov', onclick: () => { cartaoM = null; m.drop ? abrirPlaca(m.drop) : ir('movimentos') } }, foto(quemE(m.u)), el('span', {}, el('b', {}, quemMov(m)), ' ' + (t => t.charAt(0).toLowerCase() + t.slice(1))(TD(m.txt))), el('small', { textContent: ha(m.em) })));
+  const m = cartaoM[0]; c.replaceChildren(el('button', { className: 'mov', id: 'vermov', onclick: () => { cartaoM = null; m.abre ? m.abre() : m.drop ? abrirPlaca(m.drop) : ir('movimentos') } }, foto(quemE(m.u)), el('span', {}, el('b', {}, quemMov(m)), ' ' + (t => t.charAt(0).toLowerCase() + t.slice(1))(TD(m.txt))), el('small', { textContent: ha(m.em) })));
 }
 
 // ---- Desenho
@@ -1831,6 +1838,9 @@ const TELAS = {
     it.push(...ped); if (nv.length) it.push(el('h3', { textContent: T('No seu mural') }), ...nv.map(avisoMural));
     if (pendentes().length) it.push(opcao('avloja', T('Lojas para aprovar'), conta(pendentes().length, T('pedido'), T('pedidos')), irAprovar, 'loja'));
     if (dr.length) { guarda.set('lc_dropv_' + user.uid, String(Date.now())); it.push(el('h3', { textContent: T('Drops dos amigos') }), ...dr.map(a => el('button', { id: 'ad' + a.id, className: 'linha am', onclick: () => abrirPlaca(a.id) }, foto(quemE(a.de)), el('span', {}, el('b', { textContent: nomeDe(a.de) }), el('small', { textContent: letreiro(a) })), el('small', { textContent: ha(a.em) })))) }
+    const sa = statusAmigos().slice(0, 12), ma = muralAmigos().slice(0, 8), linhaA = (id, u, txt, em, fn) => el('button', { id, className: 'linha am', onclick: fn }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: txt })), ...em ? [el('small', { textContent: ha(em) })] : []);
+    if (sa.length) { guarda.set('lc_stv_' + user.uid, JSON.stringify(Object.fromEntries(statusAmigos().map(u => [u, exatos.get(u).st])))); it.push(el('h3', { textContent: T('Status dos amigos') }), ...sa.map(u => linhaA('as' + u, u, TD(exatos.get(u).st), 0, () => abrir(u)))) }
+    if (ma.length) { guarda.set('lc_murv_' + user.uid, String(Date.now())); it.push(el('h3', { textContent: T('Mural dos amigos') }), ...ma.map(x => linhaA('am' + x.id, x.de, txtPost(x), quando(x.em), () => irPost(x.id)))) }
     if (mov.length) it.push(el('h3', { textContent: T('Seus amigos') }), ...mov.map(x => el('button', { className: 'linha am', onclick: () => abrir(x.u) }, foto(quemE(x.u)), el('span', {}, el('b', { textContent: nomeDe(x.u) }), el('small', { textContent: TD(x.txt) })), el('small', { textContent: ha(x.em) }))));
     if (it.length == 1) it.push(p(T('Nada novo por aqui. Pedidos de amizade, curtidas, comentários e chegadas dos seus amigos aparecem nesta tela.')));
     if (!NATIVO && AVISOS && !semAvisos() && Notification.permission != 'denied' && telaNotifWeb()) it.push(opcao('avnotif', T('Ligar notificações'), T('Para saber mesmo com o app fechado'), () => ir('notif'), 'sino')); return it;
@@ -2085,7 +2095,7 @@ function pintar() {
   const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; if ($('app').classList.toggle('combarra', !$('abas').hidden) != comBarra) { comBarra = !comBarra; mapa.invalidateSize({ animate: false }) }
   for (const b of $('abas').children) b.setAttribute('aria-current', b.dataset.t == (aba || 'mapa') ? 'page' : 'false');
   if (user) for (const [id, q] of [['namig', pedidos().length + propostas().length], ['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
-  $('topo').hidden = !user || !temNome() || falta; ouvirGente(); const ng = gentes(); $('bconf').classList.toggle('tem', pendentes().length > 0 || ng > 0); $('bconf').dataset.n = ng ? noventa(ng) : ''; $('bconf').ariaLabel = T('Configurações') + (ng ? ', ' + T`Pessoas novas: ${noventa(ng)}` : ''); const n = user ? pedidos().length + propostas().length + novidades().length + dropsNovos().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');
+  $('topo').hidden = !user || !temNome() || falta; ouvirGente(); const ng = gentes(); $('bconf').classList.toggle('tem', pendentes().length > 0 || ng > 0); $('bconf').dataset.n = ng ? noventa(ng) : ''; $('bconf').ariaLabel = T('Configurações') + (ng ? ', ' + T`Pessoas novas: ${noventa(ng)}` : ''); const n = user ? pedidos().length + propostas().length + novidades().length + dropsNovos().length + statusNovos().length + muralNovos().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');
   const eu = foto(user ? euFoto() : euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? 'inv' : 'vis'; $('bver').lastElementChild.textContent = { nada: T('Você está invisível'), amigos: filtra() ? T('Personalizado') : T('Só amigos'), todos: soArea() ? T('Todos, 1 km') : T('Todos veem') }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = T('Escondido aqui') } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = T('Só amigos aqui'); else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? T('Todos até ') : T('Amigos até ')) + horaCurta(g.ate) }
   $('bcentro').className = watch != null ? 'on' : ''; const tapa = !f.hidden && !pc(); $('bcentro').hidden = tapa; $('acoes').hidden = tapa || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;
@@ -2121,7 +2131,7 @@ setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); carr
 if (guarda.get('lc_gps')) gps();
 pintar();
 if (NATIVO) { appPronto(); verCelular(); setTimeout(verVersao, 4000) }
-try { aoTocar(d => { toqueN = { ...d, em: Date.now() }; abrirToque() }); if (NATIVO) aoChegar(d => !document.hidden && (d.tipo == 'msg' && tela == 'conversa' && convA == d.de || d.tipo == 'drop' && !tela)) } catch (e) { console.warn(e) }
+try { aoTocar(d => { toqueN = { ...d, em: Date.now() }; abrirToque() }); if (NATIVO) aoChegar(d => !document.hidden && (d.tipo == 'msg' && tela == 'conversa' && convA == d.de || ['drop', 'status', 'mural'].includes(d.tipo) && !tela)) } catch (e) { console.warn(e) }
 if (cfg) {
   const app = F.initializeApp(cfg); auth = F.getAuth(app); db = F.getFirestore(app);
   F.onAuthStateChanged(auth, u => { user = u; modo = 'nada'; ouvir(); fechaAbertura(); const m = guarda.get('lc_modo'); if (u && temNome() && ['amigos', 'todos'].includes(m)) mudar(m)() });

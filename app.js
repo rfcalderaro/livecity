@@ -2,15 +2,15 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=12';
+import * as F from './vendor/firebase.js?v=13';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=12';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=12';
-import { achar, existe } from './opcoes-lugar.js?v=12';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=12';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=12';
-import { REDES, OK, usuario } from './redes.js?v=12';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=12';
+import { improprio, temLink } from './moderacao.js?v=13';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=13';
+import { achar, existe } from './opcoes-lugar.js?v=13';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=13';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=13';
+import { REDES, OK, usuario } from './redes.js?v=13';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=13';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -343,6 +343,10 @@ const apagarConta = tentar(async () => {
   } finally { apagando = false }
 });
 const irCom = (t, c, top) => { ir(t); comA = c; topA = top || null; pintar() };
+// Comunidade do bairro guarda só a região (~2 km), nunca o ponto de quem criou
+const regiao = q => ({ lat: Math.round(q.lat * 50) / 50, lng: Math.round(q.lng * 50) / 50 });
+const distCom = c => minha && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? dist(minha, c) : Infinity;
+const IDEIAS = [['Vizinhos daqui', 'Novidades e ajuda entre quem mora perto', 1], ['Onde comer por aqui', 'Dicas de lugares bons e baratos', 1], ['Cachorros do bairro', 'Passeios, fotos e cães perdidos', 1], ['Futebol de fim de semana', 'Para fechar o time', 1], ['Mães e pais do bairro', 'Escola, passeio e desabafo', 1], ['Eu odeio acordar cedo', 'Só mais cinco minutos']];
 const sou = c => !!minhasC?.some(m => m.com == c);
 const ficha = (c, titulo, tom) => { const { nome, cor, foto } = euPessoa(); return { uid: user.uid, com: c, titulo, tom, nome, cor, foto, em: F.serverTimestamp() } };
 const criarCom = unica(async () => {
@@ -350,7 +354,7 @@ const criarCom = unica(async () => {
   const usados = new Set((minhasC || []).map(m => m.com)); let n = +guarda.get('lc_ncom_' + user.uid) || 0;
   for (; n < 20; n++) {
     const id = user.uid + '_' + n; if (usados.has(id) || (await F.getDoc(F.doc(db, 'comunidades', id))).exists()) continue;
-    const b = F.writeBatch(db); b.set(F.doc(db, 'comunidades', id), { nome, sobre, cor: rascC.cor, dono: user.uid, total: 1, denuncias: [], fechada: false, em: F.serverTimestamp() });
+    const b = F.writeBatch(db); b.set(F.doc(db, 'comunidades', id), { nome, sobre, cor: rascC.cor, dono: user.uid, total: 1, denuncias: [], fechada: false, em: F.serverTimestamp(), ...rascC.local && minha ? regiao(minha) : {} });
     b.set(F.doc(db, 'participa', id + '_' + user.uid), ficha(id, nome, rascC.cor)); await b.commit();
     guarda.set('lc_ncom_' + user.uid, n + 1); rascC = null; return irCom('com', id);
   }
@@ -602,18 +606,25 @@ const TELAS = {
   },
   conta: () => [cab('Apagar minha conta', '', voltar(() => ir('eu'))), p('Apaga seu perfil, posição, amizades, publicações, alertas, rubis, cor do DISC e participação em comunidades. Comunidades que você criou são encerradas.'), p('Comentários, tópicos e mensagens que você escreveu para outras pessoas continuam onde estão. Não dá para desfazer.'), botao('xconta', certeza == 'x' ? 'Toque de novo para apagar tudo' : 'Apagar minha conta', confirmar('x', apagarConta), 'per')],
   comunidades: () => {
-    const it = [cab('Comunidades', 'Grupos sobre o que você curte. Todos podem ler; quem entra participa.'), botao('cnova', 'Criar comunidade', () => ir('novacom'), 'sec')];
+    const it = [cab('Comunidades', 'Todos podem ler. Quem entra participa.', null, botao('cnova', 'Criar', () => ir('novacom'), 'sec'))];
     if (!coms) return erro ? it : [...it, p('Carregando…')];
     const vivas = coms.filter(c => !c.fechada && !some(c)), chave = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), q = chave(busca.trim());
-    if (vivas.length > 5 || q) it.push(el('input', { id: 'cbusca', className: 'txt', type: 'search', autocomplete: 'off', placeholder: 'Procurar comunidade', ariaLabel: 'Procurar comunidade', value: busca, oninput: e => { busca = e.target.value; pintar() } }));
-    const l = vivas.filter(c => !q || chave(c.nome + ' ' + c.sobre).includes(q)), ln = c => linhaCom(c.id, c.nome, c.cor, conta(c.total, 'membro', 'membros')), a = l.filter(c => sou(c.id)), b = l.filter(c => !sou(c.id));
-    if (a.length) it.push(el('h3', { textContent: 'Suas comunidades' }), ...a.map(ln)); if (b.length) it.push(el('h3', { textContent: 'Descobrir' }), ...b.map(ln));
-    if (!l.length) it.push(p(q ? 'Nenhuma comunidade com esse nome.' : 'Ainda não há comunidades. Crie a primeira!')); return it;
+    it.push(el('input', { id: 'cbusca', className: 'txt', type: 'search', autocomplete: 'off', placeholder: 'Buscar comunidade', ariaLabel: 'Buscar comunidade', value: busca, oninput: e => { busca = e.target.value; pintar() } }));
+    const ln = c => { const d = distCom(c); return linhaCom(c.id, c.nome, c.cor, conta(c.total, 'membro', 'membros') + (d < 3000 ? ' · perto de você' : d < 1e5 ? ' · a cerca de ' + Math.round(d / 1000) + ' km' : '')) }, secao = (t, l) => { if (l.length) it.push(el('h3', { textContent: t }), ...l.map(ln)) };
+    if (q) { const l = vivas.filter(c => chave(c.nome + ' ' + c.sobre).includes(q)); secao('Resultados', l); if (!l.length) it.push(p('Nenhuma comunidade com esse nome.'), botao('ccomo', `Criar “${junta(busca)}”`, () => { const n = junta(busca).slice(0, 40); ir('novacom'); rascC = { nome: n, sobre: '', cor: CORES[3] }; pintar() }, 'sec')); return it }
+    const fora = vivas.filter(c => !sou(c.id)), pertinho = fora.filter(c => distCom(c) < 15000).sort((a, b) => distCom(a) - distCom(b) || b.total - a.total).slice(0, 8);
+    secao('Suas comunidades', vivas.filter(c => sou(c.id))); secao('Sugeridas perto de você', pertinho);
+    if (!minha) it.push(p('Ligue a localização para ver comunidades perto de você.'), ...watch == null ? [botao('cgps', 'Ligar localização', () => { gps(); pintar() }, 'sec')] : []);
+    secao('Populares', fora.filter(c => !pertinho.includes(c)).slice(0, 30));
+    const ideias = IDEIAS.filter(([n]) => !vivas.some(c => chave(c.nome) == chave(n) && (sou(c.id) || !Number.isFinite(c.lat) || distCom(c) < 15000)));
+    if (pertinho.length < 3 && ideias.length) it.push(el('h3', { textContent: 'Seja o primeiro a criar' }), ...ideias.map(([n, sb, local], i) => el('button', { id: 'id' + i, className: 'linha', onclick: () => { ir('novacom'); rascC = { nome: n, sobre: sb, cor: CORES[i % CORES.length], local: !!local && !!minha }; pintar() } }, selo(n, CORES[i % CORES.length]), el('span', {}, el('b', { textContent: n }), el('small', { textContent: sb })))));
+    return it;
   },
   novacom: () => {
-    rascC ??= { nome: '', sobre: '', cor: CORES[3] }; const campo = (id, k, max, d) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: d, ariaLabel: d, value: rascC[k], oninput: e => { rascC[k] = e.target.value } });
+    rascC ??= { nome: '', sobre: '', cor: CORES[3], local: !!minha && modo == 'todos' }; const campo = (id, k, max, d) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: d, ariaLabel: d, value: rascC[k], oninput: e => { rascC[k] = e.target.value } });
     return [cab('Criar comunidade', 'Ex.: Eu odeio acordar cedo', voltar(() => ir('comunidades'))), campo('cnome', 'nome', 40, 'Nome da comunidade'), campo('csobre', 'sobre', 200, 'Sobre o que é? (opcional)'),
-      el('div', { className: 'cores', role: 'group', ariaLabel: 'Cor' }, ...CORES.map((c, i) => { const b = el('button', { id: 'cc' + i, ariaLabel: 'Cor ' + (i + 1), onclick: () => { rascC.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rascC.cor); return b })), botao('ccria', 'Criar', criarCom)];
+      el('div', { className: 'cores', role: 'group', ariaLabel: 'Cor' }, ...CORES.map((c, i) => { const b = el('button', { id: 'cc' + i, ariaLabel: 'Cor ' + (i + 1), onclick: () => { rascC.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rascC.cor); return b })),
+      ...minha ? [el('label', { className: 'chave' }, 'Sugerir para quem está perto', el('input', { type: 'checkbox', id: 'clocal', checked: !!rascC.local, onchange: e => { rascC.local = e.target.checked; pintar() } })), p('Guarda só a região daqui, de uns 2 km, nunca seu ponto exato.')] : [], botao('ccria', 'Criar', criarCom)];
   },
   com: () => {
     const v = voltar(() => ir('comunidades')); if (!com) return [cab('Comunidade', '', v), ...erro ? [] : [p('Carregando…')]];

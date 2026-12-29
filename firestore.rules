@@ -173,7 +173,8 @@ service cloud.firestore {
       function eu() { return /databases/$(db)/documents/participa/$(c + '_' + me()); }
       allow read: if google();
       allow create: if google() && novo().dono == me() && c.matches('^[A-Za-z0-9]+_1?[0-9]$') && c.split('_')[0] == me()
-        && novo().keys().hasOnly(['nome', 'sobre', 'cor', 'dono', 'total', 'denuncias', 'fechada', 'em']) && novo().em == request.time
+        && novo().keys().hasOnly(['nome', 'sobre', 'cor', 'dono', 'total', 'denuncias', 'fechada', 'em', 'lat', 'lng']) && novo().em == request.time
+        && (!('lat' in novo()) && !('lng' in novo()) || novo().lat is number && novo().lng is number && novo().lat >= -90 && novo().lat <= 90 && novo().lng >= -180 && novo().lng <= 180)
         && textoOk(novo().nome, 3, 40) && textoOk(novo().sobre, 0, 200) && novo().cor is string && novo().cor.size() == 7
         && novo().total == 1 && novo().fechada == false && novo().denuncias == [] && existsAfter(eu());
       allow update: if google() && (me() != resource.data.dono && denuncia()

@@ -31,3 +31,7 @@ O primeiro protótipo, em forma de jogo, está no histórico do git.
 ## Marcar lugares
 
 `opcoes-lugar.js` tem a lista de lugares que a pessoa marca à mão; ela também pode escrever outro. Tudo fica só no aparelho.
+
+## Comunidades por perto
+
+Uma comunidade pode guardar a região (~2 km) onde foi criada, e a lista sugere primeiro as mais próximas. A lista e a busca usam as 100 maiores; com mais que isso, será preciso uma busca no servidor.

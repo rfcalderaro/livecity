@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=50';
-import * as F from './vendor/firebase.js?v=50';
+import cfg from './firebase-config.js?v=51';
+import * as F from './vendor/firebase.js?v=51';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=50';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=50';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=50';
-import { achar, existe } from './opcoes-lugar.js?v=50';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=50';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=50';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=50';
-import { cena } from './cenas.js?v=50';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=50';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=50';
-import { REDES, OK, usuario } from './redes.js?v=50';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=50';
+import { improprio, temLink } from './moderacao.js?v=51';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=51';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=51';
+import { achar, existe } from './opcoes-lugar.js?v=51';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=51';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=51';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=51';
+import { cena } from './cenas.js?v=51';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=51';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=51';
+import { REDES, OK, usuario } from './redes.js?v=51';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=51';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1643,7 +1643,7 @@ mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
 $('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
-const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1000 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
+const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1550 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);
 setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); carregarLojas(); pintar() } }, 30000);
 if (guarda.get('lc_gps')) gps();

@@ -48,7 +48,8 @@ service cloud.firestore {
     match /exato/{uid} {
       allow read: if google() && (me() == uid || amigo(uid));
       allow create, update: if google() && me() == uid && pessoaOk() && novo().prec is number
-        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'prec', 'em']);
+        && novo().keys().hasOnly(['nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'prec', 'em', 'faz'])
+        && textoOk(novo().get('faz', ''), 0, 60);
       allow delete: if google() && me() == uid;
     }
 

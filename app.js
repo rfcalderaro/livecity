@@ -2,17 +2,17 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=19';
+import * as F from './vendor/firebase.js?v=20';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=19';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=19';
-import { achar, existe } from './opcoes-lugar.js?v=19';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=19';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=19';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=19';
-import { cena } from './cenas.js?v=19';
-import { REDES, OK, usuario } from './redes.js?v=19';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=19';
+import { improprio, temLink } from './moderacao.js?v=20';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=20';
+import { achar, existe } from './opcoes-lugar.js?v=20';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=20';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=20';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=20';
+import { cena } from './cenas.js?v=20';
+import { REDES, OK, usuario } from './redes.js?v=20';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=20';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -219,7 +219,7 @@ function ouvirTelas() {
   canal('tops', c, () => F.query(col(c, 'topicos'), F.orderBy('ult', 'desc'), F.limit(40)), s => { tops = dados(s) });
   canal('membros', c && t == 'membros' && c, () => F.query(F.collection(db, 'participa'), F.where('com', '==', c), F.limit(100)), s => { membros = dados(s) });
   canal('resps', c && t == 'topico' && topA, () => F.query(col(c, 'topicos', topA, 'respostas'), F.orderBy('em', 'desc'), F.limit(50)), s => { resps = dados(s)?.reverse() ?? null });
-  const mural = u && ['mural', 'post', 'pessoa'].includes(t);
+  const mural = u && ['mural', 'muralde', 'post', 'pessoa'].includes(t);
   canal('todosP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', 'todos'), F.limit(40)), s => { todosP = dados(s) });
   canal('meP', mural && u, () => F.query(F.collection(db, 'posts'), F.where('ve', 'array-contains', u), F.limit(40)), s => { meP = dados(s) });
   canal('coments', u && t == 'post' && postA, () => F.query(F.collection(db, 'posts', postA, 'comentarios'), F.orderBy('em', 'desc'), F.limit(50)), s => { coments = dados(s)?.reverse() ?? null });
@@ -290,7 +290,10 @@ const comentar = tentar(async () => {
   b.set(r, { de: user.uid, nome: perfil.nome, texto, em: F.serverTimestamp(), denuncias: [] }); b.update(t, { n: F.increment(1), ur: r.id });
   try { await b.commit() } catch (e) { rascF = texto; throw e }
 });
-const irPost = id => { ir('post'); postA = id; pintar() };
+let voltaM = null, postDe = ''; // de onde o mural da pessoa e a publicação foram abertos
+const irMural = q => { voltaM = volta; ir('muralde'); muralA = q; pintar() };
+const saiPost = () => postDe == 'muralde' ? ir('muralde') : ir('mural');
+const irPost = id => { postDe = tela; ir('post'); postA = id; pintar() };
 const autor = x => ({ nome: x.nome, cor: /^#[0-9a-f]{6}$/i.test(x.cor) ? x.cor : CORES[3], foto: FOTO.test(x.foto || '') ? x.foto : '', disc: x.disc });
 // Novidades nas minhas publicações: compara com o que já vi neste aparelho
 let vistos = null;
@@ -313,11 +316,12 @@ function cartao(x, inteiro) {
 // ---- Moradores de IA: personagens calculados no aparelho, sempre com selo
 const iaLigada = () => guarda.get('lc_ia') != 'nao', pinosIA = {}; let iaA = null, iaTxt = '';
 // Amizade com os moradores: fica neste aparelho; o pedido é aceito quando o morador está acordado
+let muralA = null, secP = ''; // mural aberto e botão escolhido no perfil
 let iaPed = null, avEd = null, avParte = 'pele';
 const iaPedidos = () => { if (iaPed?.uid != user.uid) { iaPed = { uid: user.uid, p: {} }; try { iaPed.p = JSON.parse(guarda.get('lc_iaamigos_' + user.uid)) || {} } catch { } } return iaPed.p };
 const iaStatus = id => { const p = iaPedidos(), v = p[id]; if (!v) return ''; if (v.ok) return 'amigo'; if (aceitou(morador(id), v.t)) { v.ok = true; guarda.set('lc_iaamigos_' + user.uid, JSON.stringify(p)); return 'amigo' } return 'pedido' };
 const iaPedir = (id, quero) => () => { const p = iaPedidos(); if (quero) p[id] = { t: Date.now() }; else delete p[id]; guarda.set('lc_iaamigos_' + user.uid, JSON.stringify(p)); certeza = null; moverIA(); pintar() };
-const irIA = id => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'ia' ? volta : null; iaA = id; ir('ia'); volta = v; livre = true; pintar(); seguirIA(true) };
+const irIA = id => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'ia' ? volta : null; if (iaA != id) secP = ''; iaA = id; ir('ia'); volta = v; livre = true; pintar(); seguirIA(true) };
 function seguirIA(perto) { const a = iaAgora(morador(iaA)); mapa.setView([a.lat, a.lng], perto ? Math.max(mapa.getZoom(), 17) : mapa.getZoom(), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 20], { animate: false }) }
 function moverIA() {
   if (document.hidden) return; const liga = user && temNome() && iaLigada(); let txt = '';
@@ -505,12 +509,12 @@ const ligarLug = () => { meus().ligado = true; guardarLug(); semBusca = 0; if (w
 const dia = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 
 // ---- Desenho
-const ABAS = { mural: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', eu: 'eu', avatar: 'eu', conta: 'eu' }; // telas cheias e a aba de cada uma
+const ABAS = { mural: 'mural', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', eu: 'eu', avatar: 'eu', conta: 'eu' }; // telas cheias e a aba de cada uma
 const ir = t => {
   volta = null;
   if (t != 'disc' && convida) { convida = false; if (!t && modo == 'nada') t = 'ver' }
   aberta = null; rascF = ''; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
-const abrir = u => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'pessoa' ? volta : null; sel = u; livre = true; ir('pessoa'); volta = v; const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) } };
+const abrir = u => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'pessoa' ? volta : null; if (sel != u) secP = ''; sel = u; livre = true; ir('pessoa'); volta = v; const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); mapa.panBy([0, $('folha').offsetHeight / 2 - 40], { animate: false }) } };
 function pino(k, q, nome, raio, classe) {
   const caixa = el('div', { className: classe }, foto(q), el('span', { textContent: nome }));
   const icon = L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), chave = [q.cor, q.foto, q.disc, nome, classe].join();
@@ -557,6 +561,10 @@ const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img 
 const situacao = x => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? 'Fora do mapa agora' : x.exato ? [d && 'a ' + d, 'atualizado ' + ha(x.em)].filter(Boolean).join(', ') : d ? `por perto, a cerca de ${d}` : 'área aproximada' };
 const maiusc = t => t.charAt(0).toUpperCase() + t.slice(1);
 
+const ICONES = { conversa: 'M4 5h16v11H10l-4 4v-4H4Z', mural: 'M4 5h16v14H4ZM8 10h8M8 14h5', grupo: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.100.8 3.500 2.700 3.500 5.500', rede: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17', coracao: 'M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15 12 20 12 20Z', mais: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20.500c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500', relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.500 2' };
+const icone = k => { const s = el('i'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONES[k]}"/></svg>`; return s };
+// Botões do perfil: função abre outra tela; texto abre a parte aqui embaixo
+const teclas = l => el('div', { className: 'teclas' }, ...l.map(([id, ic, t, v]) => { const b = el('button', { id, onclick: typeof v == 'function' ? v : () => { secP = secP == v ? '' : v; certeza = null; pintar() } }, icone(ic), t); if (typeof v == 'string') b.setAttribute('aria-expanded', secP == v); return b }));
 const TELAS = {
   entrar: () => [h('Veja quem está por perto'), p('Entre para ver pessoas no mapa e fazer amigos com um toque. Você começa invisível e escolhe quem pode ver você.'), botao('ventrar', 'Entrar com Google', entrar)],
   ver: () => [cab('Quem pode ver você?'), ...[['nada', 'Invisível', 'Ninguém vê você no mapa.'], ['amigos', 'Só amigos', 'Amigos veem seu ponto exato.'], ['todos', 'Todos', 'Qualquer pessoa com login vê sua área aproximada. Amigos veem o ponto exato.']].map(([m, t, d]) => {
@@ -614,12 +622,16 @@ const TELAS = {
     for (const [x, c, n] of nv) it.push(el('button', { id: 'nv' + x.id, className: 'nova', textContent: `${[c && conta(c, 'curtida nova', 'curtidas novas'), n && conta(n, 'comentário novo', 'comentários novos')].filter(Boolean).join(' e ')} em ${x.texto ? `"${x.texto.slice(0, 30)}${x.texto.length > 30 ? '…' : ''}"` : 'sua foto'}`, onclick: () => irPost(x.id) }));
     const l = doMural(); if (l.length) it.push(...l.map(x => cartao(x))); else if (todosP && meP) it.push(p('Nada por aqui ainda. Que tal publicar a primeira?')); else if (!erro) it.push(p('Carregando…')); return it;
   },
+  muralde: () => {
+    const ia = muralA?.startsWith('ia:') && morador(muralA.slice(3)), l = ia ? publicacoes(Date.now(), 7).filter(x => x.ia == ia.id).reverse() : reais().filter(x => x.de == muralA).sort((a, b) => a.id < b.id ? -1 : 1), nome = ia ? ia.nome : nomeDe(muralA);
+    return [cab('Mural de ' + nome, ia ? 'Personagem de IA para teste' : '', voltar(() => { const v = voltaM; ia ? irIA(ia.id) : abrir(muralA); volta = v })), ...l.length ? l.map(x => cartao(x)) : [p(ia || todosP && meP ? 'Nenhuma publicação recente para você ver.' : 'Carregando…')]];
+  },
   post: () => {
-    const v = voltar(() => ir('mural')), x = reais().find(q => q.id == postA); if (!x) return [cab(todosP && meP ? 'Esta publicação saiu do ar' : 'Publicação', '', v)]; verPost(x);
+    const v = voltar(saiPost), x = reais().find(q => q.id == postA); if (!x) return [cab(todosP && meP ? 'Esta publicação saiu do ar' : 'Publicação', '', v)]; verPost(x);
     const meu = x.de == user.uid, it = [cab('Publicação', '', v), cartao(x, true)], cs = (coments || []).filter(c => !some(c));
     it.push(el('div', { className: 'falas', id: 'falas' }, ...cs.map(c => recado(c, meu, ['posts', postA, 'comentarios', c.id]))));
     if (coments && !cs.length) it.push(p('Ninguém comentou ainda.')); it.push(escrever('Comentar', 300, comentar));
-    it.push(botao('pfim', certeza == 't' ? 'Toque de novo' : meu ? 'Apagar publicação' : 'Denunciar publicação', confirmar('t', meu ? apagarPost(postA, () => ir('mural')) : denunciarEm(['posts', postA], x, () => ir('mural'))), 'per')); return it;
+    it.push(botao('pfim', certeza == 't' ? 'Toque de novo' : meu ? 'Apagar publicação' : 'Denunciar publicação', confirmar('t', meu ? apagarPost(postA, saiPost) : denunciarEm(['posts', postA], x, saiPost)), 'per')); return it;
   },
   conversas: () => {
     const am = amigos().sort((a, b) => quandoConv(b) - quandoConv(a)), it = [cab('Conversas', am.length ? 'Só você e seu amigo leem no app.' : '')];
@@ -752,27 +764,29 @@ el('div', { className: 'fim' }, ...!custa ? [botao('asalva', 'Usar este avatar',
     const m = morador(iaA), a = iaAgora(m), hj = agenda(m, hoje()), st = iaStatus(m.id), am = st == 'amigo', it = [cab(m.nome, am ? a.faz : minha ? 'Por perto, a cerca de ' + mostraDist(dist(a, minha)) : m.oficio, foto(m, 'g'))];
     it.push(el('p', { className: 'dito', textContent: m.bio }), p(`Personagem de IA para teste, não é uma pessoa. ${m.oficio}, ${m.idade} anos. Perfil ${TIPOS[m.disc].nome.toLowerCase()}.`));
     if (!am) it.push(st ? botao('iacanc', 'Pedido enviado. Cancelar?', iaPedir(m.id), 'sec') : botao('iapedir', 'Pedir amizade', iaPedir(m.id, true)), p(st && /^Dormindo/.test(a.faz) ? `${m.nome} está dormindo e responde quando acordar.` : 'Amigos aparecem em qualquer lugar do mapa e mostram a rotina.'));
-    else it.push(el('h3', { textContent: 'Rotina de hoje' }), el('div', { className: 'rotina' }, ...hj.flatMap((x, i) => { const at = Date.now() >= x.t && !(Date.now() >= hj[i + 1]?.t); return [el('small', { textContent: horaDe(x.t) }), el('span', { className: at ? 'ja' : '', textContent: x.faz })] })),
-      el('h3', { textContent: 'Vida social' }), ...Object.entries(m.laços).map(([id, t]) => linhaIA(id, t)), botao('iadesf', certeza == 'i' ? 'Toque de novo' : 'Desfazer amizade', confirmar('i', iaPedir(m.id)), 'sec'));
+    it.push(teclas([['bmural', 'mural', 'Mural', () => irMural('ia:' + m.id)], ...am ? [['irot', 'relogio', 'Rotina', 'rotina'], ['isoc', 'grupo', 'Vida social', 'social'], ['bmais', 'mais', 'Amizade', 'mais']] : []]));
+    if (am && secP == 'rotina') it.push(el('h3', { textContent: 'Rotina de hoje' }), el('div', { className: 'rotina' }, ...hj.flatMap((x, i) => { const at = Date.now() >= x.t && !(Date.now() >= hj[i + 1]?.t); return [el('small', { textContent: horaDe(x.t) }), el('span', { className: at ? 'ja' : '', textContent: x.faz })] })));
+    if (am && secP == 'social') it.push(...Object.entries(m.laços).map(([id, t]) => linhaIA(id, t)));
+    if (am && secP == 'mais') it.push(botao('iadesf', certeza == 'i' ? 'Toque de novo' : 'Desfazer amizade', confirmar('i', iaPedir(m.id)), 'sec'));
     return it;
   },
   pessoa: () => {
     const u = sel, x = pessoa(u), a = amizades.get(u), it = [cab(nomeDe(u), maiusc(situacao(x)), foto(quemE(u), 'g'))]; if (TIPOS[x?.disc]) it.push(p(`Perfil ${TIPOS[x.disc].nome.toLowerCase()}: ${TIPOS[x.disc].perfil}`));
-    const fr = perfis.get(u)?.frase; if (fr) it.push(el('p', { className: 'dito', textContent: fr })); if (a?.status == 'aceita') it.push(botao('vmsg', 'Mandar mensagem', () => irConv(u)));
-    const lk = links(dela); if (lk.length) it.push(el('div', { className: 'redes' }, ...lk));
-    const l = lacoDe(u); if (a?.status == 'aceita') {
-      if (l?.ok) it.push(el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: LACOS[l.tipo] }), el('small', { textContent: 'Só vocês dois veem.' })), botao('lsai', certeza == 'l' ? 'Toque de novo' : 'Desfazer', confirmar('l', laco(u)), 'sec')));
-      else if (l && l.de != user.uid) it.push(p(`${nomeDe(u)} quer marcar vocês como: ${LACOS[l.tipo]}`), el('div', { className: 'dois' }, botao('lac', 'Aceitar', laco(u, { ...l, ok: true })), botao('lrec', 'Recusar', laco(u), 'sec')));
-      else if (l) it.push(botao('lcanc', `${LACOS[l.tipo]}: esperando aceitar. Cancelar?`, laco(u), 'sec'));
-      else if (certeza == 'laco') it.push(p('O que vocês são? Só vale se a outra pessoa aceitar.'), el('div', { className: 'dois' }, ...Object.entries(LACOS).map(([k, t]) => botao('l_' + k, t, () => { certeza = null; laco(u, { tipo: k, de: user.uid, ok: false })() }, 'esc'))));
-      else it.push(botao('ldef', 'Definir laço (casal, família…)', () => { certeza = 'laco'; pintar() }, 'sec'));
-    }
-    const ps = reais().filter(q => q.de == u).slice(0, 3); if (ps.length) it.push(el('h3', { textContent: 'Publicações' }), ...ps.map(q => el('button', { id: 'pq' + q.id, className: 'linha', onclick: () => irPost(q.id) }, el('span', {}, el('b', { textContent: q.texto }), el('small', { textContent: ha(quando(q.em)) })))));
-    if (delasC?.length) it.push(el('h3', { textContent: 'Comunidades' }), ...delasC.filter(c => !improprio(c.titulo)).slice(0, 6).map(c => linhaCom(c.com, c.titulo, c.tom, sou(c.com) ? 'Você também participa' : '')));
+    const fr = perfis.get(u)?.frase; if (fr) it.push(el('p', { className: 'dito', textContent: fr }));
+    const am = a?.status == 'aceita', l = lacoDe(u), lk = links(dela), cs = (delasC || []).filter(c => !improprio(c.titulo)), ps = reais().filter(q => q.de == u);
+    if (l && !l.ok && l.de != user.uid) it.push(p(`${nomeDe(u)} quer marcar vocês como: ${LACOS[l.tipo]}`), el('div', { className: 'dois' }, botao('lac', 'Aceitar', laco(u, { ...l, ok: true })), botao('lrec', 'Recusar', laco(u), 'sec')));
     if (!a) it.push(botao('vpedir', 'Pedir amizade', pedir(u)));
     else if (a.status == 'pendente') it.push(...a.de == user.uid ? [botao('vcanc', 'Pedido enviado. Cancelar?', apagar(u), 'sec')] : [el('div', { className: 'dois' }, botao('vac', 'Aceitar amizade', aceitar(u)), botao('vrec', 'Recusar', apagar(u), 'sec'))]);
-    if (a?.status != 'aceita') it.push(p('O ponto exato aparece só entre amigos.'));
-    it.push(el('div', { className: a?.status == 'aceita' ? 'dois' : '', style: 'display:grid' }, ...a?.status == 'aceita' ? [botao('vdesf', certeza == 'd' + u ? 'Toque de novo' : 'Desfazer amizade', confirmar('d' + u, apagar(u)), 'sec')] : [], botao('vbloq', certeza == 'b' + u ? 'Toque de novo para bloquear' : 'Bloquear', confirmar('b' + u, bloquear(u)), 'per')));
+    it.push(teclas([...am ? [['vmsg', 'conversa', 'Conversa', () => irConv(u)]] : [], ['bmural', 'mural', 'Mural', () => irMural(u)], ['bcoms', 'grupo', 'Comunidades', 'com'], ['bredes', 'rede', 'Redes sociais', 'redes'], ...am ? [['ldef', 'coracao', l?.ok ? LACOS[l.tipo] : 'Laço', 'laco']] : [], ['bmais', 'mais', am ? 'Amizade' : 'Mais', 'mais']]));
+    if (secP == 'com') it.push(...cs.length ? cs.slice(0, 12).map(c => linhaCom(c.com, c.titulo, c.tom, sou(c.com) ? 'Você também participa' : '')) : [p(delasC ? 'Ainda não participa de comunidades.' : 'Carregando…')]);
+    if (secP == 'redes') it.push(lk.length ? el('div', { className: 'redes' }, ...lk) : p('Não mostrou redes sociais para você.'));
+    if (secP == 'laco' && am) {
+      if (l?.ok) it.push(el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: LACOS[l.tipo] }), el('small', { textContent: 'Só vocês dois veem.' })), botao('lsai', certeza == 'l' ? 'Toque de novo' : 'Desfazer', confirmar('l', laco(u)), 'sec')));
+      else if (l && l.de == user.uid) it.push(botao('lcanc', `${LACOS[l.tipo]}: esperando aceitar. Cancelar?`, laco(u), 'sec'));
+      else if (!l) it.push(p('O que vocês são? Só vale se a outra pessoa aceitar.'), el('div', { className: 'dois' }, ...Object.entries(LACOS).map(([k, t]) => botao('l_' + k, t, laco(u, { tipo: k, de: user.uid, ok: false }), 'esc'))));
+    }
+    if (secP == 'mais') it.push(...am ? [botao('vdesf', certeza == 'd' + u ? 'Toque de novo' : 'Desfazer amizade', confirmar('d' + u, apagar(u)), 'sec')] : [], botao('vbloq', certeza == 'b' + u ? 'Toque de novo para bloquear' : 'Bloquear', confirmar('b' + u, bloquear(u)), 'per'));
+    if (!am) it.push(p('O ponto exato aparece só entre amigos.'));
     return it;
   }
 };

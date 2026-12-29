@@ -1,8 +1,8 @@
 // Moradores de IA: personagens de teste, com casa, trabalho, horários e amigos. Não são pessoas nem usam o servidor:
 // a posição é calculada pela hora de Brasília, então todo mundo vê a mesma cena ao mesmo tempo.
 // Ruas em moradores-ruas.js, geradas por ferramentas/ruas.py (dados © OpenStreetMap, via Overture Maps).
-import { LUGARES, RUAS } from './moradores-ruas.js?v=19';
-import { AV, PARTES, codigo } from './avatar.js?v=19';
+import { LUGARES, RUAS } from './moradores-ruas.js?v=20';
+import { AV, PARTES, codigo } from './avatar.js?v=20';
 
 export const NOMES = { casaT: 'casa', casaC: 'casa', casaL: 'casa', casaB: 'casa', casaR: 'casa', casaS: 'casa', casaD: 'casa', casaI: 'casa', casaO: 'casa', clinica: 'a clínica', vet: 'a clínica veterinária', calcadao: 'o calçadão', lanchonete: 'a lanchonete', estudio: 'o estúdio de música', padaria: 'a padaria', academia: 'a academia', escola: 'a escola', biblioteca: 'a biblioteca', cafe: 'o café', faculdade: 'a faculdade', praca: 'a praça', teatro: 'o teatro', bar: 'o bar', mercado: 'o mercado', campo: 'o campo de futebol', salao: 'o salão', oficina: 'a oficina', farmacia: 'a farmácia', loja: 'a loja de roupas', petiscaria: 'a petiscaria', predio: 'o prédio', feira: 'a feira', parque: 'o parque', obra: 'a obra', danca: 'a escola de dança' };
 // Cada parada: hora em que sai para lá, lugar e o que faz. d: 1 a 5 são dias úteis, 6 sábado, 0 domingo.
@@ -95,9 +95,9 @@ export function agora(m, t = Date.now()) {
   return { lat: p[0], lng: p[1], andando, faz, onde: x.onde, prox };
 }
 // Publicações dos últimos três dias
-export function publicacoes(t = Date.now()) {
+export function publicacoes(t = Date.now(), dias = 3) {
   const d = Math.floor((t - FUSO) / DIA), l = [];
-  for (let k = d - 3; k <= d; k++) for (const m of MORADORES) for (const [w, h, texto, cena] of m.posts) if (w == semana(k)) { const em = k * DIA + FUSO + min(h) * 6e4; if (em <= t && em > t - 3 * DIA) l.push({ id: String(9999999999999 - em) + 'ia' + m.id, ia: m.id, texto, em, cena }) }
+  for (let k = d - dias; k <= d; k++) for (const m of MORADORES) for (const [w, h, texto, cena] of m.posts) if (w == semana(k)) { const em = k * DIA + FUSO + min(h) * 6e4; if (em <= t && em > t - dias * DIA) l.push({ id: String(9999999999999 - em) + 'ia' + m.id, ia: m.id, texto, em, cena }) }
   return l;
 }
 

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LiveCity: seu bairro em um mapa ao vivo</title>
+<meta name="description" content="Abra o LiveCity no navegador ou baixe o app para Android. Grátis, para maiores de 18.">
+<meta property="og:title" content="LiveCity"><meta property="og:description" content="Seu bairro em um mapa ao vivo"><meta property="og:image" content="https://rfcalderaro.github.io/livecity/icone-512.png">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icone-192.png">
+<style>
+@font-face{font-family:Figtree;src:url(vendor/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+*{box-sizing:border-box;margin:0}body{min-height:100dvh;display:grid;align-content:center;justify-items:center;padding:40px 20px;background:#101113;color:#fff;font:500 17px/1.4 Figtree,system-ui,sans-serif}
+main{width:100%;max-width:440px;display:grid;gap:14px;text-align:center}
+.logo{width:92px;height:92px;margin:0 auto;border-radius:24px}h1{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1}.sub{color:#c3c7cd;margin-bottom:10px}
+a.b{display:flex;align-items:center;gap:16px;min-height:76px;padding:12px 20px;border-radius:20px;background:#26282c;color:#fff;text-decoration:none;text-align:left}a.b.pri{background:#fff;color:#101113}
+a.b svg{flex:none;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}a.b b{display:block;font-size:19px;line-height:1.25}a.b small{display:block;font-size:15px;opacity:.75}
+a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
+.cem{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;border-radius:16px;border:1px solid #33363b;font-weight:600;text-align:left}.cem svg{flex:none;width:28px;height:28px}
+.nota{font-size:15px;color:#a3a7ae}.pe{margin-top:10px;font-size:15px}.pe a{color:#c3c7cd;padding:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="icone-192.png" alt="">
+<div><h1>LiveCity</h1><p class="sub" data-en="Your neighborhood on a live map">Seu bairro em um mapa ao vivo</p></div>
+<p class="cem" id="cem" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9Z" fill="#4a8bff"/></svg><span id="cemt"></span></p>
+<a class="b pri" id="web" href="https://rfcalderaro.github.io/livecity/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b data-en="Open in browser">Abrir no navegador</b><small data-en="iPhone, Android and computer">iPhone, Android e computador</small></span></a>
+<a class="b" id="apk" href="https://github.com/rfcalderaro/livecity/releases/latest/download/LiveCity.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg><span><b data-en="Download for Android">Baixar para Android</b><small data-en="Test version">Versão de teste</small></span></a>
+<p class="nota" id="nota" data-en="On Android, your phone may ask permission to install apps from outside the Play Store.">No Android, o celular pode pedir permissão para instalar um app de fora da Play Store.</p>
+<p class="nota" data-en="Free, for people over 18. You start invisible.">Grátis, para maiores de 18. Você começa invisível.</p>
+<p class="pe"><a href="privacidade.html" data-en="Privacy" data-h="privacy.html">Privacidade</a><a href="termos.html" data-en="Terms" data-h="terms.html">Termos</a></p>
+</main>
+<script>
+var en = !/^pt/i.test(navigator.language || 'pt'), ua = navigator.userAgent, android = /Android/i.test(ua), dentro = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Threads|Barcelona|; wv\)/i.test(ua), $ = function (i) { return document.getElementById(i) };
+if (en) { document.documentElement.lang = 'en'; document.querySelectorAll('[data-en]').forEach(function (e) { e.textContent = e.dataset.en; if (e.dataset.h) e.href = e.dataset.h }) }
+// Dentro do Instagram no Android, os dois botões já abrem no navegador do celular, onde o login e o download funcionam
+if (android && dentro) ['web', 'apk'].forEach(function (i) { $(i).href = $(i).href.replace('https://', 'intent://') + '#Intent;scheme=https;end' });
+if (/iPhone|iPad/i.test(ua)) { $('apk').hidden = true; $('nota').hidden = true }
+fetch('https://firestore.googleapis.com/v1/projects/livecity-e6625/databases/(default)/documents/promo/cem').then(function (r) { return r.status == 404 ? {} : r.ok ? r.json() : null }).then(function (d) {
+  if (!d) return; var n = 100 - (d.fields ? +d.fields.n.integerValue : 0); if (n < 1) return;
+  $('cemt').textContent = en ? 'The first 100 get a blue star and 10 rubies. ' + n + ' left.' : 'Os 100 primeiros ganham estrela azul e 10 rubis. Restam ' + n + '.'; $('cem').hidden = false;
+}).catch(function () { });
+</script>
+</body>
+</html>

@@ -80,3 +80,4 @@ label{font-weight:600;display:grid;gap:6px}#nome,.txt{width:100%;height:50px;bor
 .cara,.tinta{position:relative}.preco{position:absolute;z-index:1;top:2px;right:2px;display:flex;align-items:center;gap:3px;padding:1px 7px 1px 5px;border-radius:10px;background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0004;font-size:13px;font-weight:700}.preco .gema{width:13px;height:13px;flex:none}.tinta .preco{top:-7px;right:-9px}
 .fim{position:sticky;bottom:-16px;z-index:2;display:grid;gap:8px;background:var(--bg);padding:10px 0 16px;margin-bottom:-16px}
 #folha:not(.cheia) .fim{bottom:calc(env(safe-area-inset-bottom) * -1 - 20px);padding-bottom:calc(env(safe-area-inset-bottom) + 20px);margin-bottom:calc(env(safe-area-inset-bottom) * -1 - 20px)}
+#longe{animation:some .4s 4s forwards}@keyframes some{to{opacity:0}}

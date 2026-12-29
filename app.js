@@ -2,15 +2,15 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=13';
+import * as F from './vendor/firebase.js?v=14';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=13';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=13';
-import { achar, existe } from './opcoes-lugar.js?v=13';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=13';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=13';
-import { REDES, OK, usuario } from './redes.js?v=13';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=13';
+import { improprio, temLink } from './moderacao.js?v=14';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=14';
+import { achar, existe } from './opcoes-lugar.js?v=14';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=14';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=14';
+import { REDES, OK, usuario } from './redes.js?v=14';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=14';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -722,7 +722,7 @@ el('div', { className: 'fim' }, ...!custa ? [botao('asalva', 'Usar este avatar',
   ia: () => {
     const m = morador(iaA), a = iaAgora(m), hj = agenda(m, hoje()), st = iaStatus(m.id), am = st == 'amigo', it = [cab(m.nome, am ? a.faz : minha ? 'Por perto, a cerca de ' + mostraDist(dist(a, minha)) : m.oficio, foto(m, 'g'))];
     it.push(el('p', { className: 'dito', textContent: m.bio }), p(`Personagem de IA para teste, não é uma pessoa. ${m.oficio}, ${m.idade} anos. Perfil ${TIPOS[m.disc].nome.toLowerCase()}.`));
-    if (!am) it.push(st ? botao('iacanc', 'Pedido enviado. Cancelar?', iaPedir(m.id), 'sec') : botao('iapedir', 'Pedir amizade', iaPedir(m.id, true)), p('Amigos aparecem em qualquer lugar do mapa e mostram a rotina.'));
+    if (!am) it.push(st ? botao('iacanc', 'Pedido enviado. Cancelar?', iaPedir(m.id), 'sec') : botao('iapedir', 'Pedir amizade', iaPedir(m.id, true)), p(st && /^Dormindo/.test(a.faz) ? `${m.nome} está dormindo e responde quando acordar.` : 'Amigos aparecem em qualquer lugar do mapa e mostram a rotina.'));
     else it.push(el('h3', { textContent: 'Rotina de hoje' }), el('div', { className: 'rotina' }, ...hj.flatMap((x, i) => { const at = Date.now() >= x.t && !(Date.now() >= hj[i + 1]?.t); return [el('small', { textContent: horaDe(x.t) }), el('span', { className: at ? 'ja' : '', textContent: x.faz })] })),
       el('h3', { textContent: 'Vida social' }), ...Object.entries(m.laços).map(([id, t]) => linhaIA(id, t)), botao('iadesf', certeza == 'i' ? 'Toque de novo' : 'Desfazer amizade', confirmar('i', iaPedir(m.id)), 'sec'));
     return it;

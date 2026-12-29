@@ -27,3 +27,7 @@ O primeiro protótipo, em forma de jogo, está no histórico do git.
 
 `avatar.js` desenha o avatar em SVG a partir de um código de nove letras. O código fica no campo `foto`, com um prefixo próprio, e a imagem é feita no aparelho: nada é enviado nem baixado.
  O básico é grátis; os outros itens custam 1 ou 2 rubis e ficam em `itens`, na carteira. O servidor confere a compra, mas ainda não confere se o avatar usado só tem itens comprados: fazer isso antes de vender rubis.
+
+## Marcar lugares
+
+`opcoes-lugar.js` tem a lista de lugares que a pessoa marca à mão; ela também pode escrever outro. Tudo fica só no aparelho.

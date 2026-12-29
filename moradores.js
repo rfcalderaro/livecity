@@ -1,8 +1,8 @@
 // Moradores de IA: personagens de teste, com casa, trabalho, horários e amigos. Não são pessoas nem usam o servidor:
 // a posição é calculada pela hora de Brasília, então todo mundo vê a mesma cena ao mesmo tempo.
 // Ruas em moradores-ruas.js, geradas por ferramentas/ruas.py (dados © OpenStreetMap, via Overture Maps).
-import { LUGARES, RUAS } from './moradores-ruas.js?v=11';
-import { AV, PARTES, codigo } from './avatar.js?v=11';
+import { LUGARES, RUAS } from './moradores-ruas.js?v=12';
+import { AV, PARTES, codigo } from './avatar.js?v=12';
 
 export const NOMES = { casaT: 'casa', casaC: 'casa', casaL: 'casa', casaB: 'casa', casaR: 'casa', casaS: 'casa', casaD: 'casa', casaI: 'casa', casaO: 'casa', clinica: 'a clínica', vet: 'a clínica veterinária', calcadao: 'o calçadão', lanchonete: 'a lanchonete', estudio: 'o estúdio de música', padaria: 'a padaria', academia: 'a academia', escola: 'a escola', biblioteca: 'a biblioteca', cafe: 'o café', faculdade: 'a faculdade', praca: 'a praça', teatro: 'o teatro', bar: 'o bar', mercado: 'o mercado', campo: 'o campo de futebol' };
 // Cada parada: hora em que sai para lá, lugar e o que faz. d: 1 a 5 são dias úteis, 6 sábado, 0 domingo.

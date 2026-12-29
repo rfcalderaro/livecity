@@ -2,14 +2,15 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=11';
+import * as F from './vendor/firebase.js?v=12';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=11';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=11';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=11';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=11';
-import { REDES, OK, usuario } from './redes.js?v=11';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=11';
+import { improprio, temLink } from './moderacao.js?v=12';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=12';
+import { achar, existe } from './opcoes-lugar.js?v=12';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=12';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=12';
+import { REDES, OK, usuario } from './redes.js?v=12';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=12';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -439,7 +440,9 @@ function recebeDisc(x) { disc = x; prova = null; guarda.set('lc_prova', null); u
 // ---- Lugares: visitas e trabalho ficam só neste aparelho, separados por conta
 let lug = null, mapaLug = null, buscando = false, semBusca = 0;
 const FIXOS = [['casa', 'Sua casa', 'Minha casa é aqui', 'Esquecer minha casa'], ['trabalho', 'Seu trabalho', 'Meu trabalho é aqui', 'Esquecer meu trabalho']];
-const VAZIO = () => ({ ligado: false, casa: null, trabalho: null, visitas: [] });
+const VAZIO = () => ({ ligado: false, casa: null, trabalho: null, visitas: [], marcados: [] });
+const nomeTipo = t => Object.hasOwn(TIPOS_LUGAR, t) ? TIPOS_LUGAR[t] : t; // lugar marcado à mão usa o próprio nome como tipo
+let buscaLug = '';
 function meus() { if (lug?.uid != user.uid) { lug = { ...VAZIO(), uid: user.uid }; try { Object.assign(lug, JSON.parse(guarda.get('lc_lugares_' + user.uid)) || {}) } catch { } } return lug }
 const guardarLug = () => guarda.set('lc_lugares_' + user.uid, JSON.stringify(lug));
 async function procurar() {
@@ -453,12 +456,18 @@ async function procurar() {
 }
 function proximos(max) {
   if (!user || !minha) return []; const l = mapaLug?.k == cela(minha).join() ? mapaLug.l : [];
-  return perto([...FIXOS.flatMap(([id, nome]) => { const t = meus()[id]; return t ? [{ id, tipo: id, nome, c: [t.lat, t.lng, t.lat, t.lng] }] : [] }), ...l], minha, dist, max);
+  return perto([...FIXOS.flatMap(([id, nome]) => { const t = meus()[id]; return t ? [{ id, tipo: id, nome, c: [t.lat, t.lng, t.lat, t.lng] }] : [] }), ...meus().marcados.map(x => ({ ...x, c: [x.lat, x.lng, x.lat, x.lng] })), ...l], minha, dist, max);
 }
 const jaFoi = l => meus().visitas.some(v => v.id == l.id && Date.now() - v.em < 4 * 3600000);
 const palpite = () => {
-  if (!user || !minha || !meus().ligado || minha.prec > 100) return null; const l = proximos(30 + Math.min(minha.prec, 30));
+  if (!user || !minha || minha.prec > 100) return null; const l = proximos(30 + Math.min(minha.prec, 30));
   return l.find(x => x.tipo == 'casa') || l.find(x => !jaFoi(x)); // em casa não sugere os vizinhos
+};
+const marcar = nome => {
+  const m = meus(), aqui = { lat: minha.lat, lng: minha.lng }, fixo = { Casa: 'casa', Trabalho: 'trabalho' }[nome]; let l;
+  if (fixo) { m[fixo] = aqui; l = { id: fixo, tipo: fixo, nome: FIXOS.find(f => f[0] == fixo)[1] } }
+  else if (!(l = m.marcados.find(x => x.nome == nome && dist(x, minha) < 60))) { l = { id: 'm' + Date.now(), tipo: Object.keys(TIPOS_LUGAR).find(k => TIPOS_LUGAR[k] == nome) || nome, nome, ...aqui }; m.marcados = [l, ...m.marcados].slice(0, 100) }
+  if (fixo != 'casa') visitar(l)(); guardarLug(); ir('lugares');
 };
 const visitar = l => () => { const m = meus(); if (!jaFoi(l)) m.visitas = [{ id: l.id, tipo: l.tipo, nome: l.nome, em: Date.now() }, ...m.visitas].slice(0, 300); guardarLug(); pintar() };
 const ligarLug = () => { meus().ligado = true; guardarLug(); semBusca = 0; if (watch == null) gps(); procurar(); pintar() };
@@ -546,17 +555,25 @@ const TELAS = {
   },
   lugares: () => {
     const m = meus(), it = [cab('Onde você está?', 'Suas visitas ficam só neste celular. Ninguém mais vê.')];
-    if (!m.ligado) return [...it, p('O LiveCity procura mercados, academias, shoppings e outros lugares por perto no OpenStreetMap. Para isso, envia só a sua região, nunca o ponto exato.'), botao('lliga', 'Reconhecer lugares', ligarLug)];
     const l = proximos(150).slice(0, 5);
     if (!minha) it.push(p('Procurando sua localização…'), ...watch == null ? [botao('lgps', 'Ligar localização', ligarLug)] : []);
-    else if (l.length) it.push(...l.map((x, i) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome }), el('small', { textContent: `${TIPOS_LUGAR[x.tipo]}, ${x.d < 10 ? 'aqui' : 'a ' + mostraDist(x.d)}` })), x.tipo == 'casa' ? el('small', { textContent: x.d < 60 ? 'Você está em casa' : '' }) : jaFoi(x) ? el('small', { textContent: 'Visitado' }) : botao('l' + i, 'Estou aqui', visitar(x), i ? 'sec' : 'pri'))));
-    else it.push(p(buscando ? 'Procurando lugares por perto…' : Date.now() < semBusca ? 'A busca de lugares falhou. Tentamos de novo em 1 minuto.' : 'Nenhum mercado, academia ou shopping conhecido por perto.'));
+    else if (l.length) it.push(...l.map((x, i) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome }), el('small', { textContent: maiusc(`${nomeTipo(x.tipo) == x.nome ? '' : nomeTipo(x.tipo) + ', '}${x.d < 10 ? 'aqui' : 'a ' + mostraDist(x.d)}`) })), x.tipo == 'casa' ? el('small', { textContent: x.d < 60 ? 'Você está em casa' : '' }) : jaFoi(x) ? el('small', { textContent: 'Visitado' }) : botao('l' + i, 'Estou aqui', visitar(x), i ? 'sec' : 'pri'))));
+    else if (m.ligado) it.push(p(buscando ? 'Procurando lugares por perto…' : Date.now() < semBusca ? 'A busca de lugares falhou. Tentamos de novo em 1 minuto.' : 'Nenhum mercado, academia ou shopping conhecido por perto.'));
+    if (minha) it.push(botao('lmarca', 'Marcar onde estou', () => { ir('marcar'); buscaLug = ''; pintar() }, l.length ? 'sec' : 'pri'));
+    if (!m.ligado) it.push(p('Se quiser, o LiveCity também acha mercados, academias, shoppings e outros lugares por perto no OpenStreetMap. Para isso, envia só a sua região, nunca o ponto exato.'), botao('lliga', 'Reconhecer lugares', ligarLug, 'sec'));
     if (minha) for (const [k, , txt] of FIXOS) if (!m[k]) it.push(botao('l' + k, certeza == k ? 'Toque de novo para marcar aqui' : txt, confirmar(k, () => { m[k] = { lat: minha.lat, lng: minha.lng }; guardarLug(); pintar() }), 'sec'));
-    const mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0); const n = {}; for (const v of m.visitas) if (v.em >= mes) n[v.tipo] = (n[v.tipo] || 0) + 1;
-    if (Object.keys(n).length) it.push(el('h3', { textContent: 'Este mês' }), p(Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, q]) => `${TIPOS_LUGAR[t]}: ${q}`).join(' · ')));
+    const mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0); const n = Object.create(null); for (const v of m.visitas) if (v.em >= mes) n[v.tipo] = (n[v.tipo] || 0) + 1;
+    if (Object.keys(n).length) it.push(el('h3', { textContent: 'Este mês' }), p(Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, q]) => `${nomeTipo(t)}: ${q}`).join(' · ')));
     if (m.visitas.length) it.push(el('h3', { textContent: 'Últimas visitas' }), ...m.visitas.slice(0, 5).map(v => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: v.nome })), el('small', { textContent: dia(v.em) }))));
     for (const [k, , , txt] of FIXOS) if (m[k]) it.push(botao('q' + k, txt, () => { m[k] = null; guardarLug(); pintar() }, 'sec'));
-    it.push(botao('lapaga', certeza == 'l' ? 'Toque de novo para apagar' : 'Desligar e apagar tudo', confirmar('l', () => { guarda.set('lc_lugares_' + user.uid, null); guarda.set('lc_mapa', null); lug = mapaLug = null; ir('') }), 'per')); return it;
+    if (m.marcados.length) it.push(el('h3', { textContent: 'Lugares que você marcou' }), ...m.marcados.map(x => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome })), botao('x' + x.id, certeza == x.id ? 'Toque de novo' : 'Esquecer', confirmar(x.id, () => { m.marcados = m.marcados.filter(y => y != x); guardarLug(); pintar() }), 'sec'))));
+    if (m.ligado || m.casa || m.trabalho || m.visitas.length || m.marcados.length) it.push(botao('lapaga', certeza == 'l' ? 'Toque de novo para apagar' : 'Desligar e apagar tudo', confirmar('l', () => { guarda.set('lc_lugares_' + user.uid, null); guarda.set('lc_mapa', null); lug = mapaLug = null; ir('') }), 'per')); return it;
+  },
+  marcar: () => {
+    const v = voltar(() => ir('lugares')); if (!minha) return [cab('Marcar onde estou', '', v), p('Procurando sua localização…')];
+    const m = meus(), b = junta(buscaLug), op = o => { const k = { Casa: 'casa', Trabalho: 'trabalho' }[o], muda = k && m[k] && dist(m[k], minha) > 60; return botao('mk' + o.replace(/\W/g, '_'), certeza == o ? `Mudar ${k} para cá?` : o, muda ? confirmar(o, () => marcar(o)) : () => marcar(o), 'esc') };
+    return [cab('Marcar onde estou', 'Fica só neste celular. Ninguém mais vê.', v), el('input', { id: 'mbusca', className: 'txt', maxLength: 40, autocomplete: 'off', ariaLabel: 'Procurar ou escrever o lugar', placeholder: 'Procure ou escreva qualquer lugar', value: buscaLug, oninput: e => { buscaLug = e.target.value; certeza = null; pintar() } }),
+      ...b && !existe(b) ? [botao('mlivre', `Marcar “${b}”`, () => marcar(b))] : [], ...achar(b).flatMap(([g, l]) => [el('h3', { textContent: g }), el('div', { className: 'partes' }, ...l.map(op))])];
   },
   mural: () => {
     rascP ??= { texto: '', para: 'amigos' }; const it = [cab('Mural')], nv = novidades();

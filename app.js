@@ -1,20 +1,20 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=38';
-import * as F from './vendor/firebase.js?v=38';
+import cfg from './firebase-config.js?v=39';
+import * as F from './vendor/firebase.js?v=39';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=38';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=38';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=38';
-import { achar, existe } from './opcoes-lugar.js?v=38';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=38';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=38';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=38';
-import { cena } from './cenas.js?v=38';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes } from './nativo.js?v=38';
-import { REDES, OK, usuario } from './redes.js?v=38';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=38';
+import { improprio, temLink } from './moderacao.js?v=39';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=39';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=39';
+import { achar, existe } from './opcoes-lugar.js?v=39';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=39';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=39';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=39';
+import { cena } from './cenas.js?v=39';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora } from './nativo.js?v=39';
+import { REDES, OK, usuario } from './redes.js?v=39';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=39';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -515,6 +515,8 @@ function fazendo() {
   const { trabalho: t, casa } = meus(); if (!t?.nome || !t.mostra || !minha || minha.prec > 300) return '';
   const d = dist(t, minha); return d < 400 && !(casa && dist(casa, minha) < d) ? fraseTrab(t) : '';
 }
+const ehAgora = v => !!v?.isEqual?.(F.serverTimestamp());
+const grava = async (r, d) => NATIVO && document.hidden ? gravarFora(cfg.projectId, r.path, d, ehAgora, await user.getIdToken()) : F.setDoc(r, d);
 function publicar() {
   if (user && minha && modo == 'nada') aparelho(Date.now());
   if (!user || !minha || modo == 'nada' || !temNome()) return;
@@ -523,7 +525,7 @@ function publicar() {
   const ruim = e => { falha(e); pintar() }; // tenta de novo no próximo intervalo, nunca em seguida
   if (some != someAntes) { someAntes = some; if (some) { F.deleteDoc(F.doc(db, 'publico', user.uid)).catch(ruim); ultArea = null; if (some == 2) { F.deleteDoc(F.doc(db, 'exato', user.uid)).catch(ruim); ultExato = null } } }
   aparelho(t);
-  const extra = (r, d, x) => Object.keys(x).length ? F.setDoc(r, { ...d, ...x }).catch(e => { if (e.code != 'permission-denied') throw e; semExtra = true; return F.setDoc(r, d) }) : F.setDoc(r, d); // regras antigas não aceitam os campos novos
+  const extra = (r, d, x) => Object.keys(x).length ? grava(r, { ...d, ...x }).catch(e => { if (e.code != 'permission-denied') throw e; semExtra = true; return grava(r, d) }) : grava(r, d); // regras antigas não aceitam os campos novos
   if (some < 2 && (!ultExato || t - ultExato.t > 30000 || t - ultExato.t > 8000 && dist(ultExato, minha) > 8)) {
     ultExato = { ...minha, t }; const faz = semExtra ? '' : fazendo(), n = descobertos().size;
     extra(F.doc(db, 'exato', user.uid), { ...base, lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec) }, { ...comum, ...faz ? { faz } : {}, ...n && !semExtra ? { q: n } : {} }).catch(ruim);
@@ -531,7 +533,7 @@ function publicar() {
   const a = { lat: arred(minha.lat), lng: arred(minha.lng) }, ponto = !semExtra && guarda.get('lc_todos') == user.uid;
   if (!some && modo == 'todos' && (!ultArea || t - ultArea.t > (ponto ? 30000 : 120000) || t - ultArea.t > 8000 && (ponto ? dist(ultArea, minha) > 8 : a.lat != ultArea.lat || a.lng != ultArea.lng))) {
     ultArea = { ...ponto ? minha : a, t };
-    F.setDoc(F.doc(db, 'publico', user.uid), ponto ? { ...base, lat: minha.lat, lng: minha.lng, prec: Math.max(1, Math.round(minha.prec)), ...comum } : { ...base, ...a, ...comum }).catch(e => { if (e.code != 'permission-denied') throw e; semExtra = true; return F.setDoc(F.doc(db, 'publico', user.uid), { ...base, ...a }) }).catch(ruim); // regras antigas só aceitam a área
+    grava(F.doc(db, 'publico', user.uid), ponto ? { ...base, lat: minha.lat, lng: minha.lng, prec: Math.max(1, Math.round(minha.prec)), ...comum } : { ...base, ...a, ...comum }).catch(e => { if (e.code != 'permission-denied') throw e; semExtra = true; return grava(F.doc(db, 'publico', user.uid), { ...base, ...a }) }).catch(ruim); // regras antigas só aceitam a área
   }
 }
 // Status, prazo e lugares escondidos: ficam no aparelho; só o status e o prazo vão junto com a posição
@@ -605,7 +607,7 @@ let ultAp = 0, aparelhos = null, apA = null;
 const idAp = () => { let i = guarda.get('lc_aparelho'); if (!/^[a-z0-9]{6,16}$/.test(i || '')) guarda.set('lc_aparelho', i = Math.random().toString(36).slice(2, 12).padEnd(6, '0')); return user.uid + '_' + i };
 const apLigado = () => guarda.get('lc_achar') == user.uid;
 const nomeAp = () => { const a = navigator.userAgent; return /iPhone/.test(a) ? 'iPhone' : /iPad/.test(a) ? 'iPad' : /Android/.test(a) ? 'Celular Android' : /Windows/.test(a) ? 'Computador Windows' : /Mac/.test(a) ? 'Mac' : 'Outro aparelho' };
-const salvarAp = () => F.setDoc(F.doc(db, 'aparelhos', idAp()), { uid: user.uid, nome: nomeAp(), lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec), em: F.serverTimestamp(), ...bateria == null ? {} : { bat: bateria } });
+const salvarAp = () => grava(F.doc(db, 'aparelhos', idAp()), { uid: user.uid, nome: nomeAp(), lat: minha.lat, lng: minha.lng, prec: Math.round(minha.prec), em: F.serverTimestamp(), ...bateria == null ? {} : { bat: bateria } });
 function aparelho(t) { if (!apLigado() || t - ultAp < 60000) return; ultAp = t; salvarAp().catch(e => console.warn(e)) }
 async function verAps() { try { const s = await F.getDocs(F.query(F.collection(db, 'aparelhos'), F.where('uid', '==', user.uid))); aparelhos = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => Number.isFinite(d.lat) && Number.isFinite(d.lng)).sort((a, b) => quando(b.em) - quando(a.em)) } catch (e) { falha(e); aparelhos = [] } pintar() }
 const irAchar = () => { ir('achar'); aparelhos = null; if (watch == null && apLigado()) gps(); verAps() };
@@ -746,7 +748,7 @@ async function mandarPassos() {
   if (!vis && !c.sos) return F.deleteDoc(r);
   const d = { para, l: vis && para == c.para ? c.l : [], em: F.serverTimestamp() }; if (bateria != null) d.bat = batEnv = bateria;
   if (c.sos) d.sos = { lat: c.sos.lat, lng: c.sos.lng, em: F.serverTimestamp() };
-  await F.setDoc(r, d);
+  await grava(r, d);
 }
 const mandarQuieto = () => mandarPassos().catch(e => console.warn(e));
 function anotar(txt) {

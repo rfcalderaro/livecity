@@ -1,9 +1,9 @@
 // Moradores de IA: personagens de teste, com casa, trabalho, horários e amigos. Não são pessoas nem usam o servidor:
 // a posição é calculada pela hora de Brasília, então todo mundo vê a mesma cena ao mesmo tempo.
 // Ruas em moradores-ruas.js, geradas por ferramentas/ruas.py (dados © OpenStreetMap, via Overture Maps).
-import { LUGARES, RUAS } from './moradores-ruas.js?v=38';
+import { LUGARES, RUAS } from './moradores-ruas.js?v=39';
 export { LUGARES };
-import { AV, PARTES, codigo } from './avatar.js?v=38';
+import { AV, PARTES, codigo } from './avatar.js?v=39';
 
 // Lugares reais do bairro (Overture Maps): nome, artigo, tipo no modo Maps e a palavra genérica usada nas agendas. As casas são inventadas.
 export const REAIS = {

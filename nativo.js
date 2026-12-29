@@ -17,3 +17,12 @@ export function seguir(chegou, falhou) {
 }
 export function parar() { vez++; const id = atual; atual = null; if (id) Promise.resolve(id).then(i => C.nativePromise('BackgroundGeolocation', 'removeWatcher', { id: i })).catch(() => { }) }
 export const ajustes = () => C.nativePromise('BackgroundGeolocation', 'openSettings', {}).catch(() => { });
+// Com o app em segundo plano, o Android segura a rede da página depois de 5 minutos. A posição então vai pela rede do próprio celular, pela API REST do Firestore, com as mesmas regras de acesso
+const campo = v => v === null ? { nullValue: null } : typeof v == 'boolean' ? { booleanValue: v } : typeof v == 'number' ? Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v } : v instanceof Date ? { timestampValue: v.toISOString() } : Array.isArray(v) ? { arrayValue: { values: v.map(campo) } } : typeof v == 'object' ? { mapValue: { fields: campos(v) } } : { stringValue: String(v) };
+const campos = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, campo(v)]));
+export async function gravarFora(projeto, caminho, dados, ehAgora, token) {
+  const horas = [], limpo = (o, pre) => Object.fromEntries(Object.entries(o).flatMap(([k, v]) => ehAgora(v) ? (horas.push(pre + k), []) : [[k, v && typeof v == 'object' && !Array.isArray(v) && !(v instanceof Date) ? limpo(v, pre + k + '.') : v]]));
+  const base = `projects/${projeto}/databases/(default)/documents`, update = { name: `${base}/${caminho}`, fields: campos(limpo(dados, '')) };
+  const r = await C.nativePromise('CapacitorHttp', 'request', { method: 'POST', url: `https://firestore.googleapis.com/v1/${base}:commit`, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, connectTimeout: 15000, readTimeout: 15000, data: { writes: [{ update, updateTransforms: horas.map(fieldPath => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })) }] } });
+  if (r.status != 200) throw Object.assign(Error('Firestore ' + r.status), { code: r.status == 403 ? 'permission-denied' : 'unavailable' });
+}

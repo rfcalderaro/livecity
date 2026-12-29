@@ -71,3 +71,5 @@ label{font-weight:600;display:grid;gap:6px}#nome,.txt{width:100%;height:50px;bor
 /* Moradores de IA */
 .ia{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--mut);color:var(--bg);font:700 11px/17px Figtree,system-ui,sans-serif;vertical-align:1px}.pino .morador .foto{border-style:dashed;border-color:var(--bg)}.pino .morador .ia{margin-left:5px;padding:0 4px;font-size:10px;line-height:14px}.pino .dorme{opacity:.6}
 .rotina{display:grid;grid-template-columns:52px 1fr;gap:8px 6px;align-items:baseline}.rotina small{color:var(--mut)}.rotina .ja{font-weight:700}
+#longe{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 72px);left:50%;transform:translateX(-50%);width:max-content;padding:8px 14px;border-radius:18px;background:var(--bg);box-shadow:0 2px 12px #0003;font-size:15px;font-weight:600;pointer-events:none}
+.pino .foto{position:relative}.pino .on .foto::after{content:'';position:absolute;right:-3px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:var(--ok);border:2.500px solid var(--bg)}

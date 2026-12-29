@@ -1,10 +1,11 @@
 # Gera moradores-ruas.js. Precisa de pyarrow e shapely. Uso: python3 ferramentas/ruas.py
 # Baixa as ruas do Overture Maps (dados © OpenStreetMap, licença ODbL) e calcula os caminhos a pé entre os lugares.
-import heapq, json, math, re, os, pickle, collections
+import heapq, json, math, os, subprocess, pickle, collections
 import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as fs, shapely.wkb, shapely.geometry as sg
 AQUI = os.path.dirname(os.path.abspath(__file__)); W, S, E, N = -43.600, -22.935, -43.535, -22.880
 LUGARES = dict(casaT=(-22.8975, -43.5505), casaC=(-22.9140, -43.5665), casaL=(-22.9125, -43.5510), casaB=(-22.8930, -43.5680), padaria=(-22.9000, -43.5590), academia=(-22.9080, -43.5640),
-  escola=(-22.9075, -43.5530), biblioteca=(-22.9055, -43.5614), cafe=(-22.9035, -43.5576), faculdade=(-22.9050, -43.5540), praca=(-22.9019, -43.5490), teatro=(-22.8984, -43.5634), bar=(-22.9011, -43.5672), mercado=(-22.8990, -43.5560), campo=(-22.9016, -43.5465))
+  escola=(-22.9075, -43.5530), biblioteca=(-22.9055, -43.5614), cafe=(-22.9035, -43.5576), faculdade=(-22.9050, -43.5540), praca=(-22.9019, -43.5490), teatro=(-22.8984, -43.5634), bar=(-22.9011, -43.5672), mercado=(-22.8990, -43.5560), campo=(-22.9016, -43.5465),
+  casaR=(-22.8965, -43.5455), casaS=(-22.9040, -43.5710), casaD=(-22.9200, -43.5650), casaI=(-22.9210, -43.5520), casaO=(-22.8950, -43.5740), clinica=(-22.8962, -43.5640), vet=(-22.9170, -43.5585), calcadao=(-22.9025, -43.5615), lanchonete=(-22.9068, -43.5590), estudio=(-22.9150, -43.5720))
 cache = '/tmp/ov/r.pkl'
 if os.path.exists(cache): R = pickle.load(open(cache, 'rb'))
 else:
@@ -38,13 +39,8 @@ def caminho(a, b):
   l = [b]
   while l[-1] != a: l.append(V[l[-1]])
   return l[::-1]
-js = open(os.path.join(AQUI, '..', 'moradores.js')).read(); pares = set()
-for m in re.finditer(r"casa: '(\w+)'.*?dias: \{(.*?)\]\] \}", js, re.S):
-  P = "['04:35', 'padaria', ''], ['13:10', 'casaT', '']"
-  todos = [re.findall(r"\['[\d:]+', '(\w+)'", x) for x in re.findall(r"(?:u|\d): \[(.*?)\]\](?=, \d: | ?$|,? ?\})", (m[2] + ']]').replace('...PADEIRA', P))]
-  for l in todos:
-    l = [m[1], *l, m[1]]
-    pares |= {tuple(sorted(x)) for x in zip(l, l[1:]) if x[0] != x[1]}
+node = "import('./moradores.js').then(({ MORADORES, agenda }) => { const s = new Set(); for (const m of MORADORES) for (let d = 20000; d < 20008; d++) { const l = [agenda(m, d - 1).at(-1), ...agenda(m, d)]; for (let i = 1; i < l.length; i++) if (l[i].onde != l[i - 1].onde) s.add([l[i].onde, l[i - 1].onde].sort().join('>')) } console.log([...s].join('\\n')) })"
+pares = [tuple(x.split('>')) for x in subprocess.run(['node', '-e', node], cwd=os.path.join(AQUI, '..'), capture_output=True, text=True, check=True).stdout.split()]
 RUAS = {}
 for a, b in sorted(pares):
   l = caminho(no[a], no[b]); s = [(y, x) for x, y in sg.LineString([(y, x) for x, y in l]).simplify(0.00002).coords]

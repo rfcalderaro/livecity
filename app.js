@@ -1,19 +1,19 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=36';
-import * as F from './vendor/firebase.js?v=36';
+import cfg from './firebase-config.js?v=37';
+import * as F from './vendor/firebase.js?v=37';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=36';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=36';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=36';
-import { achar, existe } from './opcoes-lugar.js?v=36';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=36';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=36';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=36';
-import { cena } from './cenas.js?v=36';
-import { REDES, OK, usuario } from './redes.js?v=36';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=36';
+import { improprio, temLink } from './moderacao.js?v=37';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=37';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=37';
+import { achar, existe } from './opcoes-lugar.js?v=37';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=37';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=37';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=37';
+import { cena } from './cenas.js?v=37';
+import { REDES, OK, usuario } from './redes.js?v=37';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=37';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -32,6 +32,7 @@ let disc = null, discLido = false, prova = null, redes = null, rascR = null, car
 let modo = 'nada', tela = 'entrar', sel = null, certeza = null, rasc = null, ultExato = null, ultArea = null, pintado = '';
 let publico = new Map(), exatos = new Map(), amizades = new Map(), ouvintes = [], ouvExato = new Map();
 const codigoC = /^#criador=([a-f0-9-]{20,60})$/.exec(location.hash)?.[1]; try { if (codigoC) sessionStorage.setItem('lc_criador', codigoC) } catch { }
+const convC = /^#com=([\w-]{3,80})$/.exec(location.hash)?.[1]; if (convC) guarda.set('lc_convite', convC);
 if (location.hash) history.replaceState(null, '', location.pathname);
 let perfil = { nome: '', cor: CORES[3], foto: true };
 try { perfil = { ...perfil, ...JSON.parse(guarda.get('lc_perfil') || '{}') } } catch { }
@@ -431,7 +432,15 @@ const apagarConta = tentar(async () => {
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
 });
-const irCom = (t, c, top) => { ir(t); comA = c; topA = top || null; pintar() };
+let menuC = '', copiou = '';
+const convidarCom = c => async () => {
+  const url = `${location.origin}${location.pathname}#com=${c.id}`;
+  if (navigator.share) return navigator.share({ title: c.nome, text: `Entre na comunidade "${c.nome}" no LiveCity.`, url }).catch(() => { });
+  try { await navigator.clipboard.writeText(url); copiou = c.id; pintar(); setTimeout(() => { copiou = ''; pintar() }, 5000) } catch { erro = 'Não consegui copiar o link.'; pintar() }
+};
+// Link de convite: abre a comunidade depois que a pessoa entra e termina o cadastro
+function abrirConvite() { const c = guarda.get('lc_convite'); if (!c || !user || !temNome() || pede() || tela) return; guarda.set('lc_convite', null); irCom('com', c) }
+const irCom = (t, c, top) => { menuC = ''; ir(t); comA = c; topA = top || null; pintar() };
 // Comunidade do bairro guarda só a região (~2 km), nunca o ponto de quem criou
 const regiao = q => ({ lat: Math.round(q.lat * 50) / 50, lng: Math.round(q.lng * 50) / 50 });
 const distCom = c => minha && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? dist(minha, c) : Infinity;
@@ -857,15 +866,18 @@ function agrupar() {
 const pedidos = () => [...amizades].filter(([, a]) => a.status == 'pendente' && a.de != user.uid);
 const quemE = u => ({ ...pessoa(u) || perfis.get(u) || { nome: nomeDe(u), cor: CORES[3] }, uid: u }), euFoto = () => ({ ...euPessoa(), uid: user?.uid });
 const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), ...extra ? [extra] : [], redondo(SVG_X, 'fechar', 'Fechar', () => { const v = volta || (tela == 'minhaloja' ? ['config', comA, topA, postA, convA] : null); ir(''); if (v) { [tela, comA, topA, postA, convA] = v; pintar() } }));
-const situacao = x => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? 'Fora do mapa agora' : x.exato ? [x.st, x.faz, d && 'a ' + d, 'atualizado ' + ha(x.em)].filter(Boolean).join(', ') : d ? `por perto, a cerca de ${d}` : 'área aproximada' };
+const situacao = (x, semSt) => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? 'Fora do mapa agora' : x.exato ? [!semSt && x.st, x.faz, d && 'a ' + d, 'atualizado ' + ha(x.em)].filter(Boolean).join(', ') : d ? `por perto, a cerca de ${d}` : 'área aproximada' };
 const maiusc = t => t.charAt(0).toUpperCase() + t.slice(1);
 
-const ICONES = { conversa: 'M4 5h16v11H10l-4 4v-4H4Z', mural: 'M4 5h16v14H4ZM8 10h8M8 14h5', grupo: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.100.8 3.500 2.700 3.500 5.500', rede: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17', coracao: 'M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15 12 20 12 20Z', mais: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20.500c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500', mapa: 'M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21ZM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z', gota: 'M12 18.500C8.200 14.500 5.500 11.900 5.500 8.500a6.500 6.500 0 0 1 13 0c0 3.400-2.700 6-6.500 10ZM9 8.500a3 3 0 0 1 3-3M7.500 21.500h9', gema: 'M7 4h10l4 5.500L12 20 3 9.500ZM3 9.500h18M9 9.500 12 20l3-10.500', relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.500 2' };
+const ICONES = { sino: 'M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15ZM10 21h4', olho: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z', passos: 'M5 19h5a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h9M14.500 4 17.500 7l-3 3', casa: 'M4 11 12 4l8 7v9h-5.500v-5.500h-5V20H4Z', celular: 'M8 3h8a1.500 1.500 0 0 1 1.500 1.500v15A1.500 1.500 0 0 1 16 21H8a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 8 3ZM11 18h2', escudo: 'M12 3.500 19 6v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6ZM12 8.500v4M12 15.500v.1', loja: 'M4.500 11v9h15v-9M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM10 20v-5h4v5', certo: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.500l2.800 2.800L16 9.500', tema: 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z', idioma: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3.500 6 3.500 9s-.5 6-3.500 9c-3-3-3.500-6-3.500-9S9 6 12 3Z', ia: 'M6 8h12v10H6ZM12 8V4.500M9.500 12.500v1M14.500 12.500v1M3.500 12v3M20.500 12v3', livro: 'M5 4.500h10.500A3.500 3.500 0 0 1 19 8v12H8a3 3 0 0 1-3-3ZM5 17a3 3 0 0 1 3-3h11', ajuda: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.500v.1', cadeado: 'M6 11h12v9H6ZM8.500 11V8a3.500 3.500 0 0 1 7 0v3', papel: 'M6 3.500h8l4 4v13H6ZM14 3.500v4h4M9 12h6M9 16h6', bloqueio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM5.700 5.700l12.600 12.600', conversa: 'M4 5h16v11H10l-4 4v-4H4Z', mural: 'M4 5h16v14H4ZM8 10h8M8 14h5', grupo: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.100.8 3.500 2.700 3.500 5.500', rede: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700L12 17', coracao: 'M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15 12 20 12 20Z', mais: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20.500c0-4 3.500-6.500 8-6.500s8 2.500 8 6.500', mapa: 'M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21ZM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z', gota: 'M12 18.500C8.200 14.500 5.500 11.900 5.500 8.500a6.500 6.500 0 0 1 13 0c0 3.400-2.700 6-6.500 10ZM9 8.500a3 3 0 0 1 3-3M7.500 21.500h9', gema: 'M7 4h10l4 5.500L12 20 3 9.500ZM3 9.500h18M9 9.500 12 20l3-10.500', relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3.500 2' };
 const icone = k => { const s = el('i'); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONES[k]}"/></svg>`; return s };
 // Botões do perfil: função abre outra tela; texto abre a parte aqui embaixo
 const teclas = l => el('div', { className: 'teclas' }, ...l.map(([id, ic, t, v]) => { const b = el('button', { id, onclick: typeof v == 'function' ? v : () => { secP = secP == v ? '' : v; certeza = null; pintar() } }, icone(ic), t); if (typeof v == 'string') b.setAttribute('aria-expanded', secP == v); return b }));
 const engrenagem = () => { const b = el('button', { id: 'econf', className: 'x', ariaLabel: 'Configurações', onclick: () => ir('config') }); b.innerHTML = $('bconf').innerHTML; return b };
-const linhaPessoa = u => el('button', { id: 'ab' + u, className: 'linha' + (amizades.get(u)?.status == 'aceita' ? ' am' : ''), onclick: () => abrir(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: (lacoDe(u)?.ok ? LACOS[lacoDe(u).tipo] + ' · ' : '') + maiusc(situacao(pessoa(u))) })));
+const linhaPessoa = u => el('button', { id: 'ab' + u, className: 'linha' + (amizades.get(u)?.status == 'aceita' ? ' am' : ''), onclick: () => abrir(u) }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), ...pessoa(u)?.exato && pessoa(u).st ? [el('small', { className: 'recado', textContent: pessoa(u).st })] : [], el('small', { textContent: (lacoDe(u)?.ok ? LACOS[lacoDe(u).tipo] + ' · ' : '') + maiusc(situacao(pessoa(u), true)) })));
+let verIAs = false; // a lista de moradores de IA começa recolhida
+const listaIA = l => l.length ? [el('button', { id: 'iaabre', className: 'linha opcao dobra', ariaExpanded: String(verIAs), onclick: () => { verIAs = !verIAs; pintar() } }, el('span', {}, el('b', { textContent: 'Moradores de IA (teste)' }), el('small', { textContent: conta(l.length, 'personagem', 'personagens') })), el('i', { textContent: '›' })), ...verIAs ? l.map(m => linhaIA(m.id)) : []] : [];
+const avisoMural = ([x, c, n]) => el('button', { id: 'nv' + x.id, className: 'nova', textContent: `${[c && conta(c, 'curtida nova', 'curtidas novas'), n && conta(n, 'comentário novo', 'comentários novos')].filter(Boolean).join(' e ')} em ${x.texto ? `"${x.texto.slice(0, 30)}${x.texto.length > 30 ? '…' : ''}"` : 'sua foto'}`, onclick: () => irPost(x.id) });
 function novosPedidos() {
   const it = [], ped = pedidos();
   if (ped.length) it.push(el('h3', { textContent: 'Pedidos de amizade' }), ...ped.map(([u]) => el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) })), botao('ac' + u, 'Aceitar', aceitar(u)), botao('re' + u, 'Recusar', apagar(u), 'sec'))));
@@ -880,7 +892,7 @@ const mandarSuporte = unica(async () => {
   try { await F.setDoc(F.doc(db, 'suporte', user.uid + '_' + Math.floor(Date.now() / 36e5)), { uid: user.uid, nome: perfil.nome, texto, em: F.serverTimestamp() }) } catch (e) { if (e.code != 'permission-denied') throw e; console.warn(e); erro = 'Só dá para mandar uma mensagem por hora. Tente de novo mais tarde.'; return }
   rascS = ''; enviado = true;
 });
-const opcao = (id, t, sub, fn) => el('button', { id, className: 'linha opcao', onclick: fn }, el('span', {}, el('b', { textContent: t }), ...sub ? [el('small', { textContent: sub })] : []), el('i', { textContent: '›' }));
+const opcao = (id, t, sub, fn, ic) => el('button', { id, className: 'linha opcao', onclick: fn }, ...ic ? [Object.assign(icone(ic), { className: 'ico' })] : [], el('span', {}, el('b', { textContent: t }), ...sub ? [el('small', { textContent: sub })] : []), el('i', { textContent: '›' }));
 // ---- Busca de pessoas e lugares. O lugar abre no painel do Google; o OpenStreetMap só ajuda a mover o nosso mapa
 let buscaG = '', lugarG = null, pinoG = null;
 const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -1128,7 +1140,7 @@ const TELAS = {
       ...minha && rascP.para == 'todos' ? [el('label', { className: 'chave' }, 'Aparecer no mural do bairro', el('input', { type: 'checkbox', id: 'pbairro', checked: rascP.bairro !== false, onchange: e => { rascP.bairro = e.target.checked; pintar() } }))] : [],
       ...rascP.foto && podeNoMapa() ? [el('label', { className: 'chave' }, 'Pôr a foto no mapa por 24 horas', el('input', { type: 'checkbox', id: 'pmapa', checked: !!rascP.mapa, onchange: e => { rascP.mapa = e.target.checked; pintar() } })), ...rascP.mapa ? [p(meus().casa && dist(meus().casa, minha) < 200 ? 'Você está em casa. Quem vir a foto saberá onde você mora.' : `Aparece no ponto exato onde você está, para ${rascP.para == 'todos' ? 'todos' : 'seus amigos'}.`)] : []] : []));
     it.push(el('div', { className: 'guias' }, ...[[false, 'Recentes'], [true, 'Perto de mim']].map(([v, t]) => { const b = botao(v ? 'muperto' : 'mutodos', t, () => { muralPerto = v; if (v && !minha && watch == null) gps(); pintar() }, ''); b.setAttribute('aria-pressed', muralPerto == v); return b })));
-    for (const [x, c, n] of nv) it.push(el('button', { id: 'nv' + x.id, className: 'nova', textContent: `${[c && conta(c, 'curtida nova', 'curtidas novas'), n && conta(n, 'comentário novo', 'comentários novos')].filter(Boolean).join(' e ')} em ${x.texto ? `"${x.texto.slice(0, 30)}${x.texto.length > 30 ? '…' : ''}"` : 'sua foto'}`, onclick: () => irPost(x.id) }));
+    it.push(...nv.map(avisoMural));
     if (muralPerto && !minha) { it.push(p('Procurando sua localização…')); return it }
     const l = muralPerto ? doPerto() : doMural(); if (muralPerto && !l.length && todosP && meP) it.push(p('Ninguém publicou por aqui ainda. Publique para Todos e apareça para os vizinhos.')); else if (l.length) it.push(...l.map(x => cartao(x))); else if (todosP && meP) it.push(p('Nada por aqui ainda. Que tal publicar a primeira?')); else if (!erro) it.push(p('Carregando…')); return it;
   },
@@ -1179,12 +1191,12 @@ const TELAS = {
   com: () => {
     const v = voltar(() => ir('comunidades')); if (!com) return [cab('Comunidade', '', v), ...erro ? [] : [p('Carregando…')]];
     if (com.sumiu || com.fechada || some(com)) return [cab('Esta comunidade foi encerrada', '', v), ...sou(comA) && !com.sumiu ? [botao('csai', 'Sair da comunidade', entrarSair(com), 'sec')] : []];
-    const dentro = sou(com.id), dono = com.dono == user.uid, it = [cab(com.nome, conta(com.total, 'membro', 'membros'), v)]; if (com.sobre) it.push(el('p', { className: 'dito', textContent: com.sobre }));
-    it.push(el('div', { className: 'dois' }, dentro ? botao('ctop', 'Novo tópico', () => irCom('novotopico', com.id)) : botao('centra', 'Participar', entrarSair(com)), botao('cmemb', 'Ver membros', () => irCom('membros', com.id), 'sec')));
+    const acoes = com.dono == user.uid ? [botao('cfim', certeza == 'c' ? 'Toque de novo para encerrar para todos' : 'Encerrar comunidade', confirmar('c', encerrar(com.id)), 'per')]
+      : [...sou(com.id) ? [botao('csai', certeza == 's' ? 'Toque de novo para sair' : 'Sair da comunidade', confirmar('s', entrarSair(com)), 'per neutro')] : [], botao('cden', certeza == 'c' ? 'Toque de novo para denunciar' : 'Denunciar', confirmar('c', denunciarEm(['comunidades', com.id], com, () => ir('comunidades'))), 'per')];
+    const dentro = sou(com.id), it = [cab(com.nome, conta(com.total, 'membro', 'membros'), v, redondo('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.200"/></svg>', 'cmenu', 'Mais opções', () => { menuC = menuC == com.id ? '' : com.id; certeza = null; pintar() }))]; if (com.sobre) it.push(el('p', { className: 'dito', textContent: com.sobre }));
+    it.push(...menuC == com.id ? [el('div', { className: 'menu' }, ...acoes)] : [], el('div', { className: 'dois' }, ...dentro ? [botao('cconv', 'Convidar', convidarCom(com)), botao('ctop', 'Novo tópico', () => irCom('novotopico', com.id), 'sec')] : [botao('centra', 'Participar', entrarSair(com)), botao('cconv', 'Convidar', convidarCom(com), 'sec')]), ...copiou == com.id ? [p('Link copiado. Cole em uma conversa para convidar.')] : [], opcao('cmemb', 'Membros', conta(com.total, 'pessoa', 'pessoas'), () => irCom('membros', com.id), 'grupo'));
     if (!dentro) it.push(p('Quem participa aparece na lista de membros, e a comunidade aparece no seu perfil.'));
     const l = (tops || []).filter(x => !some(x)); it.push(el('h3', { textContent: 'Tópicos' }), ...l.length ? l.map(x => el('button', { id: 'to' + x.id, className: 'linha', onclick: () => irCom('topico', com.id, x.id) }, el('span', {}, el('b', { textContent: x.titulo }), el('small', { textContent: `${x.nome}, ${conta(x.n, 'resposta', 'respostas')}, ${ha(quando(x.ult))}` })))) : [p(tops ? 'Nenhum tópico ainda.' : 'Carregando…')]);
-    if (dono) it.push(botao('cfim', certeza == 'c' ? 'Toque de novo para encerrar para todos' : 'Encerrar comunidade', confirmar('c', encerrar(com.id)), 'per'));
-    else it.push(...dentro ? [botao('csai', certeza == 's' ? 'Toque de novo para sair' : 'Sair da comunidade', confirmar('s', entrarSair(com)), 'sec')] : [], botao('cden', certeza == 'c' ? 'Toque de novo para denunciar' : 'Denunciar', confirmar('c', denunciarEm(['comunidades', com.id], com, () => ir('comunidades'))), 'per'));
     return it;
   },
   membros: () => [cab('Membros', com?.nome || '', voltar(() => irCom('com', comA))), ...(membros || []).filter(m => amizades.get(m.uid)?.status != 'bloqueada' && !improprio(m.nome)).map(m => {
@@ -1211,7 +1223,7 @@ const TELAS = {
     const it = [cab('Amigos', am.length ? conta(am.length, 'amigo', 'amigos') : '', null, botao('gachar', 'Achar pessoas', () => ir('gente'), 'sec')), opcao('gmov', 'Últimos movimentos', resumoMov(), () => ir('movimentos')), ...novosPedidos()];
     it.push(...am.map(u => el('div', { className: 'par' }, linhaPessoa(u), (b => { b.innerHTML = BALAO; b.ariaLabel = 'Conversar com ' + nomeDe(u); return b })(botao('dm' + u, '', () => irConv(u), 'x')))));
     if (!am.length) it.push(p('Toque em alguém no mapa e peça amizade. Seus amigos ficam aqui.'));
-    if (ias.length) it.push(el('h3', { textContent: 'Moradores de IA (teste)' }), ...ias.map(m => linhaIA(m.id)));
+    it.push(...listaIA(ias));
     return it;
   },
   movimentos: () => {
@@ -1250,10 +1262,16 @@ const TELAS = {
   todosexato: () => [cab('"Todos" agora mostra o ponto exato'), p('Antes, desconhecidos viam só uma área. Agora, qualquer pessoa com login vê exatamente onde você está, inclusive na sua casa.'), botao('texsim', 'Mostrar meu ponto exato a todos', async () => { guarda.set('lc_todos', user.uid); await mudar('todos')(); if (!erro && tela == 'todosexato') ir('') }), botao('texam', 'Mostrar só para amigos', async () => { await mudar('amigos')(); if (!erro && tela == 'todosexato') ir('') }, 'sec'), p('Até você escolher, continua a área aproximada.')],
   config: () => {
     const deC = fn => () => { fn(); volta = ['config', comA, topA, postA, convA] }; // fechar volta para cá
-    const it = [cab('Configurações'), el('h3', { textContent: 'Conta' }), opcao('oeu', 'Editar perfil', perfil.nome, () => ir('eu')), opcao('over', 'Quem pode ver você', { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos' }[modo], deC(() => ir('ver'))), opcao('omov', 'Meus movimentos', meuC().para == 'nada' ? 'Ninguém vê' : `Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos'))), opcao('olug', 'Meus lugares', 'Guardados só neste aparelho', deC(() => ir('lugares'))), opcao('oachar', 'Achar meu celular', apLigado() ? 'Ligado neste aparelho' : 'Desligado neste aparelho', deC(irAchar)), opcao('osos', 'SOS', 'Pedir ajuda à família', deC(() => irSos())), ...minhaL === undefined ? [] : [opcao('oloja', 'Minha loja', minhaL ? minhaL.nome : 'Coloque seu comércio no mapa', deC(irMinhaLoja))], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', 'Lojas do bairro', todasL ? `${pendentes().length} para aprovar` : 'Aprovar e renovar', irAprovar)] : [],
-      el('h3', { textContent: 'Aplicativo' }), opcao('otema', 'Aparência', { claro: 'Claro', escuro: 'Escuro' }[guarda.get('lc_tema')] || 'Automático', () => ir('tema')), opcao('oidioma', 'Idioma', 'Português', () => ir('idioma')), el('label', { className: 'chave' }, 'Mostrar moradores de IA', el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } })),
-      el('h3', { textContent: 'Ajuda' }), opcao('otuto', 'Tutorial', 'Como usar em 6 passos', () => { passo = 0; ir('tutorial') }), opcao('oajuda', 'Perguntas frequentes', '', () => ir('ajuda')), opcao('osup', 'Falar com o suporte', '', () => { enviado = false; ir('suporte') }), opcao('opriv', 'Política de privacidade', '', () => { location.href = 'privacidade.html' }), opcao('oterm', 'Termos de uso', '', () => { location.href = 'termos.html' })];
-    const bl = [...amizades].filter(([, a]) => a.status == 'bloqueada' && a.por == user.uid); if (bl.length) it.push(el('h3', { textContent: 'Pessoas bloqueadas' }), ...bl.map(([u]) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: nomeDe(u) })), botao('de' + u, 'Desbloquear', apagar(u), 'sec'))));
+    const sec = (t, ...l) => l.length ? [el('h3', { textContent: t }), el('div', { className: 'bloco' }, ...l)] : [], bl = [...amizades].filter(([, a]) => a.status == 'bloqueada' && a.por == user.uid);
+    const it = [cab('Configurações'),
+      ...sec('Conta', opcao('oeu', 'Editar perfil', perfil.nome, () => ir('eu'), 'mais')),
+      ...sec('Privacidade', opcao('over', 'Quem pode ver você', { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos' }[modo], deC(() => ir('ver')), 'olho'), opcao('omov', 'Meus movimentos', meuC().para == 'nada' ? 'Ninguém vê' : `Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos')), 'passos'), opcao('olug', 'Meus lugares', 'Guardados só neste aparelho', deC(() => ir('lugares')), 'mapa')),
+      ...sec('Segurança', opcao('osos', 'SOS', 'Pedir ajuda à família', deC(() => irSos()), 'escudo'), opcao('oachar', 'Achar meu celular', apLigado() ? 'Ligado neste aparelho' : 'Desligado neste aparelho', deC(irAchar), 'celular'),
+        ...bl.map(([u]) => el('div', { className: 'linha opcao' }, Object.assign(icone('bloqueio'), { className: 'ico' }), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: 'Pessoa bloqueada' })), botao('de' + u, 'Desbloquear', apagar(u), 'sec')))),
+      ...sec('Loja', ...minhaL === undefined ? [] : [opcao('oloja', 'Minha loja', minhaL ? minhaL.nome : 'Coloque seu comércio no mapa', deC(irMinhaLoja), 'loja')], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', 'Lojas do bairro', todasL ? `${pendentes().length} para aprovar` : 'Aprovar e renovar', irAprovar, 'certo')] : []),
+      ...sec('Aplicativo', opcao('otema', 'Aparência', { claro: 'Claro', escuro: 'Escuro' }[guarda.get('lc_tema')] || 'Automático', () => ir('tema'), 'tema'), opcao('oidioma', 'Idioma', 'Português', () => ir('idioma'), 'idioma'),
+        el('label', { className: 'chave opcao' }, Object.assign(icone('ia'), { className: 'ico' }), el('span', { textContent: 'Mostrar moradores de IA' }), el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } }))),
+      ...sec('Ajuda', opcao('otuto', 'Tutorial', 'Como usar em 6 passos', () => { passo = 0; ir('tutorial') }, 'livro'), opcao('oajuda', 'Perguntas frequentes', '', () => ir('ajuda'), 'ajuda'), opcao('osup', 'Falar com o suporte', '', () => { enviado = false; ir('suporte') }, 'conversa'), opcao('opriv', 'Política de privacidade', '', () => { location.href = 'privacidade.html' }, 'cadeado'), opcao('oterm', 'Termos de uso', '', () => { location.href = 'termos.html' }, 'papel'))];
     it.push(botao('vsair', 'Sair da conta', deslogar, 'per'), botao('vconta', 'Apagar minha conta', () => ir('conta'), 'per neutro')); return it;
   },
   tema: () => [cab('Aparência', '', voltar(() => ir('config'))), ...[[null, 'Automático', 'Segue o seu celular'], ['claro', 'Claro', 'Melhor sob o sol'], ['escuro', 'Escuro', 'Mais confortável à noite']].map(([k, t, d]) => { const b = el('button', { id: 'tm_' + (k || 'auto'), className: 'opc', onclick: () => { guarda.set('lc_tema', k); tema(); desenharNevoa(); pintar() } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', guarda.get('lc_tema') == k); return b })],
@@ -1264,13 +1282,20 @@ const TELAS = {
   },
   ajuda: () => [cab('Perguntas frequentes', '', voltar(() => ir('config'))), ...PERGUNTAS_AJUDA.map(([q, a]) => el('details', {}, el('summary', { textContent: q }), p(a))), botao('asup', 'Falar com o suporte', () => { enviado = false; ir('suporte') }, 'sec')],
   suporte: () => [cab('Suporte', '', voltar(() => ir('config'))), ...enviado ? [p('Mensagem enviada. Obrigado por ajudar a melhorar o LiveCity!')] : [p('Conte o que aconteceu ou o que você gostaria de ver. Vai junto só o nome do seu perfil.'), el('textarea', { id: 'stxt', className: 'txt', maxLength: 1000, rows: 6, ariaLabel: 'Mensagem para o suporte', placeholder: 'Escreva aqui', value: rascS, oninput: e => { rascS = e.target.value } }), botao('senvia', 'Enviar', mandarSuporte)]],
+  avisos: () => {
+    const it = [cab('Avisos')], ped = novosPedidos(), nv = novidades(), mov = movs().filter(x => !x.ia).slice(0, 8);
+    it.push(...ped); if (nv.length) it.push(el('h3', { textContent: 'No seu mural' }), ...nv.map(avisoMural));
+    if (pendentes().length) it.push(opcao('avloja', 'Lojas para aprovar', conta(pendentes().length, 'pedido', 'pedidos'), irAprovar, 'loja'));
+    if (mov.length) it.push(el('h3', { textContent: 'Seus amigos' }), ...mov.map(x => el('button', { className: 'linha am', onclick: () => abrir(x.u) }, foto(quemE(x.u)), el('span', {}, el('b', { textContent: nomeDe(x.u) }), el('small', { textContent: x.txt })), el('small', { textContent: ha(x.em) }))));
+    if (it.length == 1) it.push(p('Nada novo por aqui. Pedidos de amizade, curtidas, comentários e chegadas dos seus amigos aparecem nesta tela.')); return it;
+  },
   gente: () => {
     const it = [cab('Pessoas')], ped = pedidos(), am = [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u), perto = pessoas().filter(x => !am.includes(x.uid) && !ped.some(([u]) => u == x.uid));
     it.push(...novosPedidos());
     if (am.length) it.push(el('h3', { textContent: 'Amigos' }), ...am.map(linhaPessoa));
     if (perto.length) it.push(el('h3', { textContent: 'No mapa agora' }), ...perto.map(x => linhaPessoa(x.uid)));
     if (it.length == 1) it.push(p('Ninguém por aqui ainda. Quem escolher "Todos" aparece no mapa, e você pode pedir amizade com um toque.'));
-    it.push(el('h3', { textContent: 'Moradores de IA (teste)' }), ...iaLigada() ? MORADORES.filter(m => !m.perto || iaStatus(m.id) || noRaio(iaAgora(m))).map(m => linhaIA(m.id)) : [], botao('iavale', iaLigada() ? 'Esconder moradores de IA' : 'Mostrar moradores de IA', () => { guarda.set('lc_ia', iaLigada() ? 'nao' : null); moverIA(); pintar() }, 'sec'));
+    it.push(...iaLigada() ? listaIA(MORADORES.filter(m => !m.perto || iaStatus(m.id) || noRaio(iaAgora(m)))) : [], botao('iavale', iaLigada() ? 'Esconder moradores de IA' : 'Mostrar moradores de IA', () => { guarda.set('lc_ia', iaLigada() ? 'nao' : null); moverIA(); pintar() }, 'sec'));
     if (navigator.share) it.push(botao('gchama', 'Chamar pessoas para o LiveCity', () => navigator.share({ title: 'LiveCity', text: 'Vem para o LiveCity!', url: location.origin + location.pathname }).catch(() => { }), 'sec')); return it;
   },
   estrelas: () => {
@@ -1453,13 +1478,14 @@ function pintar() {
   const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; $('app').classList.toggle('combarra', !$('abas').hidden);
   for (const b of $('abas').children) b.setAttribute('aria-current', b.dataset.t == (aba || 'mapa') ? 'page' : 'false');
   if (user) for (const [id, q] of [['namig', pedidos().length + propostas().length], ['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
-  $('topo').hidden = !user || !temNome() || falta; $('bconf').classList.toggle('tem', pendentes().length > 0); const n = user ? pedidos().length + propostas().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bgente').ariaLabel = n ? `Pessoas, ${n} ${n == 1 ? 'novidade' : 'novidades'}` : 'Pessoas';
+  $('topo').hidden = !user || !temNome() || falta; $('bconf').classList.toggle('tem', pendentes().length > 0); const n = user ? pedidos().length + propostas().length + novidades().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? `Avisos, ${conta(n, 'novo', 'novos')}` : 'Avisos';
   const eu = foto(user ? euFoto() : euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos veem' }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = 'Escondido aqui' } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = 'Só amigos aqui'; else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? 'Todos até ' : 'Amigos até ') + horaCurta(g.ate) }
   $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
   if (!['lugar', 'socorro', 'achar', 'lojaform'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bbusca').hidden = $('bmaps').hidden = $('acoes').hidden;
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? 'Em casa' : pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
   const premio = !!carteira && (MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += ', tem prêmio para resgatar';
+  abrirConvite();
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
   if (!tela && !carregando && user && temNome() && modo == 'todos' && !perguntouT && guarda.get('lc_todos') != user.uid) { perguntouT = true; return ir('todosexato') }
   avisos(); desenhar(); desenharLojas();
@@ -1468,7 +1494,7 @@ mapa = L.map('mapa', { zoomControl: false }).setView([-22.903, -43.559], 15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
-$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bgente').onclick = () => ir('gente'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1000 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);

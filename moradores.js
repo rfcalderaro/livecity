@@ -1,10 +1,10 @@
 // Moradores de IA: personagens de teste, com casa, trabalho, horários e amigos. Não são pessoas nem usam o servidor:
 // a posição é calculada pela hora de Brasília, então todo mundo vê a mesma cena ao mesmo tempo.
 // Ruas em moradores-ruas.js, geradas por ferramentas/ruas.py (dados © OpenStreetMap, via Overture Maps).
-import { LUGARES, RUAS } from './moradores-ruas.js?v=52';
+import { LUGARES, RUAS } from './moradores-ruas.js?v=53';
 export { LUGARES };
-import { EN, T } from './idioma.js?v=52';
-import { AV, PARTES, codigo } from './avatar.js?v=52';
+import { EN, T } from './idioma.js?v=53';
+import { AV, PARTES, codigo } from './avatar.js?v=53';
 
 // Lugares reais do bairro (Overture Maps): nome, artigo, tipo no modo Maps e a palavra genérica usada nas agendas. As casas são inventadas.
 export const REAIS = {
@@ -84,8 +84,8 @@ const TODOS = [
     dias: { u: [['09:10', 'danca', 'Dando aula de dança'], ['12:10', 'casaY', 'Almoçando em casa'], ['14:20', 'danca', 'Dando aula de dança'], ['20:00', 'casaY', 'Alongando em casa'], ['23:00', 'casaY', 'Dormindo']], 5: [['09:10', 'danca', 'Dando aula de dança'], ['12:10', 'casaY', 'Almoçando em casa'], ['16:30', 'teatro', 'Se apresentando no teatro'], ['22:10', 'casaY', 'Dormindo']], 6: [['09:30', 'danca', 'Aula aberta de sábado'], ['12:30', 'casaY', 'Descansando em casa'], ['16:10', 'parque', 'Passeando com o Téo'], ['19:00', 'casaY', 'Vendo filme'], ['23:20', 'casaY', 'Dormindo']], 0: [['10:00', 'casaY', 'Criando uma coreografia'], ['22:40', 'casaY', 'Dormindo']] },
     posts: [[2, '20:30', 'Turma nova hoje. Ninguém acertou o ritmo e todo mundo riu. Aula perfeita.', 'danca'], [5, '15:40', 'Dia de palco! Frio na barriga do tamanho de Campo Grande.']] }
 ];
-// No ar só os três primeiros (pedido do Rodrigo, 29/12). Para voltar com mais, aumente o número
-export const MORADORES = TODOS.slice(0, 3);
+// Desligados (pedido do Rodrigo, 29/12). Para voltar, aumente o número
+export const MORADORES = TODOS.slice(0, 0);
 if (EN) for (const m of TODOS) { m.oficio = T(m.oficio); m.bio = T(m.bio); for (const k in m.laços) m.laços[k] = T(m.laços[k]); for (const x of m.posts) x[2] = T(x[2]) }
 const POR = Object.fromEntries(TODOS.map(m => [m.id, m])), DIA = 864e5, FUSO = 3 * 36e5;
 // Rosto de cada um, na ordem de PARTES (avatar.js)

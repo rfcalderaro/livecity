@@ -177,3 +177,6 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 #abas button:hover{background:var(--soft);color:var(--ink)}.pri:hover{opacity:.88}:is(#topo,#acoes) button:hover,#bcentro:hover,#bmaps:hover,#blugar:hover,#bbusca:hover{box-shadow:0 4px 18px #0005}.opc:hover,.esc:hover{border-color:var(--mut)}
 }
 .falas .sec{margin-top:6px;min-height:44px;background:var(--bg);color:var(--ink)}
+.visto{display:inline-block;margin-left:5px;vertical-align:-3px}.visto svg{display:block;width:20px;height:15px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}.visto.lida{color:#1d9bf0}
+.falas small:has(>.lida){opacity:1!important}
+.camera.pega{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:14px;background:var(--soft);font-weight:600;justify-self:start}.camera.pega svg{width:24px;height:24px}.menu .camera.pega{justify-self:stretch;justify-content:center}

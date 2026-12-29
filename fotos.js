@@ -11,6 +11,11 @@ export async function preparar(arq) {
     const d = c.toDataURL('image/jpeg', q); if (d.length <= MAX) return { d, r: +(c.width / c.height).toFixed(3), c };
   }
 }
+// Quadrado pequeno, do meio da foto, para a comunidade. Cabe no limite do firestore.rules
+export function miniatura(o) {
+  const l = Math.min(o.width, o.height), c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(o, (o.width - l) / 2, (o.height - l) / 2, l, l, 0, 0, 160, 160);
+  for (let q = .8; ; q -= .1) { const d = c.toDataURL('image/jpeg', q); if (d.length <= 24000 || q < .3) return d }
+}
 let modelo = null;
 const script = u => new Promise((ok, ruim) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { s.remove(); ruim(new Error('filtro')) }; document.head.append(s) });
 const filtro = () => modelo ??= (async () => { for (const f of ['model.min.js', 'group1-shard1of1.min.js', 'nsfwjs.min.js']) await script('vendor/nsfw/' + f); return window.nsfwjs.load('MobileNetV2') })().catch(e => { modelo = null; throw e });

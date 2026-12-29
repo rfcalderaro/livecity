@@ -224,7 +224,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229i'; }
+    match /versao/{v} { allow get: if v == '20261229j'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
@@ -335,16 +335,31 @@ service cloud.firestore {
     }
     function membro(c) { return exists(/databases/$(db)/documents/participa/$(c + '_' + me())); }
     function donoDe(c) { return get(/databases/$(db)/documents/comunidades/$(c)).data.dono == me(); }
+    // Nome único: maiúsculas, acentos, espaços e sinais não contam. A mesma conta está em app.js (chaveCom)
+    function chaveCom(n) {
+      return n.replace('[áàâãäåÁÀÂÃÄÅ]', 'a').replace('[éèêëÉÈÊË]', 'e').replace('[íìîïÍÌÎÏ]', 'i').replace('[óòôõöÓÒÔÕÖ]', 'o').replace('[úùûüÚÙÛÜ]', 'u')
+        .replace('[çÇ]', 'c').replace('[ñÑ]', 'n').replace('[^A-Za-z0-9]', '').lower();
+    }
+    match /nomescom/{k} {
+      function dona(c) { return getAfter(/databases/$(db)/documents/comunidades/$(c)).data; }
+      allow get: if google();
+      // só para uma comunidade viva da própria pessoa; o nome de uma encerrada pode ser usado de novo
+      allow create, update: if google() && novo().keys().hasOnly(['com']) && dona(novo().com).dono == me() && !dona(novo().com).fechada
+        && k == chaveCom(dona(novo().com).nome) && (resource == null || get(/databases/$(db)/documents/comunidades/$(resource.data.com)).data.fechada);
+    }
     match /comunidades/{c} {
       function eu() { return /databases/$(db)/documents/participa/$(c + '_' + me()); }
+      function fotoCom(f) { return f is string && (f == '' || f.size() <= 24000 && f[0:23] == 'data:image/jpeg;base64,'); }
       allow read: if google();
       allow create: if google() && novo().dono == me() && adulto() && c.matches('^[A-Za-z0-9]+_1?[0-9]$') && c.split('_')[0] == me()
-        && novo().keys().hasOnly(['nome', 'sobre', 'cor', 'dono', 'total', 'denuncias', 'fechada', 'em', 'lat', 'lng']) && novo().em == request.time
+        && novo().keys().hasOnly(['nome', 'sobre', 'cor', 'dono', 'total', 'denuncias', 'fechada', 'em', 'lat', 'lng', 'foto']) && novo().em == request.time && fotoCom(novo().get('foto', ''))
         && (!('lat' in novo()) && !('lng' in novo()) || novo().lat is number && novo().lng is number && novo().lat >= -90 && novo().lat <= 90 && novo().lng >= -180 && novo().lng <= 180)
         && textoOk(novo().nome, 3, 40) && textoOk(novo().sobre, 0, 200) && novo().cor is string && novo().cor.size() == 7
-        && novo().total == 1 && novo().fechada == false && novo().denuncias == [] && existsAfter(eu());
+        && novo().total == 1 && novo().fechada == false && novo().denuncias == [] && existsAfter(eu())
+        && getAfter(/databases/$(db)/documents/nomescom/$(chaveCom(novo().nome))).data.com == c;
       allow update: if google() && (me() != resource.data.dono && denuncia()
         || me() == resource.data.dono && novo().diff(resource.data).affectedKeys().hasOnly(['fechada']) && novo().fechada == true
+        || me() == resource.data.dono && !resource.data.fechada && novo().diff(resource.data).affectedKeys().hasOnly(['foto']) && fotoCom(novo().foto)
         || novo().diff(resource.data).affectedKeys().hasOnly(['total'])
           && (novo().total == resource.data.total + 1 && !resource.data.fechada && !exists(eu()) && existsAfter(eu())
             || novo().total == resource.data.total - 1 && exists(eu()) && !existsAfter(eu())));
@@ -410,7 +425,9 @@ service cloud.firestore {
     function nomeLivre() {
       return resource == null || !('nome' in resource.data) ? !('nomeEm' in novo())
         : novo().nome == resource.data.nome ? novo().get('nomeEm', null) == resource.data.get('nomeEm', null)
-        : novo().get('nomeEm', null) == request.time && (!('nomeEm' in resource.data) || request.time > resource.data.nomeEm + duration.value(30, 'd'));
+        : novo().get('nomeEm', null) == request.time && (!('nomeEm' in resource.data) || request.time > resource.data.nomeEm + duration.value(30, 'd')
+          // uma troca extra para o criador, que errou o nome em 29/12; mudanças depois das 13h desse dia seguem a regra normal
+          || resource.data.nomeEm < timestamp.value(1798560000000) && criador());
     }
     function aparenciaOk() {
       return novo().cor is string && novo().cor.size() == 7

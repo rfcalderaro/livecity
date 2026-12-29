@@ -112,8 +112,15 @@ service cloud.firestore {
       allow get: if google() && me() == uid;
       allow create: if google() && me() == uid && novo() == {'saldo': 0, 'feitas': [], 'dia': 0, 'op': 'inicio', 'ref': ''};
       function diav(d) { return d.get('diav', 0); }
-      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'op', 'ref'])
-        && (novo().op == 'visita' || diav(novo()) == diav(era())) && (
+      function itens(d) { return d.get('itens', []); }
+      // Item do avatar: primeira letra é a parte, segunda é a opção. Cores custam 1 rubi; o resto, 2.
+      function compra() {
+        return novo().ref is string && novo().ref.matches('^[a-i][a-z]$') && !(novo().ref in itens(era()))
+          && itens(novo()) == itens(era()).concat([novo().ref]) && novo().feitas == era().feitas && novo().dia == era().dia
+          && novo().saldo >= 0 && novo().saldo == era().saldo - (novo().ref.matches('^[achi].*') ? 1 : 2);
+      }
+      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'itens', 'op', 'ref'])
+        && (novo().op == 'avatar' || itens(novo()) == itens(era())) && (novo().op == 'visita' || diav(novo()) == diav(era())) && (
         novo().op == 'dia' && novo().dia == hoje() && hoje() > era().dia && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas
         || novo().op == 'disc' && missao('disc', 3) && existe('disc')
         || novo().op == 'redes' && missao('redes', 1) && existe('redes')
@@ -121,6 +128,7 @@ service cloud.firestore {
         || novo().op == 'visita' && diav(novo()) == hoje() && hoje() > diav(era()) && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas && novo().dia == era().dia
         || novo().op == 'comunidade' && missao('comunidade', 1) && novo().ref is string && exists(/databases/$(db)/documents/participa/$(novo().ref + '_' + me()))
         || novo().op == 'amigo' && missao('amigo', 2) && novo().ref is string && amigo(novo().ref)
+        || novo().op == 'avatar' && compra()
         || novo().op == 'alerta' && gasto());
       allow delete: if saindo(uid);
     }

@@ -2,13 +2,14 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=10';
+import * as F from './vendor/firebase.js?v=11';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=10';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=10';
-import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=10';
-import { REDES, OK, usuario } from './redes.js?v=10';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=10';
+import { improprio, temLink } from './moderacao.js?v=11';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=11';
+import { MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou } from './moradores.js?v=11';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=11';
+import { REDES, OK, usuario } from './redes.js?v=11';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=11';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -48,9 +49,10 @@ const mostraDist = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000
 const ha = ms => { const m = Math.floor((Date.now() - ms) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `há ${Math.floor(m / 1440)} d` };
 const arred = x => Math.round(x * GRADE) / GRADE;
 const temNome = () => !!perfil.nome;
-const minhaFoto = p => p.foto && FOTO.test(user?.photoURL || '') ? user.photoURL : '';
+const minhaFoto = p => p.usaAv && ler(p.avatar) ? p.avatar : p.foto && FOTO.test(user?.photoURL || '') ? user.photoURL : '';
 const euPessoa = () => ({ nome: perfil.nome || 'Você', cor: perfil.cor, foto: minhaFoto(perfil), disc: disc?.cor || '' });
-function foto(q, cls = '') { const f = el('div', { className: 'foto ' + cls, textContent: q.foto ? '' : (q.nome || '?').trim().charAt(0).toUpperCase() }); f.style.backgroundColor = q.cor || CORES[3]; if (q.foto) f.style.backgroundImage = `url("${q.foto}")`; if (TIPOS[q.disc]) { f.style.setProperty('--disc', TIPOS[q.disc].cor); f.classList.add('disc') } return f }
+const imagem = u => !u ? '' : u.startsWith(AV) ? desenho(u) : u; // avatar é desenhado aqui; foto do Google vem da internet
+function foto(q, cls = '') { const im = imagem(q.foto), f = el('div', { className: 'foto ' + cls, textContent: im ? '' : (q.nome || '?').trim().charAt(0).toUpperCase() }); f.style.backgroundColor = q.cor || CORES[3]; if (im) f.style.backgroundImage = `url("${im}")`; if (TIPOS[q.disc]) { f.style.setProperty('--disc', TIPOS[q.disc].cor); f.classList.add('disc') } return f }
 
 // ---- Pessoas e amizades
 const idPar = u => [user.uid, u].sort().join('_');
@@ -88,7 +90,7 @@ const bloquear = u => tentar(async () => {
 
 function ouvir() {
   for (const f of ouvintes) f(); for (const f of ouvExato.values()) f();
-  ouvintes = []; ouvExato.clear(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; placas.clear(); aberta = null; ouvirFalas(null); convida = false;
+  ouvintes = []; ouvExato.clear(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; ouvDela?.f(); ouvDela = null; carteira = null; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; avEd = null; placas.clear(); aberta = null; ouvirFalas(null); convida = false;
   tela = !user ? 'entrar' : temNome() ? '' : 'eu'; rasc = null; carregando = !!user; pintar(); if (!user) return;
   const ruim = e => { carregando = false; falha(e); pintar() };
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'publico'), F.orderBy('em', 'desc'), F.limit(100)), s => {
@@ -118,7 +120,7 @@ function ouvir() {
   }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.doc(db, 'redes', user.uid), d => { redes = d.data() || null; pintar() }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'participa'), F.where('uid', '==', user.uid)), s => { minhasC = s.docs.map(d => d.data()); pintar() }, e => console.warn(e)));
-  ouvintes.push(F.onSnapshot(F.doc(db, 'perfis', user.uid), d => { perfilPub = d.data() || null; salvarPerfil(); pintar() }, e => console.warn(e)));
+  ouvintes.push(F.onSnapshot(F.doc(db, 'perfis', user.uid), d => { perfilPub = d.data() || null; if (!d.metadata.hasPendingWrites && !d.metadata.fromCache) daNuvem(); salvarPerfil(); pintar() }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'posts'), F.where('de', '==', user.uid), F.limit(30)), s => { meusP = dados(s); pintar() }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'conversas'), F.where('membros', 'array-contains', user.uid)), s => { convs = dados(s).sort((a, b) => quando(b.ult) - quando(a.ult)); pintar() }, e => console.warn(e)));
   limparAntigo();
@@ -146,6 +148,14 @@ const diaDe = ms => Math.floor((ms - 10800000) / 86400000), hoje = () => diaDe(D
 const amigos = () => [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u);
 const MISSOES = [['dia', 'Entrar hoje', 1, () => true], ['disc', 'Descobrir sua cor no teste DISC', 3, () => !!disc, 'disc'], ['amigo', 'Fazer o primeiro amigo', 2, () => amigos().length > 0, 'gente'], ['mapa', 'Aparecer no mapa', 1, () => modo != 'nada' && !!ultExato, 'ver'], ['redes', 'Adicionar uma rede social', 1, () => !!redes, 'redes'], ['comunidade', 'Entrar em uma comunidade', 1, () => !!minhasC?.length, 'comunidades'], ['visita', 'Visitar um lugar', 1, () => meus().visitas.some(v => v.tipo != 'casa' && diaDe(v.em) == hoje()), 'lugares']];
 const DIARIA = { dia: 'dia', visita: 'diav' };
+// Itens do avatar: o básico é grátis, o resto se compra uma vez e fica
+const tenho = (k, i) => !preco(k, i) || !!carteira?.itens?.includes(item(k, i));
+const faltam = () => PARTES.filter(([k]) => !tenho(k, avEd[k])).map(([k]) => [k, avEd[k]]);
+const comprarAvatar = async () => {
+  if (enviando || !carteira) return; enviando = true;
+  try { for (const [k, i] of faltam()) { const ref = item(k, i), c = { ...carteira, saldo: carteira.saldo - preco(k, i), itens: [...carteira.itens || [], ref], op: 'avatar', ref }; await F.setDoc(F.doc(db, 'carteiras', user.uid), c); carteira = c } erro = '' }
+  catch (e) { console.warn(e); erro = 'Não deu para comprar agora. Tente de novo mais tarde.' } finally { enviando = false } pintar();
+};
 const feita = op => DIARIA[op] ? (carteira[DIARIA[op]] || 0) >= hoje() : carteira.feitas.includes(op);
 const resgatar = ([op, , valor]) => tentar(async () => {
   if (enviando) return; enviando = true; pintar();
@@ -224,6 +234,18 @@ function salvarPerfil() { // grava só quando algo mudou; discLido evita apagar 
   if (perfilPub && !perfilPub.saindo && Object.keys(d).every(c => perfilPub[c] === d[c]) || perfilEnviado == k) return;
   perfilEnviado = k; F.setDoc(F.doc(db, 'perfis', user.uid), { ...d, em: F.serverTimestamp() }).catch(e => console.warn(e));
 }
+// O mesmo perfil em todos os aparelhos: vale o do servidor, menos quando há mudança feita aqui e ainda não enviada (sujo)
+function daNuvem() {
+  const x = perfilPub?.nome && limpaPerfil(perfilPub), eu = { ...euPessoa(), frase: minhaFrase() }; if (!x || apagando) return;
+  const igual = ['nome', 'cor', 'foto', 'frase'].every(c => (perfilPub[c] || '') === eu[c]);
+  if (perfil.sujo) { if (!igual) return; delete perfil.sujo } else if (igual) return;
+  else {
+    const novo = !temNome(), av = x.foto.startsWith(AV); perfil = { ...perfil, nome: x.nome, cor: x.cor, frase: x.frase, usaAv: av, ...av ? { avatar: x.foto } : { foto: !!x.foto } };
+    ultExato = ultArea = null; publicar(); if (novo && tela == 'eu') { rasc = null; tela = '' }
+  }
+  guarda.set('lc_perfil', JSON.stringify(perfil));
+}
+const guardaPerfil = p => { perfil = { ...p, sujo: true }; guarda.set('lc_perfil', JSON.stringify(perfil)); ultExato = ultArea = null; publicar(); salvarPerfil() };
 const minhaFrase = () => perfil.frase ?? perfilPub?.frase ?? '';
 
 // ---- Mural
@@ -266,7 +288,7 @@ function cartao(x, inteiro) {
 // ---- Moradores de IA: personagens calculados no aparelho, sempre com selo
 const iaLigada = () => guarda.get('lc_ia') != 'nao', pinosIA = {}; let iaA = null, iaTxt = '';
 // Amizade com os moradores: fica neste aparelho; o pedido é aceito quando o morador está acordado
-let iaPed = null;
+let iaPed = null, avEd = null, avParte = 'pele';
 const iaPedidos = () => { if (iaPed?.uid != user.uid) { iaPed = { uid: user.uid, p: {} }; try { iaPed.p = JSON.parse(guarda.get('lc_iaamigos_' + user.uid)) || {} } catch { } } return iaPed.p };
 const iaStatus = id => { const p = iaPedidos(), v = p[id]; if (!v) return ''; if (v.ok) return 'amigo'; if (aceitou(morador(id), v.t)) { v.ok = true; guarda.set('lc_iaamigos_' + user.uid, JSON.stringify(p)); return 'amigo' } return 'pedido' };
 const iaPedir = (id, quero) => () => { const p = iaPedidos(); if (quero) p[id] = { t: Date.now() }; else delete p[id]; guarda.set('lc_iaamigos_' + user.uid, JSON.stringify(p)); certeza = null; moverIA(); pintar() };
@@ -443,7 +465,7 @@ const ligarLug = () => { meus().ligado = true; guardarLug(); semBusca = 0; if (w
 const dia = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 
 // ---- Desenho
-const ABAS = { mural: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', eu: 'eu', conta: 'eu' }; // telas cheias e a aba de cada uma
+const ABAS = { mural: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', eu: 'eu', avatar: 'eu', conta: 'eu' }; // telas cheias e a aba de cada uma
 const ir = t => {
   volta = null;
   if (t != 'disc' && convida) { convida = false; if (!t && modo == 'nada') t = 'ver' }
@@ -503,15 +525,17 @@ const TELAS = {
   eu: () => {
     const novo = !temNome(); rasc ??= { ...perfil, frase: minhaFrase(), nome: perfil.nome || (user.displayName || '').split(' ')[0].slice(0, 16) };
     const q = { nome: rasc.nome, cor: rasc.cor, foto: minhaFoto(rasc), disc: disc?.cor }, temFoto = FOTO.test(user.photoURL || '');
-    const chave = el('input', { type: 'checkbox', id: 'usafoto', checked: rasc.foto, onchange: e => { rasc.foto = e.target.checked; pintar() } });
+    const chave = el('input', { type: 'checkbox', id: 'usafoto', checked: rasc.foto && !rasc.usaAv, onchange: e => { rasc.foto = e.target.checked; if (rasc.foto) rasc.usaAv = false; pintar() } });
     const it = [novo ? el('div', { className: 'cab' }, foto(q, 'g'), el('div', {}, h('Crie seu perfil'), p('É assim que as pessoas vão ver você.'))) : cab(perfil.nome, minhaFrase() || 'Seu perfil', foto(q, 'g')),
       el('label', {}, 'Nome ou apelido', el('input', { id: 'nome', maxLength: 16, autocomplete: 'off', value: rasc.nome, oninput: e => { rasc.nome = e.target.value } }))];
     if (!novo) it.push(el('label', {}, 'Sua frase', el('input', { id: 'frase', className: 'txt', maxLength: 100, autocomplete: 'off', placeholder: 'Ex.: Sempre por aí', value: rasc.frase, oninput: e => { rasc.frase = e.target.value } })));
+    const temAv = !!ler(rasc.avatar); it.push(botao('bavatar', temAv ? 'Mudar avatar' : 'Criar meu avatar', () => { avEd ??= ler(rasc.avatar) || sortear(tenho); avParte = 'pele'; tela = 'avatar'; pintar() }, 'sec'));
+    if (temAv) it.push(el('label', { className: 'chave' }, 'Usar meu avatar', el('input', { type: 'checkbox', id: 'usaav', checked: !!rasc.usaAv, onchange: e => { rasc.usaAv = e.target.checked; pintar() } })));
     if (temFoto) it.push(el('label', { className: 'chave' }, 'Usar minha foto do Google', chave));
     if (!q.foto) it.push(el('div', { className: 'cores', role: 'group', ariaLabel: 'Cor' }, ...CORES.map((c, i) => { const b = el('button', { id: 'cor' + i, ariaLabel: 'Cor ' + (i + 1), onclick: () => { rasc.cor = c; pintar() } }); b.style.background = c; b.setAttribute('aria-pressed', c == rasc.cor); return b })));
     it.push(botao('salvar', novo ? 'Continuar' : 'Salvar', () => {
       const n = rasc.nome.trim().slice(0, 16); const fr = junta(rasc.frase || ''); erro = n ? reprova(n) || reprova(fr) : 'Escreva um nome ou apelido.'; if (erro) return pintar();
-      perfil = { ...rasc, nome: n, frase: novo ? perfil.frase : fr }; guarda.set('lc_perfil', JSON.stringify(perfil)); ultExato = ultArea = null; publicar(); salvarPerfil(); novo && !disc ? convidar() : ir(novo ? 'ver' : '')
+      guardaPerfil({ ...rasc, nome: n, frase: novo ? perfil.frase : fr }); novo && !disc ? convidar() : ir(novo ? 'ver' : '')
     }));
     if (!novo) it.push(el('div', { className: 'numeros' }, ...[['namigos', amigos().length, 'amigo', 'amigos', 'gente'], ['ncoms', (minhasC || []).length, 'comunidade', 'comunidades', 'comunidades'], ['nposts', (meusP || []).length, 'publicação', 'publicações', 'mural']].map(([id, n, a, b, t]) => el('button', { id, onclick: () => ir(t) }, el('b', { textContent: n }), el('small', { textContent: n == 1 ? a : b })))));
     if (!novo) it.push(botao('vredes', redes ? 'Editar redes sociais' : 'Adicionar redes sociais', () => ir('redes'), 'sec'));
@@ -615,7 +639,7 @@ const TELAS = {
     it.push(el('h3', { textContent: 'Moradores de IA (teste)' }), ...iaLigada() ? MORADORES.filter(m => !m.perto || iaStatus(m.id) || noRaio(iaAgora(m))).map(m => linhaIA(m.id)) : [], botao('iavale', iaLigada() ? 'Esconder moradores de IA' : 'Mostrar moradores de IA', () => { guarda.set('lc_ia', iaLigada() ? 'nao' : null); moverIA(); pintar() }, 'sec'));
     if (navigator.share) it.push(botao('gchama', 'Chamar pessoas para o LiveCity', () => navigator.share({ title: 'LiveCity', text: 'Vem para o LiveCity!', url: location.origin + location.pathname }).catch(() => { }), 'sec')); return it;
   },
-  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? 'rubi' : 'rubis'}`, 'Cumpra missões para ganhar. Cada alerta no mapa gasta 1.', el('i', { className: 'gema' })), ...!carteira ? [p('Carregando seus rubis…')] : MISSOES.map(m => {
+  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? 'rubi' : 'rubis'}`, 'Cumpra missões para ganhar. Gaste em alertas no mapa e no seu avatar.', el('i', { className: 'gema' })), ...!carteira ? [p('Carregando seus rubis…')] : MISSOES.map(m => {
     const [op, t, v, ok, onde] = m, f = feita(op), pode = !f && ok();
     return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? 'rubi' : 'rubis'}${DIARIA[op] ? ', todo dia' : ''}` })), f ? el('small', { textContent: DIARIA[op] ? 'Volte amanhã' : 'Feito' }) : pode ? botao('ms' + op, 'Resgatar', resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, 'Fazer', () => ir(onde), 'sec'));
   })],
@@ -636,6 +660,18 @@ const TELAS = {
       it.push(el('div', { className: 'falas', id: 'falas' }, ...vs.length ? vs.map(x => el('div', { className: x.de == user.uid ? 'eu' : '' }, ...x.de == user.uid ? [] : [el('small', { textContent: String(x.nome) })], el('span', { textContent: String(x.texto) }))) : [p('Ninguém falou ainda. Comece a conversa.')]), f);
     }
     it.push(meu ? botao('papg', certeza == 'p' ? 'Toque de novo para apagar' : 'Apagar alerta', confirmar('p', apagarPlaca(a.id)), 'per') : botao('pden', certeza == 'p' ? 'Toque de novo para denunciar' : 'Denunciar', confirmar('p', denunciar(a.id)), 'per')); return it;
+  },
+  avatar: () => {
+    avEd ??= sortear(tenho); const falta = faltam(), custa = falta.reduce((n, [k, i]) => n + preco(k, i), 0), saldo = carteira?.saldo ?? 0; const cod = o => AV + codigo({ ...avEd, ...o }), [k, tit, ops] = PARTES.find(x => x[0] == avParte), cor = ops[0][0] == '#', sai = () => { avEd = null; erro = ''; certeza = null; tela = 'eu'; pintar() }, gema = n => el('span', { className: 'preco' }, el('i', { className: 'gema' }), String(n));
+    const op = (o, i) => { const b = el('button', { id: 'ao' + i, className: cor ? 'tinta' : 'cara', ariaLabel: (cor ? tit + ' ' + (i + 1) : o) + (tenho(k, i) ? '' : `, ${preco(k, i)} ${preco(k, i) == 1 ? 'rubi' : 'rubis'}`), onclick: () => { avEd[k] = i; certeza = null; erro = ''; pintar() } }, ...tenho(k, i) ? [] : [gema(preco(k, i))], ...cor ? [] : [foto({ foto: cod({ [k]: i }) }), el('small', { textContent: o })]); if (cor) b.style.background = o; b.setAttribute('aria-pressed', avEd[k] == i); return b };
+    return [el('div', { className: 'cab' }, botao('avolta', '‹', sai, 'x'), el('div', {}, h('Seu avatar')), botao('asorteia', 'Sortear', () => { avEd = sortear(tenho); certeza = null; pintar() }, 'sec')),
+      el('div', { className: 'palco' }, foto({ foto: cod(), disc: disc?.cor }, 'gg')),
+      el('div', { className: 'partes' }, ...PARTES.map(([c, t]) => { const b = botao('ap' + c, t, () => { avParte = c; pintar() }, 'esc'); b.setAttribute('aria-pressed', c == k); return b })),
+      el('div', { className: cor ? 'tintas' : 'caras', role: 'group', ariaLabel: tit }, ...ops.map(op)),
+el('div', { className: 'fim' }, ...!custa ? [botao('asalva', 'Usar este avatar', () => { const a = { avatar: cod(), usaAv: true }; rasc = { ...rasc, ...a }; if (temNome()) guardaPerfil({ ...perfil, ...a }); sai() })]
+        : !temNome() ? [p(`Itens com rubi: ${custa}. Você ganha rubis em missões depois de criar o perfil.`)]
+        : saldo < custa ? [p(`Esse visual custa ${custa} e você tem ${saldo}.`), botao('aganha', 'Ganhar rubis', () => { ir('rubis') })]
+        : [p(`Você tem ${saldo}. O que comprar fica seu para sempre.`), botao('acompra', certeza == 'av' ? 'Toque de novo para comprar' : `Comprar por ${custa} ${custa == 1 ? 'rubi' : 'rubis'}`, confirmar('av', comprarAvatar))])];
   },
   redes: () => {
     rascR ??= { para: 'amigos', ...redes };
@@ -707,7 +743,7 @@ function pintar() {
   const pronto = !carregando || !user, f = $('folha'), it = pronto && TELAS[tela] ? TELAS[tela]() : [];
   if (erro) it.push(p(erro, 'erro'));
   // Só troca a folha quando algo mudou, para não perder toques a cada leitura do GPS
-  const novo = tela + sel + '|' + it.map(e => e.outerHTML).join('') + (rasc ? rasc.foto + rasc.cor : '');
+  const novo = tela + sel + '|' + it.map(e => e.outerHTML).join('') + (rasc ? rasc.foto + rasc.cor + rasc.usaAv : '');
   if (novo != pintado) {
     const topo = f.scrollTop, fa = anterior == tela && $('falas'), lendo = fa && fa.scrollHeight - fa.scrollTop - fa.clientHeight > 120 ? fa.scrollTop : null; pintado = novo; trocar(f, it); f.hidden = !it.length;
     f.scrollTop = anterior == tela ? topo : 0; anterior = tela; const fl = $('falas'); if (fl) fl.scrollTop = lendo ?? fl.scrollHeight; if (erro) f.querySelector('.erro')?.scrollIntoView({ block: 'nearest' });

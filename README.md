@@ -22,3 +22,8 @@ Moradores de IA (`moradores.js`): dez personagens de teste, sempre com selo. Que
 Privacidade: a pessoa começa invisível. Em "Só amigos", amigos veem o ponto exato. Em "Todos", quem fez login vê a área aproximada (cerca de 500 m), e amigos veem o ponto exato. Ao voltar para invisível, a posição é apagada.
 
 O primeiro protótipo, em forma de jogo, está no histórico do git.
+
+## Avatar
+
+`avatar.js` desenha o avatar em SVG a partir de um código de nove letras. O código fica no campo `foto`, com um prefixo próprio, e a imagem é feita no aparelho: nada é enviado nem baixado.
+ O básico é grátis; os outros itens custam 1 ou 2 rubis e ficam em `itens`, na carteira. O servidor confere a compra, mas ainda não confere se o avatar usado só tem itens comprados: fazer isso antes de vender rubis.

@@ -1,7 +1,8 @@
 // Moradores de IA: personagens de teste, com casa, trabalho, horários e amigos. Não são pessoas nem usam o servidor:
 // a posição é calculada pela hora de Brasília, então todo mundo vê a mesma cena ao mesmo tempo.
 // Ruas em moradores-ruas.js, geradas por ferramentas/ruas.py (dados © OpenStreetMap, via Overture Maps).
-import { LUGARES, RUAS } from './moradores-ruas.js?v=10';
+import { LUGARES, RUAS } from './moradores-ruas.js?v=11';
+import { AV, PARTES, codigo } from './avatar.js?v=11';
 
 export const NOMES = { casaT: 'casa', casaC: 'casa', casaL: 'casa', casaB: 'casa', casaR: 'casa', casaS: 'casa', casaD: 'casa', casaI: 'casa', casaO: 'casa', clinica: 'a clínica', vet: 'a clínica veterinária', calcadao: 'o calçadão', lanchonete: 'a lanchonete', estudio: 'o estúdio de música', padaria: 'a padaria', academia: 'a academia', escola: 'a escola', biblioteca: 'a biblioteca', cafe: 'o café', faculdade: 'a faculdade', praca: 'a praça', teatro: 'o teatro', bar: 'o bar', mercado: 'o mercado', campo: 'o campo de futebol' };
 // Cada parada: hora em que sai para lá, lugar e o que faz. d: 1 a 5 são dias úteis, 6 sábado, 0 domingo.
@@ -40,6 +41,9 @@ export const MORADORES = [
     posts: [[1, '19:20', 'Achei um disco raro por dez reais. O vendedor não sabia, eu fingi que também não.'], [5, '17:50', 'Hoje tem som no bar. Traga alguém que dance mal, para eu não ser o pior.']] }
 ];
 const POR = Object.fromEntries(MORADORES.map(m => [m.id, m])), DIA = 864e5, FUSO = 3 * 36e5;
+// Rosto de cada um, na ordem de PARTES (avatar.js)
+const ROSTOS = { tereza: [2, 9, 6, 0, 0, 0, 2, 1, 3], nina: [2, 8, 1, 0, 0, 1, 1, 6, 1], caio: [4, 1, 0, 4, 0, 1, 4, 2, 0], livia: [1, 7, 5, 0, 1, 0, 2, 4, 4], bento: [3, 2, 1, 5, 2, 2, 5, 3, 5], rui: [1, 0, 7, 2, 1, 0, 2, 3, 2], sofia: [4, 10, 0, 0, 0, 2, 1, 4, 0], davi: [5, 12, 0, 1, 0, 3, 3, 2, 3], iara: [4, 8, 0, 0, 0, 1, 0, 4, 2], otto: [1, 7, 3, 5, 3, 2, 0, 0, 7] };
+for (const m of MORADORES) m.foto = AV + codigo(Object.fromEntries(PARTES.map(([k], i) => [k, ROSTOS[m.id][i]])));
 export const morador = id => POR[id];
 const min = h => +h.slice(0, 2) * 60 + +h.slice(3);
 const sorteio = t => { let n = 2166136261; for (const c of t) n = Math.imul(n ^ c.charCodeAt(0), 16777619); return ((n ^ n >>> 13) >>> 0) / 4294967296 };

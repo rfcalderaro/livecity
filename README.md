@@ -13,7 +13,7 @@ Rubis: saldo em `carteiras/{uid}`. As regras conferem cada missão e cada gasto,
 
 Alertas (`placas/{id}`): frase de até 30 letras no mapa por 1 hora, com mensagem ou chat em grupo. Três denúncias escondem o alerta. A lista de palavras proibidas fica em `moderacao.js`; ao mudar, rode `node ferramentas/regras.mjs` e cole as regras de novo no console.
 
-Lugares (`lugares.js`): sugere check-in em mercado, academia, shopping etc. com dados do OpenStreetMap (Overpass). Só a região vai na busca; visitas e trabalho ficam no aparelho.
+Lugares (`lugares.js`): sugere check-in em mercado, academia, shopping etc. com dados do OpenStreetMap (Overpass). Só a região vai na busca; visitas, casa e trabalho ficam no aparelho.
 
 Privacidade: a pessoa começa invisível. Em "Só amigos", amigos veem o ponto exato. Em "Todos", quem fez login vê a área aproximada (cerca de 500 m), e amigos veem o ponto exato. Ao voltar para invisível, a posição é apagada.
 

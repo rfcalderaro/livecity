@@ -2,12 +2,12 @@
 // Todos veem só a área aproximada de quem escolheu "Todos"; amigos veem o ponto exato.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
 import cfg from './firebase-config.js';
-import * as F from './vendor/firebase.js?v=5';
+import * as F from './vendor/firebase.js?v=6';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=5';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=5';
-import { REDES, OK, usuario } from './redes.js?v=5';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=5';
+import { improprio, temLink } from './moderacao.js?v=6';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=6';
+import { REDES, OK, usuario } from './redes.js?v=6';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=6';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -229,7 +229,8 @@ const salvarDisc = tentar(async () => { const { pontos, lideres } = apurar(prova
 
 // ---- Lugares: visitas e trabalho ficam só neste aparelho, separados por conta
 let lug = null, mapaLug = null, buscando = false, semBusca = 0;
-const VAZIO = () => ({ ligado: false, trabalho: null, visitas: [] });
+const FIXOS = [['casa', 'Sua casa', 'Minha casa é aqui', 'Esquecer minha casa'], ['trabalho', 'Seu trabalho', 'Meu trabalho é aqui', 'Esquecer meu trabalho']];
+const VAZIO = () => ({ ligado: false, casa: null, trabalho: null, visitas: [] });
 function meus() { if (lug?.uid != user.uid) { lug = { ...VAZIO(), uid: user.uid }; try { Object.assign(lug, JSON.parse(guarda.get('lc_lugares_' + user.uid)) || {}) } catch { } } return lug }
 const guardarLug = () => guarda.set('lc_lugares_' + user.uid, JSON.stringify(lug));
 async function procurar() {
@@ -242,11 +243,14 @@ async function procurar() {
   buscando = false; pintar();
 }
 function proximos(max) {
-  if (!user || !minha) return []; const t = meus().trabalho, l = mapaLug?.k == cela(minha).join() ? mapaLug.l : [];
-  return perto([...t ? [{ id: 'trabalho', tipo: 'trabalho', nome: 'Seu trabalho', c: [t.lat, t.lng, t.lat, t.lng] }] : [], ...l], minha, dist, max);
+  if (!user || !minha) return []; const l = mapaLug?.k == cela(minha).join() ? mapaLug.l : [];
+  return perto([...FIXOS.flatMap(([id, nome]) => { const t = meus()[id]; return t ? [{ id, tipo: id, nome, c: [t.lat, t.lng, t.lat, t.lng] }] : [] }), ...l], minha, dist, max);
 }
 const jaFoi = l => meus().visitas.some(v => v.id == l.id && Date.now() - v.em < 4 * 3600000);
-const palpite = () => user && minha && meus().ligado && minha.prec <= 100 ? proximos(30 + Math.min(minha.prec, 30)).filter(l => !jaFoi(l))[0] : null;
+const palpite = () => {
+  if (!user || !minha || !meus().ligado || minha.prec > 100) return null; const l = proximos(30 + Math.min(minha.prec, 30));
+  return l.find(x => x.tipo == 'casa') || l.find(x => !jaFoi(x)); // em casa não sugere os vizinhos
+};
 const visitar = l => () => { const m = meus(); if (!jaFoi(l)) m.visitas = [{ id: l.id, tipo: l.tipo, nome: l.nome, em: Date.now() }, ...m.visitas].slice(0, 300); guardarLug(); pintar() };
 const ligarLug = () => { meus().ligado = true; guardarLug(); semBusca = 0; if (watch == null) gps(); procurar(); pintar() };
 const dia = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
@@ -324,13 +328,13 @@ const TELAS = {
     if (!m.ligado) return [...it, p('O LiveCity procura mercados, academias, shoppings e outros lugares por perto no OpenStreetMap. Para isso, envia só a sua região, nunca o ponto exato.'), botao('lliga', 'Reconhecer lugares', ligarLug)];
     const l = proximos(150).slice(0, 5);
     if (!minha) it.push(p('Procurando sua localização…'), ...watch == null ? [botao('lgps', 'Ligar localização', ligarLug)] : []);
-    else if (l.length) it.push(...l.map((x, i) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome }), el('small', { textContent: `${TIPOS_LUGAR[x.tipo]}, ${x.d < 10 ? 'aqui' : 'a ' + mostraDist(x.d)}` })), jaFoi(x) ? el('small', { textContent: 'Visitado' }) : botao('l' + i, 'Estou aqui', visitar(x), i ? 'sec' : 'pri'))));
-    else it.push(p(buscando ? 'Procurando lugares por perto…' : Date.now() < semBusca ? 'A busca de lugares falhou. Tentamos de novo em 1 minuto.' : 'Nenhum lugar conhecido por perto.'));
-    if (minha && !m.trabalho) it.push(botao('ltrab', certeza == 't' ? 'Toque de novo para marcar aqui' : 'Meu trabalho é aqui', confirmar('t', () => { m.trabalho = { lat: minha.lat, lng: minha.lng }; guardarLug(); pintar() }), 'sec'));
+    else if (l.length) it.push(...l.map((x, i) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: x.nome }), el('small', { textContent: `${TIPOS_LUGAR[x.tipo]}, ${x.d < 10 ? 'aqui' : 'a ' + mostraDist(x.d)}` })), x.tipo == 'casa' ? el('small', { textContent: x.d < 60 ? 'Você está em casa' : '' }) : jaFoi(x) ? el('small', { textContent: 'Visitado' }) : botao('l' + i, 'Estou aqui', visitar(x), i ? 'sec' : 'pri'))));
+    else it.push(p(buscando ? 'Procurando lugares por perto…' : Date.now() < semBusca ? 'A busca de lugares falhou. Tentamos de novo em 1 minuto.' : 'Nenhum mercado, academia ou shopping conhecido por perto.'));
+    if (minha) for (const [k, , txt] of FIXOS) if (!m[k]) it.push(botao('l' + k, certeza == k ? 'Toque de novo para marcar aqui' : txt, confirmar(k, () => { m[k] = { lat: minha.lat, lng: minha.lng }; guardarLug(); pintar() }), 'sec'));
     const mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0); const n = {}; for (const v of m.visitas) if (v.em >= mes) n[v.tipo] = (n[v.tipo] || 0) + 1;
     if (Object.keys(n).length) it.push(el('h3', { textContent: 'Este mês' }), p(Object.entries(n).sort((a, b) => b[1] - a[1]).map(([t, q]) => `${TIPOS_LUGAR[t]}: ${q}`).join(' · ')));
     if (m.visitas.length) it.push(el('h3', { textContent: 'Últimas visitas' }), ...m.visitas.slice(0, 5).map(v => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: v.nome })), el('small', { textContent: dia(v.em) }))));
-    if (m.trabalho) it.push(botao('lesq', 'Esquecer meu trabalho', () => { m.trabalho = null; guardarLug(); pintar() }, 'sec'));
+    for (const [k, , , txt] of FIXOS) if (m[k]) it.push(botao('q' + k, txt, () => { m[k] = null; guardarLug(); pintar() }, 'sec'));
     it.push(botao('lapaga', certeza == 'l' ? 'Toque de novo para apagar' : 'Desligar e apagar tudo', confirmar('l', () => { guarda.set('lc_lugares_' + user.uid, null); guarda.set('lc_mapa', null); lug = mapaLug = null; ir('') }), 'per')); return it;
   },
   gente: () => {
@@ -407,7 +411,8 @@ function pintar() {
   const eu = foto(euPessoa()).outerHTML; if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? '' : 'vis'; $('bver').lastElementChild.textContent = { nada: 'Invisível', amigos: 'Só amigos', todos: 'Visível para todos' }[modo];
   $('bcentro').className = watch != null ? 'on' : ''; $('bcentro').hidden = !f.hidden; $('acoes').hidden = !f.hidden || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = `Rubis: ${carteira?.saldo ?? 0}`;
-  const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha || meus().ligado && !pal; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
+  const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden || !minha; if (!lg.hidden) lg.lastElementChild.textContent = pal ? pal.tipo == 'casa' ? 'Em casa' : pal.tipo == 'trabalho' ? 'Chegou ao trabalho?' : `Você está em ${pal.nome}?` : 'Onde você está?';
+  const premio = !!carteira && MISSOES.some(([op, , , ok]) => !feita(op) && ok()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += ', tem prêmio para resgatar';
   $('alvo').hidden = tela != 'alerta' || !(carteira?.saldo >= 1); $('alvo').style.top = ($('mapa').clientHeight - f.offsetHeight) / 2 + 'px';
   desenhar();
 }

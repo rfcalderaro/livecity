@@ -1,7 +1,7 @@
 // Reconhece lugares por perto (mercado, academia, shopping...) com o OpenStreetMap.
-// Só a região de ~1 km vai para a busca, nunca o ponto exato. Visitas e trabalho ficam só no aparelho.
+// Só a região de ~1 km vai para a busca, nunca o ponto exato. Visitas, casa e trabalho ficam só no aparelho.
 // Igrejas, hospitais e farmácias ficam de fora de propósito: revelam dados sensíveis.
-export const TIPOS_LUGAR = { mercado: 'Mercado', padaria: 'Padaria', academia: 'Academia', shopping: 'Shopping', comida: 'Restaurante ou bar', estudo: 'Escola ou faculdade', parque: 'Parque ou praça', trabalho: 'Trabalho' };
+export const TIPOS_LUGAR = { mercado: 'Mercado', padaria: 'Padaria', academia: 'Academia', shopping: 'Shopping', comida: 'Restaurante ou bar', estudo: 'Escola ou faculdade', parque: 'Parque ou praça', casa: 'Casa', trabalho: 'Trabalho' };
 const FILTROS = ['shop~"^(supermarket|convenience|greengrocer|butcher|bakery|mall)$"', 'leisure~"^(fitness_centre|sports_centre|park)$"', 'amenity~"^(restaurant|fast_food|cafe|bar|pub|school|college|university)$"', 'place=square'];
 const tipo = t => t.shop == 'mall' ? 'shopping' : t.shop == 'bakery' ? 'padaria' : t.shop ? 'mercado' : /centre/.test(t.leisure) ? 'academia' : t.leisure || t.place ? 'parque' : /school|college|university/.test(t.amenity) ? 'estudo' : 'comida';
 const CELA = .01, MARGEM = .002;

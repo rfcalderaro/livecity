@@ -1,19 +1,19 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=35';
-import * as F from './vendor/firebase.js?v=35';
+import cfg from './firebase-config.js?v=36';
+import * as F from './vendor/firebase.js?v=36';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=35';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=35';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=35';
-import { achar, existe } from './opcoes-lugar.js?v=35';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=35';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=35';
-import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=35';
-import { cena } from './cenas.js?v=35';
-import { REDES, OK, usuario } from './redes.js?v=35';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=35';
+import { improprio, temLink } from './moderacao.js?v=36';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=36';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=36';
+import { achar, existe } from './opcoes-lugar.js?v=36';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=36';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=36';
+import { FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=36';
+import { cena } from './cenas.js?v=36';
+import { REDES, OK, usuario } from './redes.js?v=36';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=36';
 
 const $ = i => document.getElementById(i);
 const ajusta = () => { const tela = innerWidth < innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), r = innerWidth / tela; $('app').style.zoom = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600 && r > 1.3 ? r : ''; $('app').classList.toggle('z', !!$('app').style.zoom) };
@@ -467,7 +467,9 @@ const denunciarEm = (cam, x, volta) => tentar(async () => { await F.updateDoc(F.
 const apagarEm = (cam, volta) => tentar(async () => { await F.deleteDoc(F.doc(db, ...cam)); volta?.() });
 const encerrar = c => tentar(async () => { await F.updateDoc(F.doc(db, 'comunidades', c), { fechada: true }); ir('comunidades') });
 const selo = (nome, cor, cls = '') => { const f = el('div', { className: 'foto selo ' + cls, textContent: String(nome || '?').trim().charAt(0).toUpperCase() }); f.style.backgroundColor = /^#[0-9a-f]{6}$/i.test(cor) ? cor : CORES[3]; return f };
-const voltar = fn => el('button', { id: 'volta', className: 'x', ariaLabel: 'Voltar', textContent: '‹', onclick: fn });
+const SVG_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg>', SVG_V = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6 8.500 12l6 6"/></svg>';
+const redondo = (svg, id, nome, fn) => { const b = el('button', { className: 'x', ariaLabel: nome, onclick: fn }); if (id) b.id = id; b.innerHTML = svg; return b };
+const voltar = fn => redondo(SVG_V, 'volta', 'Voltar', fn);
 const conta = (n, um, varios) => `${n} ${n == 1 ? um : varios}`;
 const linhaCom = (id, nome, cor, sub) => el('button', { id: 'co' + id, className: 'linha', onclick: () => irCom('com', id) }, selo(nome, cor), el('span', {}, el('b', { textContent: nome }), ...sub ? [el('small', { textContent: sub })] : []));
 
@@ -580,7 +582,7 @@ function desenharNevoa() {
   if (!nevoaLigada()) { nevoa?.remove(); nevoa = null; return }
   if (!nevoa) { if (!mapa.getPane('nevoa')) { const n = mapa.createPane('nevoa'); n.style.zIndex = 250; n.style.pointerEvents = 'none' } nevoa = el('canvas'); mapa.getPane('nevoa').append(nevoa) }
   const t = mapa.getSize(), e = Math.min(devicePixelRatio || 1, 2), g = nevoa.getContext('2d'); nevoa.width = t.x * e; nevoa.height = t.y * e; nevoa.style.cssText = `width:${t.x}px;height:${t.y}px`; L.DomUtil.setPosition(nevoa, mapa.containerPointToLayerPoint([0, 0]));
-  g.scale(e, e); g.fillStyle = matchMedia('(prefers-color-scheme:dark)').matches ? '#000b' : '#5a6070b0'; g.fillRect(0, 0, t.x, t.y); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+  g.scale(e, e); g.fillStyle = document.documentElement.dataset.tema == 'escuro' ? '#000b' : '#5a6070b0'; g.fillRect(0, 0, t.x, t.y); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
   const b = mapa.getBounds().pad(.1); for (const k of descobertos()) { const [la, ln] = k.split('_').map(x => x / 1000); if (!b.contains([la, ln])) continue; const p0 = mapa.latLngToContainerPoint([la, ln]), r = Math.max(3, Math.abs(mapa.latLngToContainerPoint([la + .0009, ln]).y - p0.y)); g.beginPath(); g.arc(p0.x, p0.y, r, 0, 7); g.fill() }
 }
 // Achar meu celular: a última posição deste aparelho, visível só para a própria conta, mesmo no modo Invisível
@@ -767,14 +769,14 @@ function avisos() {
   if (!abriu && !carregando && !tela && !convida) { abriu = true; setTimeout(() => { if (!user || cartaoM) return; const g = movs(), re = g.filter(x => !x.ia); re.sort((a, b) => !!b.fam - !!a.fam || b.em - a.em); const l = [...re.slice(0, 3), ...g.filter(x => x.ia)].slice(0, 3); if (l.length) { mostrarCartao(l); pintar() } }, 1500) }
   if (!carregando) conferirMedalhas();
   c.hidden = !cartaoM || !!tela; $('longe').classList.toggle('sai', !c.hidden); if (c.hidden) return; const k = cartaoM.map(x => x.medalha || x.prefeito || (x.u || x.ia.id) + x.em).join(); if (c.dataset.k == k) return; c.dataset.k = k;
-  const x = el('button', { className: 'x', ariaLabel: 'Fechar', textContent: '×', onclick: () => { cartaoM = null; pintar() } });
+  const x = redondo(SVG_X, '', 'Fechar', () => { cartaoM = null; pintar() });
   if (cartaoM[0].prefeito) return c.replaceChildren(el('div', {}, el('b', { textContent: 'Você é o prefeito!' }), x), el('p', { textContent: cartaoM[0].prefeito }));
   if (cartaoM[0].medalha) return c.replaceChildren(el('div', {}, el('b', { textContent: 'Medalha nova' }), x), el('button', { className: 'mov', id: 'cmed', onclick: () => ir('medalhas') }, broche(cartaoM[0].cor, cartaoM[0].ic, 1), el('span', {}, el('b', { textContent: cartaoM[0].nome }))));
   c.replaceChildren(el('div', {}, el('b', { textContent: 'Últimos movimentos' }), el('button', { id: 'vermov', textContent: 'Ver todos', onclick: () => ir('movimentos') }), x), ...cartaoM.map(m => el('button', { className: 'mov', onclick: () => m.ia ? irIA(m.ia.id) : abrir(m.u) }, foto(m.ia || quemE(m.u)), el('span', {}, el('b', {}, quemMov(m), ...m.ia ? [seloIA()] : []), ' ' + m.txt.charAt(0).toLowerCase() + m.txt.slice(1)), el('small', { textContent: ha(m.em) }))));
 }
 
 // ---- Desenho
-const ABAS = { mural: 'mural', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', suporte: 'config' }; // telas cheias e a aba de cada uma
+const ABAS = { mural: 'mural', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', tema: 'config', suporte: 'config' }; // telas cheias e a aba de cada uma
 const ir = t => {
   volta = null;
   if (t != 'disc' && convida) { convida = false; if (!t && modo == 'nada') t = 'ver' }
@@ -854,7 +856,7 @@ function agrupar() {
 }
 const pedidos = () => [...amizades].filter(([, a]) => a.status == 'pendente' && a.de != user.uid);
 const quemE = u => ({ ...pessoa(u) || perfis.get(u) || { nome: nomeDe(u), cor: CORES[3] }, uid: u }), euFoto = () => ({ ...euPessoa(), uid: user?.uid });
-const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), ...extra ? [extra] : [], el('button', { id: 'fechar', className: 'x', ariaLabel: 'Fechar', textContent: '×', onclick: () => { const v = volta || (tela == 'minhaloja' ? ['config', comA, topA, postA, convA] : null); ir(''); if (v) { [tela, comA, topA, postA, convA] = v; pintar() } } }));
+const cab = (titulo, sub, img, extra) => el('div', { className: 'cab' }, ...img ? [img] : [], el('div', {}, h(titulo), ...sub ? [p(sub)] : []), ...extra ? [extra] : [], redondo(SVG_X, 'fechar', 'Fechar', () => { const v = volta || (tela == 'minhaloja' ? ['config', comA, topA, postA, convA] : null); ir(''); if (v) { [tela, comA, topA, postA, convA] = v; pintar() } }));
 const situacao = x => { const d = x && minha ? mostraDist(dist(x, minha)) : ''; return !x ? 'Fora do mapa agora' : x.exato ? [x.st, x.faz, d && 'a ' + d, 'atualizado ' + ha(x.em)].filter(Boolean).join(', ') : d ? `por perto, a cerca de ${d}` : 'área aproximada' };
 const maiusc = t => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -1120,12 +1122,12 @@ const TELAS = {
   },
   mural: () => {
     rascP ??= { texto: '', para: 'amigos' }; const it = [cab('Mural')], nv = novidades();
-    it.push(el('div', { className: 'compor' }, el('textarea', { id: 'ptxt', className: 'txt', maxLength: 300, rows: 2, placeholder: `O que está rolando, ${perfil.nome}?`, ariaLabel: 'Escrever publicação', value: rascP.texto, oninput: e => { rascP.texto = e.target.value } }),
-      ...rascP.vendo ? [p('Conferindo a foto…')] : rascP.foto ? [el('div', { className: 'previa' }, quadro(rascP.foto.url, rascP.foto.r, 'Sua foto'), el('button', { id: 'pftira', className: 'x', ariaLabel: 'Tirar a foto', textContent: '×', onclick: () => { rascP.foto = null; pintar() } }))] : [],
-      el('div', { className: 'para' }, el('label', { className: 'camera', title: 'Escolher foto' }, camera(), el('input', { id: 'pfoto', type: 'file', accept: 'image/*', ariaLabel: 'Escolher foto', onchange: e => escolherFoto(e.target.files[0]) })), ...[['amigos', 'Amigos'], ['todos', 'Todos']].map(([v, t]) => { const b = botao('pp' + v, t, () => { rascP.para = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascP.para == v); return b }), botao('ppub', 'Publicar', publicarPost)),
+    it.push(el('div', { className: 'compor' + (rascP.aberto || rascP.texto || rascP.foto || rascP.vendo ? ' ab' : '') }, el('textarea', { id: 'ptxt', className: 'txt', maxLength: 300, rows: 2, onfocus: e => { rascP.aberto = true; e.target.parentNode.classList.add('ab') }, placeholder: `O que está rolando, ${perfil.nome}?`, ariaLabel: 'Escrever publicação', value: rascP.texto, oninput: e => { rascP.texto = e.target.value } }),
+      ...rascP.vendo ? [p('Conferindo a foto…')] : rascP.foto ? [el('div', { className: 'previa' }, quadro(rascP.foto.url, rascP.foto.r, 'Sua foto'), redondo(SVG_X, 'pftira', 'Tirar a foto', () => { rascP.foto = null; pintar() }))] : [],
+      el('div', { className: 'para' }, el('label', { className: 'camera', title: 'Escolher foto' }, camera(), el('input', { id: 'pfoto', type: 'file', accept: 'image/*', ariaLabel: 'Escolher foto', onchange: e => escolherFoto(e.target.files[0]) })), el('div', { className: 'lados', role: 'group', ariaLabel: 'Quem vê a publicação' }, ...[['amigos', 'Amigos'], ['todos', 'Todos']].map(([v, t]) => { const b = botao('pp' + v, t, () => { rascP.para = v; pintar() }, ''); b.setAttribute('aria-pressed', rascP.para == v); return b })), botao('ppub', 'Publicar', publicarPost)),
       ...minha && rascP.para == 'todos' ? [el('label', { className: 'chave' }, 'Aparecer no mural do bairro', el('input', { type: 'checkbox', id: 'pbairro', checked: rascP.bairro !== false, onchange: e => { rascP.bairro = e.target.checked; pintar() } }))] : [],
       ...rascP.foto && podeNoMapa() ? [el('label', { className: 'chave' }, 'Pôr a foto no mapa por 24 horas', el('input', { type: 'checkbox', id: 'pmapa', checked: !!rascP.mapa, onchange: e => { rascP.mapa = e.target.checked; pintar() } })), ...rascP.mapa ? [p(meus().casa && dist(meus().casa, minha) < 200 ? 'Você está em casa. Quem vir a foto saberá onde você mora.' : `Aparece no ponto exato onde você está, para ${rascP.para == 'todos' ? 'todos' : 'seus amigos'}.`)] : []] : []));
-    it.push(el('div', { className: 'dois' }, ...[[false, 'Todos'], [true, 'Perto de mim']].map(([v, t]) => { const b = botao(v ? 'muperto' : 'mutodos', t, () => { muralPerto = v; if (v && !minha && watch == null) gps(); pintar() }, 'esc'); b.setAttribute('aria-pressed', muralPerto == v); return b })));
+    it.push(el('div', { className: 'guias' }, ...[[false, 'Recentes'], [true, 'Perto de mim']].map(([v, t]) => { const b = botao(v ? 'muperto' : 'mutodos', t, () => { muralPerto = v; if (v && !minha && watch == null) gps(); pintar() }, ''); b.setAttribute('aria-pressed', muralPerto == v); return b })));
     for (const [x, c, n] of nv) it.push(el('button', { id: 'nv' + x.id, className: 'nova', textContent: `${[c && conta(c, 'curtida nova', 'curtidas novas'), n && conta(n, 'comentário novo', 'comentários novos')].filter(Boolean).join(' e ')} em ${x.texto ? `"${x.texto.slice(0, 30)}${x.texto.length > 30 ? '…' : ''}"` : 'sua foto'}`, onclick: () => irPost(x.id) }));
     if (muralPerto && !minha) { it.push(p('Procurando sua localização…')); return it }
     const l = muralPerto ? doPerto() : doMural(); if (muralPerto && !l.length && todosP && meP) it.push(p('Ninguém publicou por aqui ainda. Publique para Todos e apareça para os vizinhos.')); else if (l.length) it.push(...l.map(x => cartao(x))); else if (todosP && meP) it.push(p('Nada por aqui ainda. Que tal publicar a primeira?')); else if (!erro) it.push(p('Carregando…')); return it;
@@ -1249,11 +1251,12 @@ const TELAS = {
   config: () => {
     const deC = fn => () => { fn(); volta = ['config', comA, topA, postA, convA] }; // fechar volta para cá
     const it = [cab('Configurações'), el('h3', { textContent: 'Conta' }), opcao('oeu', 'Editar perfil', perfil.nome, () => ir('eu')), opcao('over', 'Quem pode ver você', { nada: 'Invisível', amigos: 'Só amigos', todos: 'Todos' }[modo], deC(() => ir('ver'))), opcao('omov', 'Meus movimentos', meuC().para == 'nada' ? 'Ninguém vê' : `Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos'))), opcao('olug', 'Meus lugares', 'Guardados só neste aparelho', deC(() => ir('lugares'))), opcao('oachar', 'Achar meu celular', apLigado() ? 'Ligado neste aparelho' : 'Desligado neste aparelho', deC(irAchar)), opcao('osos', 'SOS', 'Pedir ajuda à família', deC(() => irSos())), ...minhaL === undefined ? [] : [opcao('oloja', 'Minha loja', minhaL ? minhaL.nome : 'Coloque seu comércio no mapa', deC(irMinhaLoja))], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', 'Lojas do bairro', todasL ? `${pendentes().length} para aprovar` : 'Aprovar e renovar', irAprovar)] : [],
-      el('h3', { textContent: 'Aplicativo' }), opcao('oidioma', 'Idioma', 'Português', () => ir('idioma')), el('label', { className: 'chave' }, 'Mostrar moradores de IA', el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } })),
+      el('h3', { textContent: 'Aplicativo' }), opcao('otema', 'Aparência', { claro: 'Claro', escuro: 'Escuro' }[guarda.get('lc_tema')] || 'Automático', () => ir('tema')), opcao('oidioma', 'Idioma', 'Português', () => ir('idioma')), el('label', { className: 'chave' }, 'Mostrar moradores de IA', el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } })),
       el('h3', { textContent: 'Ajuda' }), opcao('otuto', 'Tutorial', 'Como usar em 6 passos', () => { passo = 0; ir('tutorial') }), opcao('oajuda', 'Perguntas frequentes', '', () => ir('ajuda')), opcao('osup', 'Falar com o suporte', '', () => { enviado = false; ir('suporte') }), opcao('opriv', 'Política de privacidade', '', () => { location.href = 'privacidade.html' }), opcao('oterm', 'Termos de uso', '', () => { location.href = 'termos.html' })];
     const bl = [...amizades].filter(([, a]) => a.status == 'bloqueada' && a.por == user.uid); if (bl.length) it.push(el('h3', { textContent: 'Pessoas bloqueadas' }), ...bl.map(([u]) => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: nomeDe(u) })), botao('de' + u, 'Desbloquear', apagar(u), 'sec'))));
     it.push(botao('vsair', 'Sair da conta', deslogar, 'per'), botao('vconta', 'Apagar minha conta', () => ir('conta'), 'per neutro')); return it;
   },
+  tema: () => [cab('Aparência', '', voltar(() => ir('config'))), ...[[null, 'Automático', 'Segue o seu celular'], ['claro', 'Claro', 'Melhor sob o sol'], ['escuro', 'Escuro', 'Mais confortável à noite']].map(([k, t, d]) => { const b = el('button', { id: 'tm_' + (k || 'auto'), className: 'opc', onclick: () => { guarda.set('lc_tema', k); tema(); desenharNevoa(); pintar() } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', guarda.get('lc_tema') == k); return b })],
   idioma: () => [cab('Idioma', '', voltar(() => ir('config'))), ...[['pt', 'Português', 'Em uso', true], ['en', 'English', 'Em breve', false]].map(([k, t, d, on]) => { const b = el('button', { id: 'id_' + k, className: 'opc', disabled: !on }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', on); return b })],
   tutorial: () => {
     const [ic, t, d] = TUTORIAL[passo], fim = passo == TUTORIAL.length - 1;
@@ -1311,7 +1314,7 @@ const TELAS = {
   avatar: () => {
     avEd ??= sortear(tenho); const falta = faltam(), custa = falta.reduce((n, [k, i]) => n + preco(k, i), 0), saldo = carteira?.saldo ?? 0; const cod = o => AV + codigo({ ...avEd, ...o }), [k, tit, ops] = PARTES.find(x => x[0] == avParte), cor = ops[0][0] == '#', sai = () => { avEd = null; erro = ''; certeza = null; tela = 'eu'; pintar() }, gema = n => el('span', { className: 'preco' }, el('i', { className: 'gema' }), String(n));
     const op = (o, i) => { const b = el('button', { id: 'ao' + i, className: cor ? 'tinta' : 'cara', ariaLabel: (cor ? tit + ' ' + (i + 1) : o) + (tenho(k, i) ? '' : `, ${preco(k, i)} ${preco(k, i) == 1 ? 'rubi' : 'rubis'}`), onclick: () => { avEd[k] = i; certeza = null; erro = ''; pintar() } }, ...tenho(k, i) ? [] : [gema(preco(k, i))], ...cor ? [] : [foto({ foto: cod({ [k]: i }) }), el('small', { textContent: o })]); if (cor) b.style.background = o; b.setAttribute('aria-pressed', avEd[k] == i); return b };
-    return [el('div', { className: 'cab' }, botao('avolta', '‹', sai, 'x'), el('div', {}, h('Seu avatar')), botao('asorteia', 'Sortear', () => { avEd = sortear(tenho); certeza = null; pintar() }, 'sec')),
+    return [el('div', { className: 'cab' }, redondo(SVG_V, 'avolta', 'Voltar', sai), el('div', {}, h('Seu avatar')), botao('asorteia', 'Sortear', () => { avEd = sortear(tenho); certeza = null; pintar() }, 'sec')),
       el('div', { className: 'palco' }, foto({ foto: cod(), disc: disc?.cor }, 'gg')),
       el('div', { className: 'partes' }, ...PARTES.map(([c, t]) => { const b = botao('ap' + c, t, () => { avParte = c; pintar() }, 'esc'); b.setAttribute('aria-pressed', c == k); return b })),
       el('div', { className: cor ? 'tintas' : 'caras', role: 'group', ariaLabel: tit }, ...ops.map(op)),

@@ -156,7 +156,7 @@ const push = async (env, message, so) => fetch(`${base(env).fcm}/v1/projects/${c
 
 // ---- Venda de rubis no site, pelo Mercado Pago (Pix ou cartão). Preço e quantidade valem só daqui; o app não escolhe quanto recebe. Valor em centavos.
 // O crédito só entra depois de perguntar ao Mercado Pago se aquele pagamento foi aprovado, e uma vez só: pagamentos/{id} é criado junto com o crédito.
-const PACOTES = { r10: [10, 490], r50: [50, 1990], r150: [150, 4990], r500: [500, 12990] };
+const PACOTES = { r5: [5, 500], r10: [10, 1000], r50: [50, 5000], r100: [100, 10000] };
 const mpT = env => (env.MP_TOKEN || '').trim();
 const mp = (env, metodo, caminho, dados, idem) => fetch(base(env).mp + caminho, { method: metodo, headers: { authorization: 'Bearer ' + mpT(env), 'content-type': 'application/json', ...idem ? { 'x-idempotency-key': idem } : {} }, ...dados ? { body: JSON.stringify(dados) } : {} });
 const pacotes = async (uid, env) => ({ pacotes: mpT(env) ? Object.entries(PACOTES).map(([id, [n, v]]) => ({ id, n, v })) : [] });

@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=105';
-import * as F from './vendor/firebase.js?v=105';
+import cfg from './firebase-config.js?v=106';
+import * as F from './vendor/firebase.js?v=106';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=105';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=105';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=105';
-import { achar, existe } from './opcoes-lugar.js?v=105';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=105';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=105';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=105';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=105';
-import { cena } from './cenas.js?v=105';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=105';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=105';
-import { REDES, OK, usuario } from './redes.js?v=105';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=105';
+import { improprio, temLink } from './moderacao.js?v=106';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=106';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=106';
+import { achar, existe } from './opcoes-lugar.js?v=106';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=106';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=106';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=106';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=106';
+import { cena } from './cenas.js?v=106';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=106';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=106';
+import { REDES, OK, usuario } from './redes.js?v=106';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=106';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -59,7 +59,8 @@ const toqueC = /^#aviso=(msg|pedido|casa|sos|drop|perto|membro|status|mural)\.([
 const valeC = /^#cupom=([\w-]{8,160}\.[A-Z0-9]{6})$/.exec(location.hash)?.[1]; if (valeC) guarda.set('lc_vale', valeC); // QR de um cupom, lido pela câmera do celular da loja
 if (/[?&]loja\b/.test(location.search) || location.hash == '#loja') guarda.set('lc_querloja', '1'); // veio de lojas.html; fica no endereço para sobreviver ao "Abrir no navegador" do Instagram
 let querApagar = location.hash == '#conta'; // veio de apagar-conta.html
-const verL = /^#ver=([\w-]{5,128})$/.exec(location.hash)?.[1]; if (verL) guarda.set('lc_verloja', verL); // página de uma loja, pelo link ou pelo QR do balcão
+const compraV = /[?&]compra=([0-9a-f]{32})\b/.exec(location.search)?.[1]; if (compraV) { guarda.set('lc_compra', compraV); history.replaceState(null, '', location.pathname + location.hash) } // voltou do Mercado Pago
+let voltouC = !!compraV; const verL = /^#ver=([\w-]{5,128})$/.exec(location.hash)?.[1]; if (verL) guarda.set('lc_verloja', verL); // página de uma loja, pelo link ou pelo QR do balcão
 if (location.hash) history.replaceState(null, '', location.pathname);
 let perfil = { nome: '', cor: CORES[3], foto: true };
 try { perfil = { ...perfil, ...JSON.parse(guarda.get('lc_perfil') || '{}') } } catch { }
@@ -277,6 +278,16 @@ const resgatar = ([op, , valor]) => tentar(async () => {
   if (enviando) return; enviando = true; pintar();
   try { await F.setDoc(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo + valor, ...DIARIA[op] ? { [DIARIA[op]]: hoje() } : { feitas: [...carteira.feitas, op] }, op, ref: op == 'amigo' ? amigos()[0] : op == 'comunidade' ? minhasC[0].com : '' }) } finally { enviando = false }
 });
+// ---- Comprar rubis: só no site e só pelo rubi do mapa. Nos apps, a Apple e o Google exigem a compra deles, que ainda não existe aqui; por isso lá nada aparece
+let compraR = false, pacotesR = null, compraA = null; // compraA: { r, n } da última compra
+async function pedirRubis(rota, dados = {}) { const r = await fetch(AVISOS + '/rubis' + rota, { method: 'POST', headers: { authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify(dados) }); if (!r.ok) throw Error('rubis ' + r.status); return r.json() }
+const irRubis = () => { ir('rubis'); if (NATIVO || !AVISOS || !cad?.nasc) return; compraR = true; pintar(); if (!pacotesR) pedirRubis('').then(x => { pacotesR = (x.pacotes || []).filter(p => p.n > 0 && p.v > 0); pintar() }).catch(e => console.warn(e)) };
+const precoR = v => 'R$ ' + (v / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+const comprarR = p => unica(async () => { let c; try { c = await pedirRubis('/comprar', { p: p.id }) } catch (e) { console.warn(e); erro = T('Não deu para abrir o pagamento. Tente de novo.'); return } if (!/^https:\/\/[\w.-]*mercadopago\.com(\.br)?\//.test(c.url)) return; guarda.set('lc_compra', c.id); location.href = c.url });
+const lojinha = () => !compraR || !pacotesR?.length ? [] : [h3L(T('Comprar rubis')), el('div', { className: 'pacotes' }, ...pacotesR.map(p => el('button', { id: 'pk' + p.id, className: 'pacote', disabled: enviando, onclick: comprarR(p) }, el('i', { className: 'gema' }), el('b', { textContent: p.n }), el('span', { textContent: precoR(p.v) })))), p(T('Pix ou cartão, pelo Mercado Pago. Você pode desistir em até 7 dias.'), 'dica'), h3L(T('Ganhar de graça'))];
+let vendoC = false; const verCompra = async () => { const id = guarda.get('lc_compra'); if (!id || vendoC || !user) return; vendoC = true; try { const x = await pedirRubis('/ver', { id }); compraA = x; if (x.r != 'esperando') guarda.set('lc_compra', null) } catch (e) { console.warn(e); compraA = { r: 'erro' }; if (/404/.test(e.message)) guarda.set('lc_compra', null) } finally { vendoC = false; pintar() } };
+// Ao voltar do pagamento, mostra o resultado; se a pessoa fechou a página, confere sozinho na próxima vez que abrir
+let viuCpr = false; function abrirCompra() { if (viuCpr || NATIVO || !AVISOS || !guarda.get('lc_compra') || !user || !temNome() || pede() || tela) return; viuCpr = true; const abre = voltouC; if (abre) { voltouC = false; ir('compra') } verCompra().then(() => { if (!abre && !tela && compraA?.r == 'paga') ir('compra') }) }
 // ---- Plaquinhas no mapa: 6 horas, ou 12 para lojas, uma por pessoa, 1 rubi, com mensagem ou conversa em grupo
 const HORA = 3600000, DENUNCIAS = 3, DESDE = 1798658129309; // Drop de antes de DESDE foi publicado com a promessa de 1 hora
 function limpaPlaca(d) {
@@ -1400,6 +1411,7 @@ function avisos() {
 // ---- Desenho
 const ABAS = { arquivadas: 'conversas', notas: 'config', bairros: 'amigos', chame: 'amigos', mural: 'mural', qr: 'amigos', muralde: 'mural', post: 'mural', comunidades: 'comunidades', novacom: 'comunidades', com: 'comunidades', membros: 'comunidades', convidar: 'comunidades', novotopico: 'comunidades', topico: 'comunidades', conversas: 'conversas', conversa: 'conversas', amigos: 'amigos', eu: 'eu', sobre: 'eu', previa: 'eu', avatar: 'eu', conta: 'config', config: 'config', ajuda: 'config', tutorial: 'config', idioma: 'config', notif: 'config', tema: 'config', suporte: 'config', painel: 'config' }; // telas cheias e a aba de cada uma
 const ir = t => {
+  compraR = false;
   menuV = '';
   volta = null;
   aberta = null; rascF = ''; rascI = null; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
@@ -2198,10 +2210,13 @@ const TELAS = {
   chamado: () => { const u = chamadoOk || chamado(); return !u ? [cab(T('Presente de amigo')), p(erro ? '' : T('Esse presente não está mais disponível.')), botao('chok', T('Ver o mapa'), () => ir(''))] : chamadoOk ? [cab(T('Você ganhou 5 rubis!')), el('div', { className: 'palco' }, foto(quemE(u), 'g')), p(T`${nomeDe(u)} também ganha 5. Agora peça amizade para se verem no mapa.`), botao('chok', T`Ver ${nomeDe(u)}`, () => { guarda.set('lc_amigo', null); abrir(u) }), botao('chconv', T('Chamar meus amigos'), () => ir('chame'), 'sec')]
     : [cab(T`${nomeDe(u)} chamou você!`), el('div', { className: 'palco' }, foto(quemE(u), 'g')), p(T`Vocês dois ganham 5 rubis. ${nomeDe(u)} vai ver que você entrou.`), botao('chpega', T('Pegar 5 rubis'), pegarChamado, enviando ? 'pri espera' : 'pri'), botao('chnao', T('Agora não'), () => ir(''), 'sec')] },
   criador: () => [cab(T('Virar criador')), el('div', { className: 'palco' }, foto(euFoto(), 'g')), p(T`A estrela preta fica com esta conta, ${perfil.nome}, para sempre. Só existe uma.`), botao('vircria', T('Sou o criador do LiveCity'), virarCriador, enviando ? 'pri espera' : 'pri')],
-  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? T('rubi') : T('rubis')}`, '', el('i', { className: 'gema' })), ...!carteira ? [p(T('Carregando seus rubis…'))] : [el('div', { className: 'bloco grade' }, ...temCem() ? [opcao('rcem', T('Presente'), T('Estrela azul e 10 rubis'), () => { cemMeu = 0; ir('cem') }, 'presente')] : [], ...cham ? [opcao('rconv', chamP().length ? T('Pegar rubis') : T('Convidar'), T('5 rubis para você e 5 para quem entrar'), () => ir('chame'), 'achar')] : [], ...carteira.fqd ? [opcao('rfaisca', T('Faísca'), T('1 rubi a cada 3 dias seguidos no app'), () => ir('faisca'), 'chama')] : [], opcao('restr', T('Estrelas'), estrelaDe(user.uid) ? T('A sua: ') + ESTRELAS[estrelaDe(user.uid)][1].toLowerCase() : T('Azul, verde, amarela e roxa'), () => ir('estrelas'), 'estrela')), explorador(), ...MISSOES.filter(m => DIARIA[m[0]] || !feita(m[0])).map(m => {
+  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? T('rubi') : T('rubis')}`, '', el('i', { className: 'gema' })), ...!carteira ? [p(T('Carregando seus rubis…'))] : [...lojinha(), el('div', { className: 'bloco grade' }, ...temCem() ? [opcao('rcem', T('Presente'), T('Estrela azul e 10 rubis'), () => { cemMeu = 0; ir('cem') }, 'presente')] : [], ...cham ? [opcao('rconv', chamP().length ? T('Pegar rubis') : T('Convidar'), T('5 rubis para você e 5 para quem entrar'), () => ir('chame'), 'achar')] : [], ...carteira.fqd ? [opcao('rfaisca', T('Faísca'), T('1 rubi a cada 3 dias seguidos no app'), () => ir('faisca'), 'chama')] : [], opcao('restr', T('Estrelas'), estrelaDe(user.uid) ? T('A sua: ') + ESTRELAS[estrelaDe(user.uid)][1].toLowerCase() : T('Azul, verde, amarela e roxa'), () => ir('estrelas'), 'estrela')), explorador(), ...MISSOES.filter(m => DIARIA[m[0]] || !feita(m[0])).map(m => {
     const [op, t, v, ok, onde] = m, f = feita(op), pode = !f && ok();
     return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? T('rubi') : T('rubis')}` })), f ? el('small', { textContent: DIARIA[op] ? T('Volte amanhã') : T('Feito') }) : pode ? botao('ms' + op, T('Resgatar'), resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, T('Fazer'), () => ir(onde), 'sec'));
   })]],
+  compra: () => { const c = compraA; return !c || vendoC ? [cab(T('Seu pagamento')), p(T('Conferindo…'))] : c.r == 'paga' ? [cab(T('Pagamento recebido!')), el('div', { className: 'ganhou' }, el('i', { className: 'gema' }), el('b', { textContent: '+' + c.n })), p(T`Você tem ${conta(carteira?.saldo ?? 0, T('rubi'), T('rubis'))}.`), botao('cpok', T('Ver o mapa'), () => ir(''))]
+    : c.r == 'esperando' ? [cab(T('Esperando o pagamento')), p(T('Pagou agora? Pode levar alguns segundos. Se fechar, os rubis entram sozinhos.')), botao('cpver', T('Já paguei, conferir'), verCompra), botao('cpdep', T('Depois'), () => ir(''), 'sec')]
+    : c.r == 'erro' ? [cab(T('Seu pagamento')), p(T('Não deu para conferir agora. Se você pagou, os rubis entram sozinhos.')), botao('cpver', T('Tentar de novo'), verCompra)] : [cab(T('Pagamento não concluído')), p(c.r == 'devolvida' ? T('O valor foi devolvido.') : T('Nada foi cobrado. Você pode tentar de novo.')), botao('cpok', T('Ver o mapa'), () => ir(''))] },
   alerta: () => {
     const s = carteira?.saldo ?? 0, it = [cab(T('Deixar um Drop'), rascA?.tipo == 'topa' ? T('Fica no mapa até o encontro') : T`Fica ${rascA ? tempoR() : tempoMin()} horas no mapa`), ...meuDrop() ? [p(T`Este entra no lugar do seu Drop atual: “${meuDrop().titulo}”.`)] : []];
     if (s < 1) return [...it, p(T('Ganhe rubis cumprindo missões rápidas.')), botao('airr', T('Ganhar rubis'), () => ir('rubis'))];
@@ -2481,7 +2496,7 @@ function pintar() {
   $('bdisc').hidden = pp || vb || $('acoes').hidden || !f.hidden || !discLido || !!disc; // o teste DISC é opcional: o botão some quando a pessoa termina
   const premio = !!carteira && (chamP().length > 0 || MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += T(', tem prêmio para resgatar');
   if (querApagar && user && !carregando) { querApagar = false; return ir('conta') }
-  acharMe(); abrirConvite(); abrirChamado(); abrirAmigo(); abrirBairro(); abrirDrop(); abrirVale(); abrirMinhaLoja(); abrirVerLoja(); abrirToque(); if (tela != 'validar' && camS) pararCam(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
+  acharMe(); abrirConvite(); abrirChamado(); abrirAmigo(); abrirBairro(); abrirDrop(); abrirVale(); abrirMinhaLoja(); abrirVerLoja(); abrirCompra(); abrirToque(); if (tela != 'validar' && camS) pararCam(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }
   if (!tela && !carregando && user && temNome() && modo == 'todos' && !perguntouT && !soArea() && guarda.get('lc_todos') != user.uid) { perguntouT = true; return ir('todosexato') }
   if (!tela && !carregando && user && temNome() && !falta && modo == 'nada' && !perguntouI && !semGps && !['amigos', 'todos'].includes(guarda.get('lc_modo')) && guarda.get('lc_comeco') != user.uid) { perguntouI = true; return ir('comeca') }
@@ -2500,7 +2515,7 @@ addEventListener('keydown', e => { if (e.key == 'Escape' && user && temNome() &&
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
 for (const b of $('abas').children) b.title = b.ariaLabel = b.querySelector('span').textContent; for (const k of ['bsino', 'bconf', 'bmaps', 'bcentro', 'bver']) $(k).title = $(k).getAttribute('aria-label') || '';
-$('bbai').onclick = irBairros; $('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = () => ir('rubis'); $('bdisc').onclick = () => ir('disc'); $('bpri').onclick = () => ir('primeiros'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { if (indo()) return ir('chegar'); if (!minha) { if (semGps) return ir('semgps'); if (watch == null) { gps(); pintar() } return } ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('bbai').onclick = irBairros; $('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = ''; ir('busca'); $('gbusca').focus() }; $('brubi').onclick = irRubis; $('bdisc').onclick = () => ir('disc'); $('bpri').onclick = () => ir('primeiros'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { if (indo()) return ir('chegar'); if (!minha) { if (semGps) return ir('semgps'); if (watch == null) { gps(); pintar() } return } ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1550 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);

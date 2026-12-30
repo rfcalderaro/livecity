@@ -1,10 +1,10 @@
 // Servidor do LiveCity (Cloudflare Worker). Duas tarefas: verificação de idade (abre a selfie na Didit, confere o resultado e grava só "verificado" no Firestore)
 // e notificações do app (confere no banco se o fato aconteceu mesmo e avisa os celulares de quem pode saber).
-// Segredos, guardados na Cloudflare e nunca aqui: DIDIT_CHAVE, DIDIT_FLUXO e FIREBASE_CONTA (o arquivo .json inteiro da conta de serviço).
+// Segredos, guardados na Cloudflare e nunca aqui: DIDIT_CHAVE, DIDIT_FLUXO, FIREBASE_CONTA (o arquivo .json inteiro da conta de serviço) e MP_TOKEN (Access Token de produção do Mercado Pago, para vender rubis).
 const MAX = 5; // selfies recusadas por conta
 const base = env => ({
   site: env.SITE || 'https://rfcalderaro.github.io', app: env.APP || 'https://rfcalderaro.github.io/livecity/', didit: env.DIDIT || 'https://verification.didit.me',
-  banco: env.BANCO || 'https://firestore.googleapis.com', chaves: env.CHAVES || 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com', fcm: env.FCM || 'https://fcm.googleapis.com', entrada: env.ENTRADA || 'https://oauth2.googleapis.com/token',
+  banco: env.BANCO || 'https://firestore.googleapis.com', chaves: env.CHAVES || 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com', fcm: env.FCM || 'https://fcm.googleapis.com', entrada: env.ENTRADA || 'https://oauth2.googleapis.com/token', mp: env.MP || 'https://api.mercadopago.com',
 });
 class Falha extends Error { constructor(status, codigo) { super(codigo); this.status = status } }
 const b64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), para64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -154,6 +154,45 @@ async function teste(uid, env, x, ctx) {
 }
 const push = async (env, message, so) => fetch(`${base(env).fcm}/v1/projects/${conta(env).project_id}/messages:send`, { method: 'POST', headers: { authorization: 'Bearer ' + await entrar(env), 'content-type': 'application/json' }, body: JSON.stringify({ message, ...so ? { validate_only: true } : {} }) });
 
+// ---- Venda de rubis no site, pelo Mercado Pago (Pix ou cartão). Preço e quantidade valem só daqui; o app não escolhe quanto recebe. Valor em centavos.
+// O crédito só entra depois de perguntar ao Mercado Pago se aquele pagamento foi aprovado, e uma vez só: pagamentos/{id} é criado junto com o crédito.
+const PACOTES = { r10: [10, 490], r50: [50, 1990], r150: [150, 4990], r500: [500, 12990] };
+const mpT = env => (env.MP_TOKEN || '').trim();
+const mp = (env, metodo, caminho, dados, idem) => fetch(base(env).mp + caminho, { method: metodo, headers: { authorization: 'Bearer ' + mpT(env), 'content-type': 'application/json', ...idem ? { 'x-idempotency-key': idem } : {} }, ...dados ? { body: JSON.stringify(dados) } : {} });
+const pacotes = async (uid, env) => ({ pacotes: mpT(env) ? Object.entries(PACOTES).map(([id, [n, v]]) => ({ id, n, v })) : [] });
+async function comprar(uid, env, x, ctx, origem) {
+  const pc = Object.hasOwn(PACOTES, x.p) && PACOTES[x.p]; if (!pc) throw new Falha(400, 'pacote'); if (!mpT(env)) throw new Falha(503, 'desligado');
+  const [cad, cart] = await docs(env, 'cadastro/' + uid, 'carteiras/' + uid); if (!(cad?.nasc > 0) || cad.menor || !cart) throw new Falha(400, 'cadastro');
+  const id = crypto.randomUUID().replace(/-/g, ''), volta = base(env).app + '?compra=' + id, [n, v] = pc;
+  await banco(env, 'PATCH', 'compras/' + id, { uid, pacote: x.p, n, v, status: 'aberta', em: new Date() });
+  const r = await mp(env, 'POST', '/checkout/preferences', { items: [{ id: x.p, title: n + ' rubis no LiveCity', quantity: 1, unit_price: v / 100, currency_id: 'BRL', category_id: 'virtual_goods' }], external_reference: id, notification_url: origem + '/mp?source_news=webhooks', back_urls: { success: volta, pending: volta, failure: volta }, auto_return: 'approved', statement_descriptor: 'LIVECITY', payment_methods: { excluded_payment_types: [{ id: 'ticket' }], installments: 1 } }, id);
+  if (!r.ok) { console.error('mercado pago', r.status, (await r.text()).slice(0, 300)); throw new Falha(502, 'mercadopago') } const s = await r.json(); if (!/^https:\/\/[\w.-]*mercadopago\.com(\.br)?\//.test(s.init_point)) throw new Falha(502, 'mercadopago');
+  return { id, url: s.init_point };
+}
+// Confere um pagamento e acerta a carteira: aprovado soma, devolvido ou contestado tira
+async function acertar(env, p) {
+  const ref = String(p.external_reference || ''), pid = String(p.id || ''); if (!/^[0-9a-f]{32}$/.test(ref) || !/^\d{1,30}$/.test(pid)) return 'nada';
+  const [c, pago, volta] = await docs(env, 'compras/' + ref, 'pagamentos/' + pid, 'estornos/' + pid); if (!c) return 'nada';
+  if (p.live_mode !== true && !env.TESTE) return 'nada';
+  const nome = k => raiz(env) + '/' + k, campos = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, paraF(v)])), mexer = (col, n, status) => cru(env, ':commit', { writes: [
+    { update: { name: nome(col + '/' + pid), fields: campos({ compra: ref, uid: c.uid, n: c.n, v: c.v, em: new Date() }) }, currentDocument: { exists: false } },
+    { transform: { document: nome('carteiras/' + c.uid), fieldTransforms: [{ fieldPath: 'saldo', increment: { integerValue: String(n) } }] }, currentDocument: { exists: true } },
+    { update: { name: nome('compras/' + ref), fields: campos({ status, pago: pid }) }, updateMask: { fieldPaths: ['status', 'pago'] } }] });
+  if (p.status == 'approved') { if (pago) return 'paga'; if (p.currency_id != 'BRL' || Math.round(p.transaction_amount * 100) != c.v) return 'nada'; try { await mexer('pagamentos', c.n, 'paga') } catch (e) { if (!(await docs(env, 'pagamentos/' + pid))[0]) throw e } return 'paga' } // dois avisos juntos: só um entra
+  if (['refunded', 'charged_back'].includes(p.status)) { if (pago && !volta) await mexer('estornos', -c.n, 'devolvida'); return 'devolvida' }
+  return ['rejected', 'cancelled'].includes(p.status) ? 'recusada' : 'esperando';
+}
+async function verCompra(uid, env, x) {
+  if (!/^[0-9a-f]{32}$/.test(x.id || '')) throw new Falha(400, 'compra'); const [c] = await docs(env, 'compras/' + x.id); if (!c || c.uid != uid) throw new Falha(404, 'compra'); if (c.status != 'aberta') return { r: c.status, n: c.n };
+  const q = await mp(env, 'GET', '/v1/payments/search?sort=date_created&criteria=desc&external_reference=' + x.id); if (!q.ok) throw new Falha(502, 'mercadopago');
+  const l = ((await q.json()).results || []).filter(p => p.external_reference == x.id), p = l.find(p => p.status == 'approved') || l[0]; return { r: p ? await acertar(env, p) : 'esperando', n: c.n };
+}
+// Aviso do Mercado Pago. O conteúdo não vale nada sozinho: serve só para saber qual pagamento perguntar a eles
+async function avisoMp(req, env) {
+  const q = new URL(req.url).searchParams, t = await req.text(), x = t.length < 6000 ? json(t, {}) : {}, id = String(x.data?.id || q.get('data.id') || ''); if (!mpT(env) || (x.type || q.get('type')) != 'payment' || !/^\d{1,30}$/.test(id)) return;
+  const r = await mp(env, 'GET', '/v1/payments/' + id); if (r.status == 404) return; if (!r.ok) throw new Falha(502, 'mercadopago'); await acertar(env, await r.json());
+}
+
 // Abrir o endereço do servidor no navegador mostra o que já está certo, sem mostrar segredo nenhum
 async function situacao(env) {
   const l = [], diz = (ok, t) => l.push((ok ? '✅ ' : '❌ ') + t);
@@ -162,14 +201,17 @@ async function situacao(env) {
   try { const r = await push(env, { token: 'teste' }, true); diz([400, 404].includes(r.status), 'Notificações' + ([400, 404].includes(r.status) ? ' ligadas' : `: o Firebase recusou (${r.status})`)) } catch { diz(0, 'Notificações: sem acesso ao Firebase') }
   // Um fluxo que não existe: com a chave certa, a Didit reclama do fluxo (400); com a errada, recusa a chave (401 ou 403). Nada é criado.
   try { const r = env.DIDIT_CHAVE && await didit(env, 'POST', 'session/', { workflow_id: crypto.randomUUID(), vendor_data: 'teste' }), ok = r && r.status == 400; diz(ok, ok ? 'Didit ligada' : 'DIDIT_CHAVE: confira a chave da API' + (r ? ` (${r.status})` : '')) } catch { diz(0, 'A Didit não respondeu') }
-  diz(/^[0-9a-f-]{36}$/i.test(fluxo(env)), /^[0-9a-f-]{36}$/i.test(fluxo(env)) ? 'Fluxo informado' : 'DIDIT_FLUXO: cole o Workflow ID'); return 'LiveCity, servidor\n\n' + l.join('\n') + '\n';
+  diz(/^[0-9a-f-]{36}$/i.test(fluxo(env)), /^[0-9a-f-]{36}$/i.test(fluxo(env)) ? 'Fluxo informado' : 'DIDIT_FLUXO: cole o Workflow ID'); 
+  try { const r = mpT(env) && await mp(env, 'GET', '/users/me'), ok = r && r.ok && (env.TESTE || !mpT(env).startsWith('TEST-')); diz(ok, ok ? 'Mercado Pago ligado: rubis à venda no site' : 'MP_TOKEN: cole o Access Token de produção do Mercado Pago' + (r ? ` (${r.status})` : '')) } catch { diz(0, 'O Mercado Pago não respondeu') }
+  return 'LiveCity, servidor\n\n' + l.join('\n') + '\n';
 }
 export default {
   async fetch(req, env, ctx) {
     const h = { 'access-control-allow-origin': base(env).site, 'access-control-allow-headers': 'authorization', 'access-control-allow-methods': 'POST', 'cache-control': 'no-store', vary: 'origin' }, u = new URL(req.url).pathname;
     if (req.method == 'OPTIONS') return new Response(null, { status: 204, headers: h });
     if (req.method == 'GET' && u == '/') return new Response(await situacao(env), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
-    const fn = req.method == 'POST' && { '/iniciar': iniciar, '/conferir': conferir, '/ligar': ligar, '/desligar': desligar, '/avisar': avisar, '/teste': teste }[u]; if (!fn) return new Response('', { status: 404, headers: h });
-    try { const t = await req.text(), x = t.length < 6000 ? json(t, {}) : {}; return Response.json(await fn(await pessoa(req, env), env, x, ctx), { headers: h }) } catch (e) { if (!(e instanceof Falha)) console.error(e); return Response.json({ erro: e instanceof Falha ? e.message : 'servidor' }, { status: e.status || 500, headers: h }) }
+    if (req.method == 'POST' && u == '/mp') try { await avisoMp(req, env); return new Response('ok') } catch (e) { console.error(e); return new Response('', { status: 500 }) } // com erro, o Mercado Pago avisa de novo
+    const fn = req.method == 'POST' && { '/iniciar': iniciar, '/conferir': conferir, '/ligar': ligar, '/desligar': desligar, '/avisar': avisar, '/teste': teste, '/rubis': pacotes, '/rubis/comprar': comprar, '/rubis/ver': verCompra }[u]; if (!fn) return new Response('', { status: 404, headers: h });
+    try { const t = await req.text(), x = t.length < 6000 ? json(t, {}) : {}; return Response.json(await fn(await pessoa(req, env), env, x, ctx, new URL(req.url).origin), { headers: h }) } catch (e) { if (!(e instanceof Falha)) console.error(e); return Response.json({ erro: e instanceof Falha ? e.message : 'servidor' }, { status: e.status || 500, headers: h }) }
   },
 };

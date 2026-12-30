@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=101';
+import { T } from './idioma.js?v=102';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.(), IOS = NATIVO && C.getPlatform() == 'ios';
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular

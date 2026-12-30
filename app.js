@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=94';
-import * as F from './vendor/firebase.js?v=94';
+import cfg from './firebase-config.js?v=95';
+import * as F from './vendor/firebase.js?v=95';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=94';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=94';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=94';
-import { achar, existe } from './opcoes-lugar.js?v=94';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=94';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=94';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=94';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=94';
-import { cena } from './cenas.js?v=94';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=94';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=94';
-import { REDES, OK, usuario } from './redes.js?v=94';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=94';
+import { improprio, temLink } from './moderacao.js?v=95';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=95';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=95';
+import { achar, existe } from './opcoes-lugar.js?v=95';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=95';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=95';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=95';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=95';
+import { cena } from './cenas.js?v=95';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=95';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=95';
+import { REDES, OK, usuario } from './redes.js?v=95';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=95';
 
 traduzPagina();
 const $ = i => document.getElementById(i);

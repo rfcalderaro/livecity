@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=94';
+import { T } from './idioma.js?v=95';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.(), IOS = NATIVO && C.getPlatform() == 'ios';
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -7,8 +7,8 @@ export async function tokenGoogle() {
   const r = await C.nativePromise('FirebaseAuthentication', 'signInWithGoogle', { skipNativeAuth: true });
   if (!r?.credential?.idToken) throw Error('sem token'); return r.credential.idToken;
 }
-// Entrar com a Apple, exigido por ela em apps que têm login do Google. Ligar só com a conta de desenvolvedor pronta e o provedor Apple ativo no Firebase
-export const APPLE = false;
+// Entrar com a Apple, exigido por ela em apps que têm login do Google. Provedor ativo no Firebase desde 30/12
+export const APPLE = true;
 export async function tokenApple() {
   const r = await C.nativePromise('FirebaseAuthentication', 'signInWithApple', { skipNativeAuth: true }), c = r?.credential;
   if (!c?.idToken || !c.nonce) throw Error('sem token'); codigoApple = c.authorizationCode || ''; return { idToken: c.idToken, rawNonce: c.nonce };

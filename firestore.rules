@@ -326,7 +326,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229v'; }
+    match /versao/{v} { allow get: if v == '20261230a'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -363,6 +363,22 @@ service cloud.firestore {
       allow create, update: if criador() && novo().keys().hasOnly(['uid', 'texto', 'em']) && novo().uid == me() && novo().em == request.time && novo().texto is string && novo().texto.size() >= 2 && novo().texto.size() <= 400;
     }
 
+    // Chame amigos: quem entra pelo link de um amigo ganha 5 rubis, e o amigo também. O id é de quem entrou; só os dois leem.
+    // Vale no primeiro dia da conta, só para quem chegou depois de quem chamou; cada pessoa recebe por até 10 amigos.
+    match /chamou/{uid} {
+      function ca(u) { return /databases/$(db)/documents/carteiras/$(u); }
+      function cad(u) { return get(/databases/$(db)/documents/cadastro/$(u)).data; }
+      allow read: if google() && resource.data.por == me();
+      allow get: if google() && me() == uid;
+      allow create: if google() && me() == uid && adulto() && novo().keys().hasOnly(['por', 'em', 'pago']) && novo().pago == false && novo().em == request.time
+        && novo().por is string && novo().por.matches('^[A-Za-z0-9_-]{1,128}$') && novo().por != me()
+        && cad(me()).em > request.time - duration.value(1, 'd') && cad(novo().por).get('nasc', 0) > 0 && cad(novo().por).em < cad(me()).em
+        && !('chamado' in get(ca(me())).data.feitas) && 'chamado' in getAfter(ca(me())).data.feitas;
+      allow update: if google() && resource.data.por == me() && resource.data.pago == false && novo().pago == true && novo().diff(resource.data).affectedKeys().hasOnly(['pago'])
+        && getAfter(ca(me())).data.op == 'chamou' && getAfter(ca(me())).data.ref == uid;
+      allow delete: if saindo(uid) || google() && resource.data.por == me() && saindo(me());
+    }
+
     match /carteiras/{uid} {
       function era() { return resource.data; }
       function hoje() { return (request.time.toMillis() - 10800000) / 86400000; }
@@ -382,6 +398,12 @@ service cloud.firestore {
       function conq(d) { return d.get('conq', 0); }
       function diac(d) { return d.get('diac', 0); }
       function itens(d) { return d.get('itens', []); }
+      function cham(d) { return d.get('cham', 0); }
+      function pCh(u) { return /databases/$(db)/documents/chamou/$(u); }
+      function chamou() {
+        return novo().ref is string && novo().ref.matches('^[A-Za-z0-9_-]{1,128}$') && get(pCh(novo().ref)).data.por == me() && get(pCh(novo().ref)).data.pago == false && getAfter(pCh(novo().ref)).data.pago == true
+          && cham(novo()) == cham(era()) + 1 && cham(novo()) <= 10 && novo().saldo == era().saldo + 5 && novo().feitas == era().feitas && novo().dia == era().dia;
+      }
       // Item do avatar: primeira letra é a parte, segunda é a opção. Cores custam 1 rubi; o resto, 2.
       function compra() {
         return novo().ref is string && novo().ref.matches('^[a-i][a-z]$') && !(novo().ref in itens(era()))
@@ -393,12 +415,14 @@ service cloud.firestore {
         return depois in [1, 2, 3, 4] && depois > estrela() && novo().feitas == era().feitas && novo().dia == era().dia
           && novo().saldo >= 0 && novo().saldo == era().saldo - precoE(depois) + precoE(estrela());
       }
-      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'itens', 'conq', 'diac', 'op', 'ref'])
-        && (novo().op == 'avatar' || itens(novo()) == itens(era())) && (novo().op == 'visita' || diav(novo()) == diav(era()))
+      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'itens', 'conq', 'diac', 'cham', 'op', 'ref'])
+        && (novo().op == 'chamou' || cham(novo()) == cham(era())) && (novo().op == 'avatar' || itens(novo()) == itens(era())) && (novo().op == 'visita' || diav(novo()) == diav(era()))
         && (novo().op == 'lugares' || conq(novo()) == conq(era()) && diac(novo()) == diac(era())) && (
         novo().op == 'dia' && novo().dia == hoje() && hoje() > era().dia && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas
         || novo().op == 'disc' && missao('disc', 3) && existe('disc')
         || novo().op == 'cem' && missao('cem', 10) && getAfter(/databases/$(db)/documents/promo/cem).data.n == contaCem() + 1
+        || novo().op == 'chamado' && missao('chamado', 5) && !exists(pCh(me())) && existsAfter(pCh(me()))
+        || novo().op == 'chamou' && chamou()
         || novo().op == 'redes' && missao('redes', 1) && existe('redes')
         || novo().op == 'mapa' && missao('mapa', 1) && existe('exato')
         || novo().op == 'visita' && diav(novo()) == hoje() && hoje() > diav(era()) && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas && novo().dia == era().dia

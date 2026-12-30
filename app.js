@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=95';
-import * as F from './vendor/firebase.js?v=95';
+import cfg from './firebase-config.js?v=96';
+import * as F from './vendor/firebase.js?v=96';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=95';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=95';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=95';
-import { achar, existe } from './opcoes-lugar.js?v=95';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=95';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=95';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=95';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=95';
-import { cena } from './cenas.js?v=95';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=95';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=95';
-import { REDES, OK, usuario } from './redes.js?v=95';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=95';
+import { improprio, temLink } from './moderacao.js?v=96';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=96';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=96';
+import { achar, existe } from './opcoes-lugar.js?v=96';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=96';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=96';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=96';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=96';
+import { cena } from './cenas.js?v=96';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=96';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=96';
+import { REDES, OK, usuario } from './redes.js?v=96';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=96';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1161,7 +1161,7 @@ const telaDentro = () => [h(T('Abra no navegador')), p(T('O Google não deixa en
 let exemplos = [], tocouEx = false, saiuV = false, vendoB = '';
 const vitrine = () => !user && !carregando && tela == 'entrar' && !voltouS && !saiuV;
 const telaVitrine = () => [h(T('Veja quem está por perto')), p(vendoB == 'nao' ? T('Não consegui ver sua localização. Você pode mexer no mapa com o dedo.') : tocouEx ? T('Este é só um exemplo. Entre para ver as pessoas de verdade.') : T('Mexa no mapa à vontade. Ninguém vê você até entrar.')), ...faixaCem(),
-  el('div', { className: 'duas' }, DENTRO ? botao('ventra2', T('Entrar'), () => { saiuV = true; pintar() }) : botao('ventrar', T('Entrar com Google'), entrar), ...botaoApple(), ...NATIVO || vendoB ? [] : [botao('vbairro', T('Ver meu bairro'), verBairro, 'sec')]), textos(T('Ao entrar, você aceita os '))];
+  el('div', { className: IOS && APPLE ? 'uma' : 'duas' }, ...botaoApple(), DENTRO ? botao('ventra2', T('Entrar'), () => { saiuV = true; pintar() }) : botao('ventrar', T('Entrar com Google'), entrar), ...NATIVO || vendoB ? [] : [botao('vbairro', T('Ver meu bairro'), verBairro, 'sec')]), textos(T('Ao entrar, você aceita os '))];
 // Uma leitura só, que não é guardada nem enviada ao LiveCity
 const verBairro = () => { vendoB = 'sim'; pintar(); navigator.geolocation ? navigator.geolocation.getCurrentPosition(o => { if (user) return; mapa.setView([o.coords.latitude, o.coords.longitude], 16, { animate: false }); porExemplos(true) }, () => { vendoB = 'nao'; pintar() }, { timeout: 15000, maximumAge: 60000 }) : (vendoB = 'nao', pintar()) };
 function porExemplos(denovo) {
@@ -1171,7 +1171,7 @@ function porExemplos(denovo) {
   for (const [n, cor, x, y] of [['Ana', '#e3165f', .24, .26], ['Léo', '#1769d2', .74, .4], ['Bia', '#0a8f4f', .26, .68]]) { const c = el('div', { className: 'on' }, foto({ nome: n, cor, foto: '' }), el('span', { textContent: T`Exemplo: ${n}` })); poe(x, y, c, T`Exemplo: ${n}`, [110, 72], [55, 24]) }
   poe(.66, .72, el('div', { className: 'placa' }, el('span', { textContent: T('Exemplo: Vôlei às 19h') })), T('Exemplo: Vôlei às 19h'));
 }
-const credApple = async () => new F.OAuthProvider('apple.com').credential(await tokenApple()), entrarApple = tentar(async () => F.signInWithCredential(auth, await credApple())), botaoApple = () => IOS && APPLE ? [botao('eapple', T('Entrar com a Apple'), entrarApple, 'sec')] : [];
+const credApple = async () => new F.OAuthProvider('apple.com').credential(await tokenApple()), entrarApple = tentar(async () => F.signInWithCredential(auth, await credApple())), botaoApple = () => { if (!IOS || !APPLE) return []; const b = botao('eapple', T('Entrar com a Apple'), entrarApple, 'pri maca'); b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.040-2.040.027-3.910 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.090 1.013 1.454 2.208 3.090 3.792 3.039 1.520-.065 2.090-.987 3.935-.987 1.831 0 2.350.987 3.960.948 1.637-.026 2.676-1.480 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.220-4.857-.026-3.040 2.480-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.390-2.376-2-.156-3.675 1.090-4.610 1.090zM15.530 3.830c.843-1.012 1.400-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.780.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>'); return [b] };
 const entrar = tentar(async () => NATIVO ? F.signInWithCredential(auth, F.GoogleAuthProvider.credential(await tokenGoogle())) : F.signInWithPopup(auth, new F.GoogleAuthProvider()));
 const deslogar = tentar(async () => { await mudar('nada')(); await desligarNotif(); guarda.set('lc_pos', null); await F.signOut(auth); if (NATIVO) sairGoogle() });
 

@@ -1,5 +1,5 @@
 // Lugares que a pessoa pode marcar à mão. A marca fica só no aparelho dela, por isso a lista pode ter de tudo.
-import { TD } from './idioma.js?v=88';
+import { TD } from './idioma.js?v=89';
 export const OPCOES = {
   'Dia a dia': ['Casa', 'Trabalho', 'Casa de amigo', 'Casa da família', 'Casa do meu amor', 'Escola ou faculdade', 'Curso', 'Creche', 'Biblioteca', 'Coworking', 'Reunião'],
   'Compras': ['Mercado', 'Padaria', 'Farmácia', 'Shopping', 'Feira', 'Açougue', 'Hortifruti', 'Loja de roupas', 'Loja de calçados', 'Loja de eletrônicos', 'Loja de móveis', 'Material de construção', 'Papelaria', 'Livraria', 'Pet shop', 'Ótica', 'Banca de jornal', 'Loja de presentes', 'Floricultura', 'Camelódromo'],

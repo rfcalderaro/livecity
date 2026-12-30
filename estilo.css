@@ -237,3 +237,9 @@ html,body,#app,#folha,#folha *,button,input,textarea,a,label{touch-action:manipu
 /* Barra de seções: só ícones; o nome aparece na seção aberta (celular) ou ao passar o mouse (computador) */
 #abas button:not([aria-current=page]) span{display:none}#abas svg{width:28px;height:28px}#bmaps span{display:none}#bmaps{padding:0 12px}
 @media(min-width:900px){#app:not(.z) #abas span{display:none}#app:not(.z) #abas button{height:56px}}
+
+/* Conversas: segurar abre fixar e arquivar; no computador o botão aparece ao passar o mouse */
+.convl{gap:0}.convl>.linha{min-width:0;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.convl>.linha>.ico{width:20px;height:20px;flex:none;color:var(--mut);background:none}.convl>.x{display:none}
+.mconv{display:flex;gap:4px}.mconv>*{flex:1}
+@media(hover:hover) and (min-width:900px){.convl>.x{display:grid;opacity:0}.convl:hover>.x,.convl>.x:focus-visible{opacity:1}}
+#folha.conversa:has(.mconv){grid-template-rows:auto auto 1fr auto}

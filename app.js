@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=102';
-import * as F from './vendor/firebase.js?v=102';
+import cfg from './firebase-config.js?v=103';
+import * as F from './vendor/firebase.js?v=103';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=102';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=102';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=102';
-import { achar, existe } from './opcoes-lugar.js?v=102';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=102';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=102';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=102';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=102';
-import { cena } from './cenas.js?v=102';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=102';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=102';
-import { REDES, OK, usuario } from './redes.js?v=102';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=102';
+import { improprio, temLink } from './moderacao.js?v=103';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=103';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=103';
+import { achar, existe } from './opcoes-lugar.js?v=103';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=103';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=103';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=103';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=103';
+import { cena } from './cenas.js?v=103';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=103';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=103';
+import { REDES, OK, usuario } from './redes.js?v=103';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=103';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1618,7 +1618,7 @@ function ouvirCad() {
 }
 
 // ---- Lojas do bairro: página, oferta do dia, cupom e números. Só aparecem depois da aprovação do criador.
-const DIAS_L = 60, PERTO_L = 150, NOVO_CUPOM = 7 * 864e5, tipoL = t => TIPOS_MAPA[t][0];
+const SEMPRE = Date.UTC(2099, 11, 31), PERTO_L = 150, NOVO_CUPOM = 7 * 864e5, tipoL = t => TIPOS_MAPA[t][0];
 function limpaLoja(d) {
   const x = d.data({ serverTimestamps: 'estimate' }), t = (k, n) => String(x[k] || '').slice(0, n); if (!Number.isFinite(x.lat) || !Number.isFinite(x.lng)) return null;
   return { id: d.id, nome: t('nome', 40), tipo: Object.hasOwn(TIPOS_MAPA, x.tipo) ? x.tipo : 'loja', lat: x.lat, lng: x.lng, sobre: t('sobre', 200), horario: t('horario', 60), zap: so(x.zap), insta: /^[A-Za-z0-9._]{1,30}$/.test(x.insta) ? x.insta : '', oferta: t('oferta', 80), ofdia: +x.ofdia || 0, cupom: t('cupom', 60), status: x.status, ate: quando(x.ate) };
@@ -1799,7 +1799,7 @@ function telaPainel() {
     ...boas ? [h3L(T('Mensagem de boas-vindas')), p(T('Quem chega recebe em Conversas e pode responder para você, sem pedir amizade.'), 'dica'), el('textarea', { id: 'pboas', className: 'txt', rows: 4, maxLength: 400, ariaLabel: T('Mensagem de boas-vindas'), value: rascB ?? boas.texto, oninput: e => { rascB = e.target.value } }), botao('pboass', T('Salvar mensagem'), unica(async () => { const t = junta($('pboas').value); if (t.length < 2) { erro = T('Escreva a mensagem.'); return } await salvarBoas(t.slice(0, 400)); rascB = null }), 'sec')] : [],
     h3L(T('Mensagens do suporte')), ...msgs.length ? msgs.map(m => el('div', { className: 'recsup' }, el('b', { textContent: m.nome }), el('small', { textContent: ha(quando(m.em)) }), el('p', { textContent: m.texto }), botao('sr' + m.id, certeza == 'sr' + m.id ? T('Toque de novo para apagar') : T('Resolvido'), confirmar('sr' + m.id, resolvido(m)), 'sec'))) : [p(T('Nenhuma mensagem.'))], botao('patual', T('Atualizar'), abrirPainel, 'sec')];
 }
-// Área do criador: aprovar, renovar e pausar
+// Área do criador: aprovar e pausar
 async function lerTodas() { const s = await F.getDocs(F.query(F.collection(db, 'lojas'), F.limit(200))); todasL = s.docs.map(limpaLoja).filter(Boolean); pintar() }
 const pendentes = () => (todasL || []).filter(l => l.status == 'pendente');
 const irAprovar = tentar(async () => { ir('aprovar'); await lerTodas(); for (const l of pendentes()) if (!docsL.has(l.id)) docsL.set(l.id, (await F.getDoc(F.doc(db, 'lojasdoc', l.id))).data()?.doc || '') });
@@ -2119,7 +2119,7 @@ const TELAS = {
       ...sec(T('Privacidade'), opcao('over', T('Quem me vê'), { nada: T('Invisível'), amigos: T('Só amigos'), todos: T('Todos') }[modo], deC(() => ir('ver')), 'olho'), ...nomePub === undefined ? [] : [el('label', { className: 'chave opcao' }, Object.assign(icone('lupa'), { className: 'ico' }), el('span', {}, el('b', { textContent: T('Me achar pelo nome') }), el('small', { textContent: T('Mostra só nome e foto') })), el('input', { type: 'checkbox', id: 'obusca', checked: !nomePub?.off, onchange: e => mudarBusca(e.target.checked)() }))], opcao('omov', T('Movimentos'), meuC().para == 'nada' ? T('Ninguém vê') : T`Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos')), 'passos')),
       ...sec(T('Segurança'), opcao('osos', 'SOS', T('Pedir ajuda à família'), deC(() => irSos()), 'escudo'), opcao('ochegar', T('Cheguei'), indo() ? T('Você está a caminho') : T('A família sabe quando você chega em casa'), deC(() => ir('chegar')), 'casa'), opcao('oachar', T('Achar celular'), apLigado() ? T('Ligado neste aparelho') : T('Desligado neste aparelho'), deC(irAchar), 'celular'),
         ...bl.map(([u]) => el('div', { className: 'linha opcao' }, Object.assign(icone('bloqueio'), { className: 'ico' }), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: T('Pessoa bloqueada') })), botao('de' + u, T('Desbloquear'), apagar(u), 'sec')))),
-      ...sec(T('Loja'), opcao('ocupons', T('Cupons'), T('Descontos das lojas e os seus'), irCupons, 'loja'), ...minhaL === undefined ? [] : [opcao('oloja', T('Minha loja'), minhaL ? minhaL.nome : T('Coloque seu comércio no mapa'), deC(irMinhaLoja), 'loja')], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', T('Lojas do bairro'), todasL ? T`${pendentes().length} para aprovar` : T('Aprovar e renovar'), irAprovar, 'certo')] : []),
+      ...sec(T('Loja'), opcao('ocupons', T('Cupons'), T('Descontos das lojas e os seus'), irCupons, 'loja'), ...minhaL === undefined ? [] : [opcao('oloja', T('Minha loja'), minhaL ? minhaL.nome : T('Coloque seu comércio no mapa'), deC(irMinhaLoja), 'loja')], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', T('Lojas do bairro'), todasL ? T`${pendentes().length} para aprovar` : T('Aprovar e pausar'), irAprovar, 'certo')] : []),
       ...sec(T('Aplicativo'), opcao('otema', T('Aparência'), { claro: T('Claro'), escuro: T('Escuro') }[guarda.get('lc_tema')] || T('Automático'), () => ir('tema'), 'tema'), ...AVISOS ? [opcao('onotif', T('Notificações'), NATIVO ? permN === false ? T('Desligadas no celular') : '' : ligadaN() && !telaNotifWeb() ? T('Ligadas neste aparelho') : T('Desligadas neste aparelho'), () => { ir('notif'); if (NATIVO) ligarNotif(true) }, 'sino')] : [], ...NATIVO ? [opcao('oversao', T('Atualizar o app'), vendoV ? T('Procurando…') : versao?.tipo == 'pronta' ? T('Versão nova pronta. Toque para usar') : versao?.tipo == 'apk' ? T('Versão nova. Toque para baixar') : versao?.tipo == 'atual' ? T`Versão ${versao.v}, a mais recente` : versao?.tipo == 'erro' ? T('Não deu para procurar agora') : '', atualizar, 'baixar')] : [], opcao('oidioma', T('Idioma'), EN ? 'English' : 'Português', () => ir('idioma'), 'idioma'),
         ...!MORADORES.length ? [] : [el('label', { className: 'chave opcao' }, Object.assign(icone('ia'), { className: 'ico' }), el('span', { textContent: T('Mostrar moradores de IA') }), el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } }))]),
       ...sec(T('Ajuda'), opcao('oajuda', T('Ajuda'), T('Tutorial, perguntas e contato'), () => ir('ajuda'), 'ajuda'), opcao('onotas', T('O que mudou'), T('Na última atualização'), () => ir('notas'), 'baixar'), ...podeTestar() ? [opcao('otester', T('Testar na Play Store'), T('Ajude o app a entrar na loja'), () => ir('tester'), 'baixar')] : [], opcao('opriv', T('Privacidade'), '', () => { location.href = EN ? 'privacy.html' : 'privacidade.html' }, 'cadeado'), opcao('oterm', T('Termos de uso'), '', () => { location.href = EN ? 'terms.html' : 'termos.html' }, 'papel'))];
@@ -2319,10 +2319,10 @@ Object.assign(TELAS, {
       ...l.zap ? [el('a', { className: 'bt', href: 'https://wa.me/' + l.zap, target: '_blank', rel: 'noopener', textContent: T('Chamar no WhatsApp') })] : [], ...l.insta ? [el('a', { className: 'bt clara', href: 'https://www.instagram.com/' + l.insta, target: '_blank', rel: 'noopener', textContent: 'Instagram' })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: T('Como chegar') })];
   },
   minhaloja: () => {
-    const v = voltar(() => ir('config')), l = minhaL; if (!l) return [cab(T('Minha loja'), '', v), p(T`Coloque sua loja no mapa, com oferta do dia e cupom. Grátis por ${DIAS_L} dias.`), botao('lnova', T('Cadastrar minha loja'), editarLoja)];
+    const v = voltar(() => ir('config')), l = minhaL; if (!l) return [cab(T('Minha loja'), '', v), p(T('Coloque sua loja no mapa, com oferta do dia e cupom. É grátis para sempre.')), botao('lnova', T('Cadastrar minha loja'), editarLoja)];
     if (l.status != 'ativa') return [cab(l.nome, { pendente: T('Em análise'), recusada: T('Não aprovada'), pausada: T('Pausada') }[l.status] || '', v), p({ pendente: T('Recebemos seu pedido. A loja aparece no mapa assim que for aprovada.'), recusada: T('Confira os dados e envie de novo.'), pausada: T('Sua loja está fora do mapa. Fale com o suporte para voltar.') }[l.status] || ''), ...l.status == 'pausada' ? [] : [botao('leditar', T('Editar dados'), editarLoja, 'sec')], botao('lapagar', certeza == 'loja' ? T('Toque de novo para apagar') : T('Apagar minha loja'), confirmar('loja', tentar(() => apagarLoja(user.uid))), 'per')];
-    const dias = Math.ceil((l.ate - Date.now()) / 864e5), sete = (numerosL || []).filter(n => n.dia > hoje() - 7), soma = k => sete.reduce((s, n) => s + n[k], 0), cs = cuponsL || [], valem = cs.filter(c => !c.usado && Date.now() - c.em < 864e5), novos = cs.filter(c => Date.now() - c.em < NOVO_CUPOM);
-    return [cab(l.nome, dias > 0 ? T`No mapa por mais ${conta(dias, T('dia'), T('dias'))}` : T('O prazo no mapa acabou'), v), ...dias > 0 ? [] : [p(T('Fale com o suporte para renovar.'))], h3L(T('Últimos 7 dias')),
+    const vale = l.ate > Date.now(), sete = (numerosL || []).filter(n => n.dia > hoje() - 7), soma = k => sete.reduce((s, n) => s + n[k], 0), cs = cuponsL || [], valem = cs.filter(c => !c.usado && Date.now() - c.em < 864e5), novos = cs.filter(c => Date.now() - c.em < NOVO_CUPOM);
+    return [cab(l.nome, vale ? T('No mapa') : T('Fora do mapa'), v), ...vale ? [] : [p(T('Fale com o suporte para voltar ao mapa.'))], h3L(T('Últimos 7 dias')),
       numerosL ? el('div', { className: 'numeros numl' }, ...[[soma('v'), T('viram')], [soma('c'), 'check-ins'], ...l.cupom ? [[novos.length, T('cupons')], [novos.filter(c => c.usado).length, T('usados')]] : []].map(([n, t]) => el('div', {}, el('b', { textContent: n }), el('small', { textContent: t })))) : p(T('Carregando…')),
       el('label', {}, T('Oferta de hoje'), el('input', { id: 'loferta', className: 'txt', maxLength: 80, autocomplete: 'off', placeholder: T('Ex.: Pão quente às 17h'), value: rascO, oninput: e => { rascO = e.target.value } })), botao('lpubo', ofertaHoje(l) ? T('Atualizar oferta') : T('Publicar oferta'), publicarOferta, enviando ? 'pri espera' : 'pri'), p(T('Aparece no mapa até meia-noite.'), 'dica'),
       h3L(T('Campanhas de cupons')), botao('cpvalidar', T('Validar cupom'), irValidar), ...minhasCamp === null ? [p(T('Carregando…'))] : minhasCamp == 'sem' ? [p(T('As campanhas ainda não foram liberadas. Tente mais tarde.'))] : [
@@ -2374,11 +2374,11 @@ Object.assign(TELAS, {
   },
   painel: telaPainel,
   aprovar: () => {
-    const v = voltar(() => ir('config')), ps = pendentes(), outras = (todasL || []).filter(l => l.status != 'pendente'), d30 = l => Math.max(l.ate, Date.now()) + 30 * 864e5, dt = t => new Date(t).toLocaleDateString(LOC);
+    const v = voltar(() => ir('config')), ps = pendentes(), outras = (todasL || []).filter(l => l.status != 'pendente');
     return [cab(T('Lojas do bairro'), todasL ? T`${ps.length} para aprovar` : T('Carregando…'), v), ...ps.flatMap(l => [h3L(l.nome), p([tipoL(l.tipo), docsL.get(l.id) && (docsL.get(l.id).length == 11 ? 'CPF ' : 'CNPJ ') + mostraDoc(docsL.get(l.id)), l.zap && 'WhatsApp ' + l.zap, l.insta && '@' + l.insta, l.cupom && T('Cupom: ') + l.cupom, l.sobre].filter(Boolean).join(' · ')),
       ...docsL.get(l.id)?.length == 14 ? [el('a', { className: 'bt clara', href: 'https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp', target: '_blank', rel: 'noopener', textContent: T('Conferir na Receita') })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: T('Ver o lugar') }),
-      botao('ap' + l.id, l.ate > Date.now() ? T('Aprovar mudança') : T`Aprovar por ${DIAS_L} dias`, decidir(l, 'ativa', l.ate > Date.now() ? l.ate : Date.now() + DIAS_L * 864e5)), botao('re' + l.id, T('Recusar'), decidir(l, 'recusada', l.ate || Date.now()), 'per')]),
-      ...outras.length ? [h3L(T('Já vistas')), ...outras.map(l => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: l.nome }), el('small', { textContent: l.status == 'ativa' ? T('No mapa até ') + dt(l.ate) : l.status == 'pausada' ? T('Pausada') : T('Recusada') })), ...l.status == 'recusada' ? [] : [botao('ma' + l.id, T('+30 dias'), decidir(l, 'ativa', d30(l)), 'sec')], ...l.status == 'ativa' ? [botao('pa' + l.id, T('Pausar'), decidir(l, 'pausada', l.ate), 'sec')] : []))] : []];
+      botao('ap' + l.id, l.ate > Date.now() ? T('Aprovar mudança') : T('Aprovar'), decidir(l, 'ativa', SEMPRE)), botao('re' + l.id, T('Recusar'), decidir(l, 'recusada', l.ate || Date.now()), 'per')]),
+      ...outras.length ? [h3L(T('Já vistas')), ...outras.map(l => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: l.nome }), el('small', { textContent: l.status == 'ativa' ? l.ate > Date.now() ? T('No mapa') : T('Fora do mapa') : l.status == 'pausada' ? T('Pausada') : T('Recusada') })), ...l.status == 'recusada' || l.status == 'ativa' && l.ate >= SEMPRE ? [] : [botao('ma' + l.id, l.status == 'pausada' ? T('Voltar ao mapa') : T('Sem prazo'), decidir(l, 'ativa', SEMPRE), 'sec')], ...l.status == 'ativa' ? [botao('pa' + l.id, T('Pausar'), decidir(l, 'pausada', l.ate), 'sec')] : []))] : []];
   },
 });
 const quandoConv = u => { const c = convDe(u); return c ? quando(c.ult) : 0 };

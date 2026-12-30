@@ -1,21 +1,21 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=80';
-import * as F from './vendor/firebase.js?v=80';
+import cfg from './firebase-config.js?v=81';
+import * as F from './vendor/firebase.js?v=81';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=80';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=80';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=80';
-import { achar, existe } from './opcoes-lugar.js?v=80';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=80';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=80';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=80';
-import { cena } from './cenas.js?v=80';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=80';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=80';
-import { REDES, OK, usuario } from './redes.js?v=80';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=80';
+import { improprio, temLink } from './moderacao.js?v=81';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=81';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=81';
+import { achar, existe } from './opcoes-lugar.js?v=81';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=81';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=81';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=81';
+import { cena } from './cenas.js?v=81';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=81';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=81';
+import { REDES, OK, usuario } from './redes.js?v=81';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=81';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1336,12 +1336,14 @@ const mandarSuporte = unica(async () => {
   rascS = ''; enviado = true;
 });
 // Testadores da Play Store: a pessoa escolhe mandar o e-mail do Google, que só o criador lê (vai junto com as mensagens do suporte)
-const TESTE = 'TESTADOR PLAY STORE: ', kTeste = () => 'lc_tester_' + user.uid, podeTestar = () => ANDROID && !!user?.email && !cad?.menor && guarda.get(kTeste()) != 'sim';
+const TESTE = 'TESTADOR PLAY STORE: ', kTeste = () => 'lc_tester_' + user.uid, podeTestar = () => ANDROID && !!user?.email && !cad?.menor;
+const GRUPO_T = 'https://groups.google.com/g/livecity-testadores', LOJA_T = 'https://play.google.com/apps/testing/br.livecity.app', TESTE_ABERTO = false; // trocar para true quando o Google aprovar o teste fechado
+const faseT = TESTE_ABERTO ? '2' : '1', kFaseT = () => 'lc_testerf_' + user.uid, testeNovo = () => { const t = guarda.get(kTeste()); return !t || t == 'sim' && (guarda.get(kFaseT()) || '') < faseT };
 let perguntouP = false, perguntouU = false, perguntouI = false;
 const serTestador = unica(async () => {
   erro = '';
   try { await F.setDoc(F.doc(db, 'suporte', user.uid + '_' + Math.floor(Date.now() / 36e5)), { uid: user.uid, nome: perfil.nome, texto: TESTE + user.email, em: F.serverTimestamp() }) } catch (e) { if (e.code != 'permission-denied') throw e; console.warn(e); erro = T('Só dá para mandar uma mensagem por hora. Tente de novo mais tarde.'); return }
-  guarda.set(kTeste(), 'sim');
+  guarda.set(kTeste(), 'sim'); guarda.set(kFaseT(), faseT);
 });
 const opcao = (id, t, sub, fn, ic) => el('button', { id, className: 'linha opcao', onclick: fn }, ...ic ? [Object.assign(icone(ic), { className: 'ico' })] : [], el('span', {}, el('b', { textContent: t }), ...sub ? [el('small', { textContent: sub })] : []), el('i', { textContent: '›' }));
 // ---- Busca de pessoas e lugares. O lugar abre no painel do Google; o OpenStreetMap só ajuda a mover o nosso mapa
@@ -1949,8 +1951,9 @@ const TELAS = {
   },
   cem: () => cemMeu ? [cab(T('Presente recebido!')), el('div', { className: 'palco' }, foto(euFoto(), 'g')), p(T`Você é o número ${cemMeu} dos 100 primeiros. A estrela azul já aparece na sua foto, e você ganhou 10 rubis.`), botao('cemok', T('Ver o mapa'), () => ir('')), ...podeTestar() ? [botao('cemtes', T('Ajudar no teste da Play Store'), () => ir('tester'), 'sec')] : []]
     : [cab(T('Você chegou entre os 100 primeiros!')), el('div', { className: 'presente' }, el('div', {}, selinho(1), el('b', { textContent: T('Estrela azul') }), el('small', { textContent: T('Aparece na sua foto') })), el('div', {}, el('i', { className: 'gema' }), el('b', { textContent: T('10 rubis') }), el('small', { textContent: T('Para Drops e avatar') }))), ...temCem() ? [p(T`Restam ${100 - cemN} presentes.`), botao('cempega', T('Pegar meu presente'), pegarCem, enviando ? 'pri espera' : 'pri')] : []],
-  tester: () => guarda.get(kTeste()) == 'sim' ? [cab(T('Obrigado por ajudar!')), p(T('Seu e-mail foi para o criador do LiveCity. O convite da Play Store chega por ele quando o teste abrir.')), p(T('Depois de aceitar, fique no teste por 14 dias seguidos.')), botao('tok', T('Ver o mapa'), () => ir(''))]
-    : [cab(T('Ajude o LiveCity a entrar na Play Store')), p(T('O Google pede 12 pessoas com Android testando por 14 dias seguidos. É grátis: você só instala o app pela Play Store e continua usando.')), p(T`Ao tocar em "Quero testar", seu e-mail ${user.email} vai só para o criador do LiveCity, para o convite.`), botao('tsim', T('Quero testar'), serTestador, enviando ? 'pri espera' : 'pri'), botao('tnao', T('Agora não'), () => { guarda.set(kTeste(), 'nao'); ir('') }, 'sec')],
+  tester: () => guarda.get(kTeste()) == 'sim' ? [cab(T('Obrigado por ajudar!')), h3L(T('1. Entre no grupo')), p(T`Use a conta ${user.email} e toque em Participar do grupo.`), el('a', { id: 'tgrupo', className: 'bt', href: GRUPO_T, target: '_blank', rel: 'noopener', textContent: T('Abrir o grupo') }),
+      h3L(T('2. Instale pela Play Store')), ...TESTE_ABERTO ? [p(T('Se você já tem o LiveCity instalado, desinstale antes. Sua conta e seus amigos continuam salvos.')), el('a', { id: 'tloja', className: 'bt', href: LOJA_T, target: '_blank', rel: 'noopener', textContent: T('Aceitar e instalar') }), p(T('Depois, fique no teste por 14 dias seguidos, sem desinstalar.'))] : [p(T('O teste ainda não abriu. Quando abrir, o app avisa você aqui.'))], botao('tok', T('Ver o mapa'), () => ir(''), 'sec')]
+    : [cab(T('Ajude o LiveCity a entrar na Play Store')), p(T('O Google pede 12 pessoas com Android testando por 14 dias seguidos. É grátis: você só instala o app pela Play Store e continua usando.')), p(T`Ao tocar em "Quero testar", seu e-mail ${user.email} vai só para o criador do LiveCity. No grupo de testadores, os outros participantes não veem o seu e-mail.`), botao('tsim', T('Quero testar'), serTestador, enviando ? 'pri espera' : 'pri'), botao('tnao', T('Agora não'), () => { guarda.set(kTeste(), 'nao'); ir('') }, 'sec')],
   criador: () => [cab(T('Virar criador')), el('div', { className: 'palco' }, foto(euFoto(), 'g')), p(T`A estrela preta fica com esta conta, ${perfil.nome}, para sempre. Só existe uma.`), botao('vircria', T('Sou o criador do LiveCity'), virarCriador, enviando ? 'pri espera' : 'pri')],
   rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? T('rubi') : T('rubis')}`, T('Cumpra missões para ganhar. Gaste em Drops no mapa e no seu avatar.'), el('i', { className: 'gema' })), ...!carteira ? [p(T('Carregando seus rubis…'))] : [...temCem() ? [opcao('rcem', T('Presente dos 100 primeiros'), T('Estrela azul e 10 rubis'), () => { cemMeu = 0; ir('cem') })] : [], opcao('restr', T('Estrelas'), estrelaDe(user.uid) ? T('A sua: ') + ESTRELAS[estrelaDe(user.uid)][1].toLowerCase() : T('Azul, verde, amarela e roxa'), () => ir('estrelas')), explorador(), ...MISSOES.map(m => {
     const [op, t, v, ok, onde] = m, f = feita(op), pode = !f && ok();
@@ -2208,7 +2211,7 @@ function pintar() {
   if (!tela && !carregando && user && temNome() && !falta && temCem() && !cemVi) { cemVi = true; cemMeu = 0; return ir('cem') }
   if (!tela && !carregando && user && temNome() && modo != 'nada' && !perguntouN && !(+guarda.get('lc_notif_dep') > Date.now()) && faltaN()) { perguntouN = true; return ir('pedirnotif') }
   if (NATIVO && !tela && !carregando && user && temNome() && modo != 'nada' && permN && !perguntouC && !(+guarda.get('lc_cuid_dep') > Date.now()) && faltaC()) { perguntouC = true; return ir('cuidados') }
-  if (!tela && !carregando && user && temNome() && !falta && modo != 'nada' && podeTestar() && !guarda.get(kTeste()) && !perguntouP && !perguntouN && !perguntouC && !cemVi) { perguntouP = true; return ir('tester') }
+  if (!tela && !carregando && user && temNome() && !falta && modo != 'nada' && podeTestar() && testeNovo() && !perguntouP && !perguntouN && !perguntouC && !cemVi) { perguntouP = true; if (guarda.get(kTeste()) == 'sim') guarda.set(kFaseT(), faseT); return ir('tester') }
   avisos(); desenhar(); desenharLojas();
 }
 mapa = L.map('mapa', { zoomControl: false, doubleClickZoom: false }).setView(ultimaPos() || [-22.903, -43.559], ultimaPos() ? 16 : 15);

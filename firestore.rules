@@ -273,6 +273,17 @@ service cloud.firestore {
       allow update: if google() && resource.data.uid == me() && novo() == {'uid': me(), 'n': resource.data.n + 1, 'dia': hoje()} && resource.data.dia < hoje();
       allow list, delete: if google() && resource.data.uid == me();
     }
+    // Mais visitados: só a contagem, sem dizer quem foi. Cada pessoa soma no máximo 1 por dia em cada lugar
+    match /ranking/{l} {
+      function hoje() { return (request.time.toMillis() - 10800000) / 86400000; }
+      function v() { return /databases/$(db)/documents/visitas/$(me() + '_' + l); }
+      function conta() { return (!exists(v()) || get(v()).data.dia < hoje()) && getAfter(v()).data.dia == hoje(); }
+      allow read: if google();
+      allow create: if google() && l.matches('^[0-9m-]{5,24}$') && conta() && novo().keys().hasOnly(['lugar', 'tipo', 'r', 'n', 'em']) && novo().n == 1 && novo().em == request.time
+        && textoOk(novo().lugar, 2, 40) && textoOk(novo().tipo, 1, 40) && !(novo().tipo in ['casa', 'trabalho', 'saude', 'farmacia', 'igreja', 'escola', 'estudo']) && novo().r is string && novo().r.matches('^-?[0-9]{1,5}_-?[0-9]{1,5}$');
+      allow update: if google() && conta() && novo().diff(resource.data).affectedKeys().hasOnly(['n', 'em']) && novo().n == resource.data.n + 1 && novo().em == request.time;
+      allow delete: if criador();
+    }
     match /prefeitos/{l} {
       allow read: if google();
       allow create, update: if google() && novo().uid == me() && novo().em == request.time && nomeOk(novo().nome) && aparenciaOk()
@@ -326,7 +337,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261230b'; }
+    match /versao/{v} { allow get: if v == '20261230c'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -415,10 +426,14 @@ service cloud.firestore {
         return depois in [1, 2, 3, 4] && depois > estrela() && novo().feitas == era().feitas && novo().dia == era().dia
           && novo().saldo >= 0 && novo().saldo == era().saldo - precoE(depois) + precoE(estrela());
       }
-      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'itens', 'conq', 'diac', 'cham', 'op', 'ref'])
+      allow update: if google() && me() == uid && novo().keys().hasOnly(['saldo', 'feitas', 'dia', 'diav', 'itens', 'conq', 'diac', 'cham', 'fq', 'fqd', 'op', 'ref'])
+        && (novo().op == 'faisca' || novo().get('fq', 0) == era().get('fq', 0) && novo().get('fqd', 0) == era().get('fqd', 0))
         && (novo().op == 'chamou' || cham(novo()) == cham(era())) && (novo().op == 'avatar' || itens(novo()) == itens(era())) && (novo().op == 'visita' || diav(novo()) == diav(era()))
         && (novo().op == 'lugares' || conq(novo()) == conq(era()) && diac(novo()) == diac(era())) && (
         novo().op == 'dia' && novo().dia == hoje() && hoje() > era().dia && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas
+        // Faísca: dias seguidos no app. A cada 3 dias seguidos, 1 rubi
+        || novo().op == 'faisca' && novo().fqd == hoje() && hoje() > era().get('fqd', 0) && novo().fq == (era().get('fqd', 0) == hoje() - 1 ? era().get('fq', 0) + 1 : 1)
+          && novo().saldo == era().saldo + (novo().fq % 3 == 0 ? 1 : 0) && novo().feitas == era().feitas && novo().dia == era().dia
         || novo().op == 'disc' && missao('disc', 3) && existe('disc')
         || novo().op == 'cem' && missao('cem', 10) && getAfter(/databases/$(db)/documents/promo/cem).data.n == contaCem() + 1
         || novo().op == 'chamado' && missao('chamado', 5) && !exists(pCh(me())) && existsAfter(pCh(me()))

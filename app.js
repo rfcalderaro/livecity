@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=100';
-import * as F from './vendor/firebase.js?v=100';
+import cfg from './firebase-config.js?v=101';
+import * as F from './vendor/firebase.js?v=101';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=100';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=100';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=100';
-import { achar, existe } from './opcoes-lugar.js?v=100';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=100';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=100';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=100';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=100';
-import { cena } from './cenas.js?v=100';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=100';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=100';
-import { REDES, OK, usuario } from './redes.js?v=100';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=100';
+import { improprio, temLink } from './moderacao.js?v=101';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=101';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=101';
+import { achar, existe } from './opcoes-lugar.js?v=101';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=101';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=101';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=101';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=101';
+import { cena } from './cenas.js?v=101';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=101';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=101';
+import { REDES, OK, usuario } from './redes.js?v=101';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=101';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -215,7 +215,7 @@ function ouvir() {
     if (x && Object.hasOwn(TIPOS, x.cor) && !d.metadata.hasPendingWrites) recebeDisc(x); else salvarPerfil();
     pintar();
   }, e => console.warn(e)));
-  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'placas'), F.where('em', '>', new Date(Date.now() - DIA24)), F.orderBy('em', 'desc'), F.limit(150)), s => {
+  ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'placas'), F.where('em', '>', new Date(Date.now() - 50 * 36e5)), F.orderBy('em', 'desc'), F.limit(150)), s => {
     for (const c of s.docChanges()) if (c.type == 'modified') avisarTopa(placas.get(c.doc.id), limpaPlaca(c.doc)); else if (c.type == 'added' && leuP) avisarDrop(limpaPlaca(c.doc)); leuP = true;
     placas = new Map(s.docs.map(d => [d.id, limpaPlaca(d)]).filter(d => d[1])); pintar(); limparDrops();
   }, e => console.warn(e)));
@@ -279,10 +279,14 @@ const resgatar = ([op, , valor]) => tentar(async () => {
 const HORA = 3600000, DENUNCIAS = 3, DESDE = 1798658129309; // Drop de antes de DESDE foi publicado com a promessa de 1 hora
 function limpaPlaca(d) {
   const x = d.data({ serverTimestamps: 'estimate' }), q = limpa(x);
-  return q && { ...q, id: d.id, de: String(x.de), tipo: ['chat', 'topa'].includes(x.tipo) ? x.tipo : 'msg', vagas: Math.min(20, Math.max(1, x.vagas | 0)), hora: x.hora?.toMillis?.() || 0, vao: Array.isArray(x.vao) ? x.vao.map(String) : [], img: Number(x.img) || 0, loja: x.loja === true, titulo: String(x.titulo || '').slice(0, 30), texto: String(x.texto || '').slice(0, 200), denuncias: Array.isArray(x.denuncias) ? x.denuncias : [] };
+  return q && { ...q, id: d.id, de: String(x.de), tipo: ['chat', 'topa'].includes(x.tipo) ? x.tipo : 'msg', vagas: Math.min(20, Math.max(1, x.vagas | 0)), hora: x.hora?.toMillis?.() || 0, vao: Array.isArray(x.vao) ? x.vao.map(String) : [], img: Number(x.img) || 0, loja: x.loja === true, dur: [12, 24, 30, 48].includes(x.dur) ? x.dur : 0, titulo: String(x.titulo || '').slice(0, 30), texto: String(x.texto || '').slice(0, 200), denuncias: Array.isArray(x.denuncias) ? x.denuncias : [] };
 }
 // "Quem topa?": um Drop com hora e vagas, que fica no mapa até uma hora depois do horário
-const acaba = a => a.tipo == 'topa' ? a.hora + HORA : a.em + (a.em < DESDE ? 1 : a.loja ? 12 : 6) * HORA;
+const acaba = a => a.tipo == 'topa' ? a.hora + HORA : a.em + (a.em < DESDE ? 1 : a.dur || (a.loja ? 12 : 6)) * HORA;
+// 1 rubi a cada 6 horas; loja tem 12 horas no primeiro. Chamar gente: 1 rubi até 24 horas antes, 2 se for mais (as regras conferem)
+const TEMPOS = [6, 12, 24, 30, 48], tempoMin = () => souLoja() ? 12 : 6, tempoR = () => Math.max(rascA.dur || 0, tempoMin());
+const custo = () => rascA.tipo == 'topa' ? quandoR() > Date.now() + 24 * HORA ? 2 : 1 : tempoR() / 6 - (souLoja() ? 1 : 0);
+const quandoR = () => { const t = proximaHora(rascA.hora); if (!t || !rascA.amanha) return t; const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(new Date(t).getHours(), new Date(t).getMinutes(), 0, 0); return +d }, ehHoje = t => new Date(t).getDate() == new Date().getDate();
 // Um Drop por pessoa: vale o mais novo, mesmo que uma versão antiga do app publique outro
 const maisNovo = a => { for (const b of placas.values()) if (b.de == a.de && b.em > a.em) return false; return true };
 const souLoja = () => minhaL?.status == 'ativa' && minhaL.ate > Date.now();
@@ -290,7 +294,7 @@ const meuDrop = () => [...placas.values()].find(a => a.de == user?.uid && Date.n
 const faltam_ = a => Math.max(0, a.vagas - a.vao.length);
 const horaTopa = ms => { const d = new Date(ms); if (EN) return horaCurta(ms); return `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}` };
 const FOTO_D = '<svg class="fd" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4ZM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600Z"/></svg>';
-const letreiro = a => a.tipo != 'topa' ? a.titulo : `${a.titulo} · ${horaTopa(a.hora)} · ${faltam_(a) ? (faltam_(a) == 1 ? T('falta 1') : T('faltam ') + faltam_(a)) : T('fechou')}`;
+const letreiro = a => a.tipo != 'topa' ? a.titulo : `${a.titulo} · ${ehHoje(a.hora) ? '' : T('amanhã') + ' '}${horaTopa(a.hora)} · ${faltam_(a) ? (faltam_(a) == 1 ? T('falta 1') : T('faltam ') + faltam_(a)) : T('fechou')}`;
 function avisarTopa(era, a) { if (!era || a?.tipo != 'topa' || a.de != user.uid) return; const u = a.vao.find(v => !era.vao.includes(v)); if (u) { verPerfil(u); mostrarCartao([{ u, em: Date.now(), txt: T('Topou: ') + a.titulo }]) } }
 // Drop novo de amigo: cartão no mapa, lista no sino e, com o app fechado, notificação
 function avisarDrop(a) { if (!vale(a) || amizades.get(a.de)?.status != 'aceita' || Date.now() - a.em > 5 * 60000) return; verPerfil(a.de); mostrarCartao([{ u: a.de, em: a.em, txt: T('Fez um Drop: ') + a.titulo, drop: a.id }]) }
@@ -323,7 +327,7 @@ const topar = a => unica(() => F.updateDoc(F.doc(db, 'placas', a.id), { vao: a.v
 const proximaHora = t => { const m = /^(\d\d):(\d\d)$/.exec(t); if (!m) return 0; const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return +d };
 const apagarDrop = async a => { const r = F.doc(db, 'placas', a.id), b = F.writeBatch(db); if (a.img) b.delete(F.doc(r, 'midia', 'foto')); b.delete(r); await b.commit() };
 // A foto de um Drop meu que já acabou sai do servidor
-const limparDrops = async () => { for (const a of placas.values()) if (a.de == user?.uid && a.img && Date.now() > acaba(a) + HORA) await apagarDrop(a).catch(e => console.warn(e)) };
+let limpouD = ''; const limparDrops = async () => { if (user && limpouD != user.uid && guarda.get('lc_limpad') != user.uid + hoje()) { limpouD = user.uid; guarda.set('lc_limpad', user.uid + hoje()); F.getDocs(F.query(F.collection(db, 'placas'), F.where('de', '==', user.uid), F.limit(50))).then(async s => { for (const d of s.docs) { const a = limpaPlaca(d); if (a?.img && Date.now() > acaba(a) + HORA) await apagarDrop(a) } }).catch(e => console.warn(e)) } for (const a of placas.values()) if (a.de == user?.uid && a.img && Date.now() > acaba(a) + HORA) await apagarDrop(a).catch(e => console.warn(e)) };
 const vale = a => a && Date.now() < acaba(a) && maisNovo(a) && a.denuncias.length < DENUNCIAS && !a.denuncias.includes(user?.uid) && amizades.get(a.de)?.status != 'bloqueada' && !improprio(a.titulo + ' ' + a.texto);
 const visiveis = () => [...placas.values()].filter(vale);
 const resta = a => { const m = Math.max(1, Math.ceil((acaba(a) - Date.now()) / 60000)); return m > 90 ? T`Some em ${Math.round(m / 60)} h` : T`Some em ${m} min` };
@@ -332,11 +336,11 @@ const reprova = t => improprio(t) ? T('Esse texto tem palavra que não é permit
 const semLugar = () => !minha ? T('Ligue a localização para deixar um Drop.') : minha.prec > 300 ? T('Sua localização está pouco precisa agora. Tente pelo celular ou perto de uma janela.') : '';
 const publicarPlaca = tentar(async () => {
   if (enviando) return; if (rascA.vendo) { erro = T('Conferindo a foto…'); return } const { tipo, foto: f } = rascA, titulo = rascA.titulo.trim().replace(/\s+/g, ' '), texto = rascA.texto.trim().replace(/\s+/g, ' ');
-  erro = titulo.length < 2 ? T('Escreva a frase do Drop.') : reprova(titulo) || reprova(texto) || semLugar(); const h = tipo == 'topa' && proximaHora(rascA.hora); if (h === 0) erro ||= T('Escolha o horário.'); if (erro) return;
+  erro = titulo.length < 2 ? T('Escreva a frase do Drop.') : reprova(titulo) || reprova(texto) || semLugar(); const h = tipo == 'topa' && quandoR(), preco = custo(); if (h === 0) erro ||= T('Escolha o horário.'); if (carteira.saldo < preco) erro ||= T('Faltam rubis.'); if (erro) return;
   enviando = true; const r = F.doc(F.collection(db, 'placas')), b = F.writeBatch(db);
   try {
-    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...souLoja() && !h ? { loja: true } : {}, ...h ? { vagas: rascA.vagas, hora: new Date(h), vao: [] } : {}, ...f ? { img: f.r } : {}, ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() }); if (f) { b.set(F.doc(r, 'midia', 'foto'), { d: f.d }); fotosP.set(r.id, f.url) }
-    b.set(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo - 1, op: 'alerta', ref: r.id }); for (const a of placas.values()) if (a.de == user.uid && Date.now() < acaba(a)) { if (a.img) b.delete(F.doc(db, 'placas', a.id, 'midia', 'foto')); b.delete(F.doc(db, 'placas', a.id)) } await b.commit(); guarda.set('lc_pdrop', user.uid); avisar('drop', r.id);
+    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...souLoja() && !h ? { loja: true } : {}, ...!h && tempoR() > tempoMin() ? { dur: tempoR() } : {}, ...h ? { vagas: rascA.vagas, hora: new Date(h), vao: [] } : {}, ...f ? { img: f.r } : {}, ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() }); if (f) { b.set(F.doc(r, 'midia', 'foto'), { d: f.d }); fotosP.set(r.id, f.url) }
+    b.set(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo - preco, op: 'alerta', ref: r.id }); for (const a of placas.values()) if (a.de == user.uid && Date.now() < acaba(a)) { if (a.img) b.delete(F.doc(db, 'placas', a.id, 'midia', 'foto')); b.delete(F.doc(db, 'placas', a.id)) } await b.commit(); guarda.set('lc_pdrop', user.uid); avisar('drop', r.id);
   } finally { enviando = false }
   rascA = null; ir(''); miraEmMim(); if (tipo == 'topa') irChamar(r.id);
 });
@@ -783,11 +787,11 @@ let menuC = '', copiou = '';
 const CONVITE = /^Convite para a comunidade "([^"\n]{1,60})" \[com:([\w-]{3,80})\]$/, chamadosC = new Set(), lerConvite = t => { const m = CONVITE.exec(t); return m && !improprio(m[1]) ? { nome: m[1], id: m[2] } : null };
 // Chamar gente para um encontro ("Quem topa?"): convite na conversa ou link. O app antigo mostra o mesmo texto, sem o botão
 const CONVITE_P = /^Convite: (.{1,60}) \[drop:([\w-]{10,40})\]$/, lerConviteP = t => { const m = CONVITE_P.exec(t); return m && !improprio(m[1]) ? { nome: m[1], id: m[2] } : null };
-const quandoTopa = a => `${a.titulo.replace(/[\n\[\]]/g, ' ')}, às ${horaTopa(a.hora)}`;
+const quandoTopa = a => `${a.titulo.replace(/[\n\[\]]/g, ' ')}${ehHoje(a.hora) ? '' : ', dia ' + diaMes(a.hora)}, às ${horaTopa(a.hora)}`;
 const chamarTopa = (a, u) => tentar(async () => { const k = a.id + u; if (chamadosC.has(k)) return; chamadosC.add(k); pintar(); try { await mandarMsg(u, `Convite: ${quandoTopa(a)} [drop:${a.id}]`) } catch (e) { chamadosC.delete(k); throw e } });
 const linkTopa = a => async () => {
   const url = `${NATIVO ? 'https://rfcalderaro.github.io/livecity/' : location.origin + location.pathname}#drop=${a.id}`;
-  if (navigator.share) return navigator.share({ title: a.titulo, text: T`${a.titulo}, às ${horaTopa(a.hora)}. Topa? Entre pelo LiveCity.`, url }).catch(() => { });
+  if (navigator.share) return navigator.share({ title: a.titulo, text: T`${a.titulo}${ehHoje(a.hora) ? '' : ', ' + diaMes(a.hora)}, às ${horaTopa(a.hora)}. Topa? Entre pelo LiveCity.`, url }).catch(() => { });
   try { await navigator.clipboard.writeText(url); copiou = a.id; pintar(); setTimeout(() => { copiou = ''; pintar() }, 5000) } catch { erro = T('Não consegui copiar o link.'); pintar() }
 };
 let leuP = false; // já recebeu os Drops do servidor
@@ -1367,8 +1371,8 @@ function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true;
 navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.level * 100); if (user && temNome() && batEnv != null && Math.abs(bateria - batEnv) >= 10) mandarQuieto() }; v(); b.addEventListener('levelchange', v) }, () => { });
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
 // ---- O que mudou: só a última atualização. A cada versão com novidade para as pessoas, trocar n, em e itens
-const NOTAS = { n: 100, em: Date.UTC(2026, 11, 30, 19, 0), itens: [
-  [T('Drop dura mais'), T('6 horas no mapa, 12 para lojas. Um por pessoa.'), () => novaPlaca()],
+const NOTAS = { n: 101, em: Date.UTC(2026, 11, 30, 19, 0), itens: [
+  [T('Drop dura mais'), T('De 6 a 48 horas no mapa: 1 rubi a cada 6 horas.'), () => novaPlaca()],
   [T('Leia a mensagem no aviso'), T('Toque nele e a conversa abre.'), () => ir('conversas')]] };
 const vista = () => marca('lc_nota_' + user.uid, NOTAS.n);
 function notaNova() { if (!cham || (+guarda.get('lc_nota_' + user.uid) || 0) >= NOTAS.n) return false; if (Date.parse(user.metadata?.creationTime) > NOTAS.em) { vista(); return false } return true } // quem acabou de chegar não precisa do que mudou
@@ -2177,15 +2181,16 @@ const TELAS = {
     return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? T('rubi') : T('rubis')}` })), f ? el('small', { textContent: DIARIA[op] ? T('Volte amanhã') : T('Feito') }) : pode ? botao('ms' + op, T('Resgatar'), resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, T('Fazer'), () => ir(onde), 'sec'));
   })]],
   alerta: () => {
-    const s = carteira?.saldo ?? 0, it = [cab(T('Deixar um Drop'), rascA?.tipo == 'topa' ? T('Fica no mapa até o encontro') : souLoja() ? T('Fica 12 horas no mapa, porque você tem loja') : T('Fica 6 horas no mapa')), ...meuDrop() ? [p(T`Este entra no lugar do seu Drop atual: “${meuDrop().titulo}”.`)] : []];
+    const s = carteira?.saldo ?? 0, it = [cab(T('Deixar um Drop'), rascA?.tipo == 'topa' ? T('Fica no mapa até o encontro') : T`Fica ${rascA ? tempoR() : tempoMin()} horas no mapa`), ...meuDrop() ? [p(T`Este entra no lugar do seu Drop atual: “${meuDrop().titulo}”.`)] : []];
     if (s < 1) return [...it, p(T('Ganhe rubis cumprindo missões rápidas.')), botao('airr', T('Ganhar rubis'), () => ir('rubis'))];
     if (!minha) return [...it, p(T('O Drop sai do lugar onde você está. Para isso, ligue a localização.')), ...watch == null ? [botao('algps', T('Ligar localização'), () => { gps(); pintar() })] : [p(T('Procurando sua localização…'))]];
     rascA ??= { tipo: 'msg', titulo: '', texto: '', vagas: 2, hora: '' }; const campo = (id, k, max, dicaCampo) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dicaCampo, ariaLabel: dicaCampo, value: rascA[k], oninput: e => { rascA[k] = e.target.value } });
     const tit = campo('atit', 'titulo', 30, rascA.tipo == 'topa' ? T('O que vai ser? Ex.: Futebol na praça') : T('Frase curta, até 30 letras'));
-    return [...it, el('div', { className: 'quadros', role: 'group' }, ...[['msg', T('Mensagem'), 'conversa'], ['topa', T('Chamar gente'), 'bola'], ['chat', T('Grupo'), 'grupo']].map(([v, t, ic]) => { const b = el('button', { id: 't' + v, className: 'quadro', onclick: () => { if (v == 'topa' && !rascA.hora) return criarTopa(); rascA.tipo = v; pintar() } }, icone(ic), el('b', { textContent: t })); b.setAttribute('aria-pressed', rascA.tipo == v); return b })), ...rascA.tipo == 'topa' ? [] : [], tit,
-      ...rascA.tipo != 'topa' ? [] : [el('label', {}, T('Que horas?'), el('input', { id: 'ahora', className: 'txt', type: 'time', value: rascA.hora, onchange: e => { rascA.hora = e.target.value; pintar() } })), ...proximaHora(rascA.hora) && new Date(proximaHora(rascA.hora)).getDate() != new Date().getDate() ? [p(T('Vai ser amanhã.'))] : [],
+    return [...it, el('div', { className: 'quadros', role: 'group' }, ...[['msg', T('Mensagem'), 'conversa'], ['topa', T('Chamar gente'), 'bola'], ['chat', T('Grupo'), 'grupo']].map(([v, t, ic]) => { const b = el('button', { id: 't' + v, className: 'quadro', onclick: () => { if (v == 'topa' && !rascA.hora) return criarTopa(); rascA.tipo = v; pintar() } }, icone(ic), el('b', { textContent: t })); b.setAttribute('aria-pressed', rascA.tipo == v); return b })), tit,
+      ...rascA.tipo != 'topa' ? [] : [el('label', {}, T('Que horas?'), el('input', { id: 'ahora', className: 'txt', type: 'time', value: rascA.hora, onchange: e => { rascA.hora = e.target.value; pintar() } })), ...proximaHora(rascA.hora) ? [chips([[false, T('Hoje')], [true, T('Amanhã')]], !ehHoje(quandoR()), v => () => { rascA.amanha = v; pintar() }, 'adia')] : [], ...custo() > 1 ? [p(T('Amanhã custa 2 rubis se faltarem mais de 24 horas.'))] : [],
         el('div', { className: 'conta' }, el('b', { textContent: rascA.vagas == 1 ? T('Falta 1 pessoa') : T`Faltam ${rascA.vagas} pessoas` }), botao('amenos', '−', () => { rascA.vagas = Math.max(1, rascA.vagas - 1); pintar() }, 'sec'), botao('amais', '+', () => { rascA.vagas = Math.min(20, rascA.vagas + 1); pintar() }, 'sec'))],
-      campo('atxt', 'texto', 200, rascA.tipo == 'topa' ? T('Detalhes (opcional)') : rascA.tipo == 'chat' ? T('Sobre o que é a conversa? (opcional)') : T('Detalhes (opcional)')), ...rascA.vendo ? [p(T('Conferindo a foto…'))] : rascA.foto ? [el('div', { className: 'previa' }, quadro(rascA.foto.url, rascA.foto.r, T('Sua foto')), redondo(SVG_X, 'aftira', T('Tirar a foto'), () => { rascA.foto = null; pintar() }))] : [el('label', { className: 'bt clara escolhe' }, camera(), T('Foto'), el('input', { id: 'afoto', type: 'file', accept: 'image/*', ariaLabel: T('Escolher foto'), onchange: e => { rascA.inteira = true; escolherFoto(e.target.files[0], rascA) } }))], p(T('Todos veem o ponto exato. Em casa, mostra onde você mora.')), botao('apub', T('Publicar por 1 rubi'), publicarPlaca)];
+      campo('atxt', 'texto', 200, rascA.tipo == 'topa' ? T('Detalhes (opcional)') : rascA.tipo == 'chat' ? T('Sobre o que é a conversa? (opcional)') : T('Detalhes (opcional)')), ...rascA.vendo ? [p(T('Conferindo a foto…'))] : rascA.foto ? [el('div', { className: 'previa' }, quadro(rascA.foto.url, rascA.foto.r, T('Sua foto')), redondo(SVG_X, 'aftira', T('Tirar a foto'), () => { rascA.foto = null; pintar() }))] : [el('label', { className: 'bt clara escolhe' }, camera(), T('Foto'), el('input', { id: 'afoto', type: 'file', accept: 'image/*', ariaLabel: T('Escolher foto'), onchange: e => { rascA.inteira = true; escolherFoto(e.target.files[0], rascA) } }))], p(T('Todos veem o ponto exato. Em casa, mostra onde você mora.')), ...rascA.tipo == 'topa' ? [] : [el('h3', { textContent: T('Quanto tempo no mapa?') }), chips(TEMPOS.filter(h => h >= tempoMin()).map(h => [h, h + ' h']), tempoR(), h => () => { rascA.dur = h; pintar() }, 'adur')],
+      s < custo() ? p(T`Custa ${custo()} rubis e você tem ${s}.`) : '', s < custo() ? botao('airr', T('Ganhar rubis'), () => ir('rubis')) : botao('apub', custo() == 1 ? T('Publicar por 1 rubi') : T`Publicar por ${custo()} rubis`, publicarPlaca, enviando ? 'pri espera' : 'pri')].filter(Boolean);
   },
   placa: () => {
     const a = placas.get(aberta); if (!vale(a)) return [cab(T('Este Drop já saiu do mapa'))];

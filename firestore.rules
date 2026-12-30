@@ -183,6 +183,27 @@ service cloud.firestore {
       allow delete: if google() && me() == uid;
     }
 
+    // Disputa dos bairros: cada conta conta uma vez, troca a cada 30 dias, e só ela lê o próprio bairro. Público é só o total.
+    function pB(b) { return /databases/$(db)/documents/bairros/$(b); }
+    function pDe() { return /databases/$(db)/documents/bairrode/$(me()); }
+    function eraB() { return exists(pDe()) ? get(pDe()).data.b : ''; }
+    match /bairrode/{uid} {
+      allow get: if google() && me() == uid;
+      allow create, update: if google() && me() == uid && adulto() && novo().keys().hasOnly(['b', 'em']) && novo().em == request.time && novo().b is string && novo().b.matches('^[a-z0-9_-]{3,90}$')
+        && getAfter(pB(novo().b)).data.n == (exists(pB(novo().b)) ? get(pB(novo().b)).data.n : 0) + 1
+        && (resource == null || novo().b != resource.data.b && request.time > resource.data.em + duration.value(30, 'd') && getAfter(pB(resource.data.b)).data.n == get(pB(resource.data.b)).data.n - 1);
+      allow delete: if saindo(uid) && getAfter(pB(resource.data.b)).data.n == get(pB(resource.data.b)).data.n - 1;
+    }
+    match /bairros/{b} {
+      function nomeB(t) { return t is string && t.size() >= 2 && t.size() <= 60 && limpo(t); }
+      allow get: if google();
+      allow list: if google() && request.query.limit <= 50;
+      allow create: if google() && b.matches('^[a-z0-9_-]{3,90}$') && novo().keys().hasOnly(['nome', 'cid', 'n', 'em']) && novo().n == 1 && novo().em == request.time && nomeB(novo().nome) && nomeB(novo().cid)
+        && eraB() != b && getAfter(pDe()).data.b == b;
+      allow update: if google() && novo().diff(resource.data).affectedKeys().hasOnly(['n', 'em']) && novo().em == request.time
+        && (novo().n == resource.data.n + 1 && eraB() != b && getAfter(pDe()).data.b == b
+          || novo().n == resource.data.n - 1 && eraB() == b && (!existsAfter(pDe()) || getAfter(pDe()).data.b != b));
+    }
     match /redes/{uid} {
       function redeOk(k) { return !(k in novo()) || novo()[k] is string && novo()[k].matches('^[A-Za-z0-9._-]{1,60}$'); }
       allow get: if google() && (me() == uid || resource.data.para == 'todos' || amigo(uid));
@@ -305,7 +326,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261229u'; }
+    match /versao/{v} { allow get: if v == '20261229v'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.

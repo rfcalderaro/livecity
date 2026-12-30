@@ -1,11 +1,17 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=87';
+import { T } from './idioma.js?v=88';
 const C = globalThis.Capacitor;
-export const NATIVO = !!C?.isNativePlatform?.();
+export const NATIVO = !!C?.isNativePlatform?.(), IOS = NATIVO && C.getPlatform() == 'ios';
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
 export async function tokenGoogle() {
   const r = await C.nativePromise('FirebaseAuthentication', 'signInWithGoogle', { skipNativeAuth: true });
   if (!r?.credential?.idToken) throw Error('sem token'); return r.credential.idToken;
+}
+// Entrar com a Apple, exigido por ela em apps que têm login do Google. Ligar só com a conta de desenvolvedor pronta e o provedor Apple ativo no Firebase
+export const APPLE = false;
+export async function tokenApple() {
+  const r = await C.nativePromise('FirebaseAuthentication', 'signInWithApple', { skipNativeAuth: true }), c = r?.credential;
+  if (!c?.idToken || !c.nonce) throw Error('sem token'); return { idToken: c.idToken, rawNonce: c.nonce };
 }
 export const sairGoogle = () => C.nativePromise('FirebaseAuthentication', 'signOut', {}).catch(() => { });
 // Localização com o app em segundo plano. O Android mostra um aviso fixo enquanto ela estiver ligada
@@ -37,7 +43,7 @@ export const pedidoHttp = async (url, token, dados) => { const r = await C.nativ
 export const podeAvisar = async pedir => { if (!NATIVO) return (pedir && Notification.permission == 'default' ? await Notification.requestPermission() : Notification.permission) == 'granted'; let r = (await FM('checkPermissions')).receive; if (pedir && r != 'granted' && r != 'denied') r = (await FM('requestPermissions')).receive; return r == 'granted' && (await LN('areEnabled')).value !== false }; // o Xiaomi pode deixar os avisos desligados mesmo com a permissão dada
 export async function aparelhoAvisos(cfg) {
   if (!NATIVO) { await navigator.serviceWorker.register('avisos-sw.js'); return (await import('./vendor/firebase-avisos.js')).pegar(cfg, await navigator.serviceWorker.ready) }
-  await FM('createChannel', { id: 'sos', name: T('SOS da família'), importance: 5, vibration: true, visibility: 1 }); await FM('createChannel', { id: 'avisos', name: T('Mensagens e avisos'), importance: 4, vibration: true, visibility: 0 }); await FM('createChannel', { id: 'quieto', name: T('Avisos da noite, sem som'), importance: 2, visibility: 0 });
+  if (!IOS) { await FM('createChannel', { id: 'sos', name: T('SOS da família'), importance: 5, vibration: true, visibility: 1 }); await FM('createChannel', { id: 'avisos', name: T('Mensagens e avisos'), importance: 4, vibration: true, visibility: 0 }); await FM('createChannel', { id: 'quieto', name: T('Avisos da noite, sem som'), importance: 2, visibility: 0 }) } // canais só existem no Android
   return (await FM('getToken')).token;
 }
 export const esquecerAvisos = async () => { try { NATIVO ? await FM('deleteToken') : await (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription())?.unsubscribe() } catch (e) { console.warn(e) } };
@@ -46,7 +52,7 @@ export const esquecerAvisos = async () => { try { NATIVO ? await FM('deleteToken
 const mostrados = new Map(), etiqueta = t => { const m = /^(msg|pedido|drop|membro|status|mural)(.+)$/.exec(t || ''); return m && { tipo: m[1], de: m[2] } };
 export async function fecharAvisos(visto) {
   if (!NATIVO) { for (const n of await (await navigator.serviceWorker?.getRegistration())?.getNotifications?.() || []) if (n.data?.tipo && visto(n.data)) n.close(); return }
-  const l = ((await FM('getDeliveredNotifications'))?.notifications || []).filter(n => { const d = etiqueta(n.tag) || mostrados.get(+n.id); return d && visto(d) }); if (!l.length) return;
+  const l = ((await FM('getDeliveredNotifications'))?.notifications || []).filter(n => { const d = etiqueta(n.tag) || (IOS && n.data?.tipo ? n.data : mostrados.get(+n.id)); return d && visto(d) }); if (!l.length) return; if (IOS) return void await FM('removeDeliveredNotifications', { notifications: l });
   const f = l.filter(n => n.tag), loc = l.filter(n => !n.tag).map(n => +n.id); if (f.length) await FM('removeDeliveredNotifications', { notifications: f }); if (loc.length) await LN('cancel', { notifications: loc.map(id => ({ id })) });
 }
 export const aoChegar = vendo => C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationReceived' }, e => {
@@ -63,11 +69,11 @@ export const montagem = async () => (await fetch('montagem.json')).json();
 export async function buscarVersao() {
   const r = await C.nativePromise('CapacitorHttp', 'request', { method: 'GET', url: RELEASES + 'download/site/site.json?' + Date.now(), connectTimeout: 15000, readTimeout: 15000 }); if (r.status != 200) throw Error('versão ' + r.status);
   const n = typeof r.data == 'string' ? JSON.parse(r.data) : r.data, eu = await montagem(); if (!/^[a-f0-9]{10}$/.test(n.id) || !/^[a-f0-9]{64}$/.test(n.sha256) || !String(n.url).startsWith(RELEASES + 'download/site/')) throw Error('versão inválida');
-  if (n.id == eu.id || n.v < eu.v) return { tipo: 'atual', v: eu.v }; if (+(await LU('getVersionCode')).versionCode < n.minimo) return { tipo: 'apk', v: n.v, loja: await naLoja() };
+  if (n.id == eu.id || n.v < eu.v) return { tipo: 'atual', v: eu.v }; if (+(await LU('getVersionCode')).versionCode < ((IOS ? n.minimoIos : n.minimo) || 0)) return { tipo: 'apk', v: n.v, loja: await naLoja() };
   if ((await LU('getBlockedBundles')).bundleIds?.includes(n.id)) return { tipo: 'atual', v: eu.v };
   if (!(await LU('getDownloadedBundles')).bundleIds?.includes(n.id)) await LU('downloadBundle', { url: n.url, bundleId: n.id, checksum: n.sha256 });
   await LU('setNextBundle', { bundleId: n.id }); return { tipo: 'pronta', v: n.v };
 }
 export const reabrir = async () => { const id = atual; parar(); if (id) await Promise.race([id, new Promise(ok => setTimeout(ok, 1500))]).then(() => new Promise(ok => setTimeout(ok, 300))).catch(() => { }); await LU('reload') };
 const naLoja = async () => !!(await celular('estado').catch(() => null))?.loja; // instalado pela Google Play: quem atualiza o app é ela
-export const baixarApp = async () => { location.href = await naLoja() ? 'https://play.google.com/store/apps/details?id=br.livecity.app' : RELEASES + 'latest/download/LiveCity.apk' };
+export const baixarApp = async () => { location.href = IOS ? 'itms-beta://' : await naLoja() ? 'https://play.google.com/store/apps/details?id=br.livecity.app' : RELEASES + 'latest/download/LiveCity.apk' };

@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=87';
-import * as F from './vendor/firebase.js?v=87';
+import cfg from './firebase-config.js?v=88';
+import * as F from './vendor/firebase.js?v=88';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=87';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=87';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=87';
-import { achar, existe } from './opcoes-lugar.js?v=87';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=87';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=87';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=87';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=87';
-import { cena } from './cenas.js?v=87';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=87';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=87';
-import { REDES, OK, usuario } from './redes.js?v=87';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=87';
+import { improprio, temLink } from './moderacao.js?v=88';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=88';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=88';
+import { achar, existe } from './opcoes-lugar.js?v=88';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=88';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=88';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=88';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=88';
+import { cena } from './cenas.js?v=88';
+import { NATIVO, IOS, APPLE, tokenApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=88';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=88';
+import { REDES, OK, usuario } from './redes.js?v=88';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=88';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -737,7 +737,7 @@ function marcarLida() { const c = tela == 'conversa' && !document.hidden && conv
 
 // ---- Apagar a conta e o que é da pessoa
 const apagarConta = tentar(async () => {
-  NATIVO ? await F.reauthenticateWithCredential(user, F.GoogleAuthProvider.credential(await tokenGoogle())) : await F.reauthenticateWithPopup(user, new F.GoogleAuthProvider()); const u = user.uid, D = (...k) => F.doc(db, ...k), tira = r => F.deleteDoc(r), lista = async (col, campo, op) => (await F.getDocs(F.query(F.collection(db, col), F.where(campo, op, u)))).docs;
+  NATIVO ? await F.reauthenticateWithCredential(user, user.providerData.some(x => x.providerId == 'apple.com') ? await credApple() : F.GoogleAuthProvider.credential(await tokenGoogle())) : await F.reauthenticateWithPopup(user, new F.GoogleAuthProvider()); const u = user.uid, D = (...k) => F.doc(db, ...k), tira = r => F.deleteDoc(r), lista = async (col, campo, op) => (await F.getDocs(F.query(F.collection(db, col), F.where(campo, op, u)))).docs;
   apagando = true; try {
   modo = 'nada'; guarda.set('lc_modo', null); pararGps(); await desligarNotif(true); ultExato = ultArea = null;
   for (const d of await lista('placas', 'de', '==')) { if (d.data().img) await tira(F.doc(d.ref, 'midia', 'foto')); await tira(d.ref) }
@@ -1110,7 +1110,7 @@ const telaDentro = () => [h(T('Abra no navegador')), p(T('O Google não deixa en
 let exemplos = [], tocouEx = false, saiuV = false, vendoB = '';
 const vitrine = () => !user && !carregando && tela == 'entrar' && !voltouS && !saiuV;
 const telaVitrine = () => [h(T('Veja quem está por perto')), p(vendoB == 'nao' ? T('Não consegui ver sua localização. Você pode mexer no mapa com o dedo.') : tocouEx ? T('Este é só um exemplo. Entre para ver as pessoas de verdade.') : T('Mexa no mapa à vontade. Ninguém vê você até entrar.')), ...faixaCem(),
-  el('div', { className: 'duas' }, DENTRO ? botao('ventra2', T('Entrar'), () => { saiuV = true; pintar() }) : botao('ventrar', T('Entrar com Google'), entrar), ...NATIVO || vendoB ? [] : [botao('vbairro', T('Ver meu bairro'), verBairro, 'sec')]), textos(T('Ao entrar, você aceita os '))];
+  el('div', { className: 'duas' }, DENTRO ? botao('ventra2', T('Entrar'), () => { saiuV = true; pintar() }) : botao('ventrar', T('Entrar com Google'), entrar), ...botaoApple(), ...NATIVO || vendoB ? [] : [botao('vbairro', T('Ver meu bairro'), verBairro, 'sec')]), textos(T('Ao entrar, você aceita os '))];
 // Uma leitura só, que não é guardada nem enviada ao LiveCity
 const verBairro = () => { vendoB = 'sim'; pintar(); navigator.geolocation ? navigator.geolocation.getCurrentPosition(o => { if (user) return; mapa.setView([o.coords.latitude, o.coords.longitude], 16, { animate: false }); porExemplos(true) }, () => { vendoB = 'nao'; pintar() }, { timeout: 15000, maximumAge: 60000 }) : (vendoB = 'nao', pintar()) };
 function porExemplos(denovo) {
@@ -1120,6 +1120,7 @@ function porExemplos(denovo) {
   for (const [n, cor, x, y] of [['Ana', '#e3165f', .24, .26], ['Léo', '#1769d2', .74, .4], ['Bia', '#0a8f4f', .26, .68]]) { const c = el('div', { className: 'on' }, foto({ nome: n, cor, foto: '' }), el('span', { textContent: T`Exemplo: ${n}` })); poe(x, y, c, T`Exemplo: ${n}`, [110, 72], [55, 24]) }
   poe(.66, .72, el('div', { className: 'placa' }, el('span', { textContent: T('Exemplo: Vôlei às 19h') })), T('Exemplo: Vôlei às 19h'));
 }
+const credApple = async () => new F.OAuthProvider('apple.com').credential(await tokenApple()), entrarApple = tentar(async () => F.signInWithCredential(auth, await credApple())), botaoApple = () => IOS && APPLE ? [botao('eapple', T('Entrar com a Apple'), entrarApple, 'sec')] : [];
 const entrar = tentar(async () => NATIVO ? F.signInWithCredential(auth, F.GoogleAuthProvider.credential(await tokenGoogle())) : F.signInWithPopup(auth, new F.GoogleAuthProvider()));
 const deslogar = tentar(async () => { await mudar('nada')(); await desligarNotif(); guarda.set('lc_pos', null); await F.signOut(auth); if (NATIVO) sairGoogle() });
 
@@ -2386,6 +2387,7 @@ pintar();
 if (NATIVO) { appPronto(); verCelular(); setTimeout(verVersao, 4000) }
 try { aoTocar(d => { toqueN = { ...d, em: Date.now() }; abrirToque() }); if (NATIVO) aoChegar(d => !document.hidden && (d.tipo == 'msg' && tela == 'conversa' && convA == d.de || ['drop', 'status', 'mural'].includes(d.tipo) && !tela)) } catch (e) { console.warn(e) }
 if (cfg) {
-  const app = F.initializeApp(cfg); auth = F.getAuth(app); db = F.getFirestore(app);
+  const app = F.initializeApp(cfg); auth = IOS ? F.initializeAuth(app, { persistence: F.indexedDBLocalPersistence }) : F.getAuth(app); // no iPhone o getAuth fica esperando uma janela que não existe dentro do app
+  db = F.getFirestore(app);
   F.onAuthStateChanged(auth, u => { user = u; modo = 'nada'; ouvir(); fechaAbertura(); const m = guarda.get('lc_modo'); if (u && temNome() && ['amigos', 'todos'].includes(m)) mudar(m)() });
 } else fechaAbertura();

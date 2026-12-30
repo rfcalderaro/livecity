@@ -1827,6 +1827,7 @@ export default {
   'Peça amizade a alguém para conversar.': 'Add a friend to start chatting.',
   'Visual mais limpo': 'Cleaner look',
   'Menos texto e mais ícones.': 'Less text, more icons.',
+  'Entrar com a Apple': 'Sign in with Apple',
   'Drops dos amigos': 'Friends\' Drops',
   'Fez um Drop: ': 'Left a Drop: ',
   'Notificações': 'Notifications',

@@ -1,0 +1,33 @@
+# Monta o app do iPhone em um Mac do GitHub e abre no simulador, sem assinar. Para enviar à App Store ainda faltam a conta de desenvolvedor da Apple e a assinatura.
+name: App iPhone
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  montar:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: aplicativo } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund
+      - run: node preparar.mjs www && npx cap add ios && node preparar.mjs ios
+      - name: Montar para o simulador
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/xcode.log | grep -E "error:|BUILD|Resolved|warning: .*(Info.plist|deprecated API)" | head -80
+      - name: Abrir no simulador
+        run: |
+          mkdir -p /tmp/prints; APP=/tmp/dd/Build/Products/Debug-iphonesimulator/App.app; plutil -p "$APP/Info.plist" | head -80
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in l if d['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null; xcrun simctl install "$ID" "$APP"
+          (xcrun simctl launch --console-pty "$ID" br.livecity.app -AppleLanguages "(pt-BR)" > /tmp/prints/app.log 2>&1 &)
+          for s in 3 15 25; do sleep $s; xcrun simctl io "$ID" screenshot "/tmp/prints/tela-$s.png"; done
+          tail -60 /tmp/prints/app.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: "/tmp/prints\n/tmp/xcode.log", retention-days: 7 }

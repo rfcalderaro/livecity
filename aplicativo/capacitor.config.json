@@ -17,6 +17,25 @@
       "readyTimeout": 20000,
       "autoBlockRolledBackBundles": true,
       "autoDeleteBundles": true
+    },
+    "FirebaseMessaging": {
+      "presentationOptions": []
+    }
+  },
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "swiftToolsVersion": "6.1",
+        "packageTraits": {
+          "@capacitor-firebase/authentication": [
+            "Google"
+          ]
+        }
+      }
     }
   }
 }

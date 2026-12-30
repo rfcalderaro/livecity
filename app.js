@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=96';
-import * as F from './vendor/firebase.js?v=96';
+import cfg from './firebase-config.js?v=97';
+import * as F from './vendor/firebase.js?v=97';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=96';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=96';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=96';
-import { achar, existe } from './opcoes-lugar.js?v=96';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=96';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=96';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=96';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=96';
-import { cena } from './cenas.js?v=96';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=96';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=96';
-import { REDES, OK, usuario } from './redes.js?v=96';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=96';
+import { improprio, temLink } from './moderacao.js?v=97';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=97';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=97';
+import { achar, existe } from './opcoes-lugar.js?v=97';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=97';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=97';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=97';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=97';
+import { cena } from './cenas.js?v=97';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=97';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=97';
+import { REDES, OK, usuario } from './redes.js?v=97';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=97';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1816,7 +1816,8 @@ const TELAS = {
   },
   lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), ...lugarG.ponto ? [...blocoTopo(lugarG.ponto), ...temFoi(lugarG.ponto) ? blocoFoi(lugarG.ponto) : []] : [], el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? T('Fotos, horários e avaliações') : T('Abrir no Google Maps') }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...temFoi(lugarG.ponto) ? [] : blocoFoi(lugarG.ponto), ...blocoDicas(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', T('Buscar outro'), () => ir('busca'), 'sec')]],
   entrar: () => vitrine() ? telaVitrine() : DENTRO ? telaDentro() : voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Na entrada você escolhe quem pode ver você.')), ...faixaCem(), botao('ventrar', T('Entrar com Google'), entrar), textos(T('Ao entrar, você aceita os '))],
-  gpsaviso: () => [cab(T('Sua localização no LiveCity')), p(T('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.')), p(T('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.')), botao('gpsim', T('Continuar'), () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), botao('gpnao', T('Agora não'), async () => { await mudar('nada')(); ir('') }, 'sec')],
+  // no iPhone, a explicação leva sempre à pergunta do sistema: a Apple não aceita botão de adiar aqui
+  gpsaviso: () => [IOS ? el('div', { className: 'cab' }, h(T('Sua localização no LiveCity'))) : cab(T('Sua localização no LiveCity')), p(T('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.')), p(IOS ? T('O iPhone mostra quando ela está em uso. Você desliga quando quiser, escolhendo Invisível.') : T('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.')), botao('gpsim', T('Continuar'), () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), ...IOS ? [] : [botao('gpnao', T('Agora não'), async () => { await mudar('nada')(); ir('') }, 'sec')]],
   semgps: () => {
     const a = navigator.userAgent, passos = semGps == 'sinal' ? [T('Ligue a localização do celular ou do computador.'), T('Se estiver em lugar fechado, chegue perto de uma janela.')]
       : /iPhone|iPad/.test(a) ? [T('Abra os Ajustes do iPhone.'), T('Entre em Privacidade e Segurança e depois em Serviços de Localização.'), T('Toque no navegador que você usa e escolha Durante o Uso.')]
@@ -2118,7 +2119,7 @@ const TELAS = {
     it.push(botao('vsair', T('Sair da conta'), deslogar, 'per'), botao('vconta', T('Apagar minha conta'), () => ir('conta'), 'per neutro')); return it;
   },
   tema: () => [cab(T('Aparência'), '', voltar(() => ir('config'))), ...[[null, T('Automático'), T('Segue o seu celular')], ['claro', T('Claro'), T('Melhor sob o sol')], ['escuro', T('Escuro'), T('Mais confortável à noite')]].map(([k, t, d]) => { const b = el('button', { id: 'tm_' + (k || 'auto'), className: 'opc', onclick: () => { guarda.set('lc_tema', k); tema(); desenharNevoa(); pintar() } }, el('b', { textContent: t }), el('small', { textContent: d }), el('i')); b.setAttribute('aria-pressed', guarda.get('lc_tema') == k); return b })],
-  pedirnotif: () => [cab(T('Quer receber avisos?')), p(T('SOS da família, mensagens, pedidos de amizade, chegadas em casa e Drops dos amigos, mesmo com o LiveCity fechado.')), ...erroNotif(), Object.assign(botao('pnsim', ligandoN ? T('Ligando…') : T('Ligar notificações'), aceitarN), { disabled: ligandoN }), botao('pnnao', T('Agora não'), () => { guarda.set('lc_notif_dep', String(Date.now() + 3 * 864e5)); ir('') }, 'sec')],
+  pedirnotif: () => [IOS && !falhaN ? el('div', { className: 'cab' }, h(T('Quer receber avisos?'))) : cab(T('Quer receber avisos?')), p(T('SOS da família, mensagens, pedidos de amizade, chegadas em casa e Drops dos amigos, mesmo com o LiveCity fechado.')), ...erroNotif(), Object.assign(botao('pnsim', ligandoN ? T('Ligando…') : IOS ? T('Continuar') : T('Ligar notificações'), aceitarN), { disabled: ligandoN }), ...IOS && !falhaN ? [] : [botao('pnnao', T('Agora não'), () => { guarda.set('lc_notif_dep', String(Date.now() + 3 * 864e5)); ir('') }, 'sec')]],
   cuidados: () => [cab(faltaC() ? T('Falta pouco para os avisos') : T('Tudo certo')), p(faltaC() ? T('Seu celular pode bloquear os avisos quando o LiveCity está fechado. Toque em cada item para liberar.') : T('Os avisos podem chegar com o LiveCity fechado.')), ...blocoCelular(), faltaC() ? botao('cdep', T('Agora não'), () => { guarda.set('lc_cuid_dep', String(Date.now() + 3 * 864e5)); ir('') }, 'sec') : botao('cok2', T('Voltar ao mapa'), () => ir(''))],
   notif: () => [cab(T('Notificações'), T('O SOS da família sempre avisa.'), voltar(() => ir('config'))), ...!NATIVO && telaNotifWeb() || (permN === false ? [p(T('As notificações estão desligadas nos ajustes do celular.')), p(T('Toque em "Abrir ajustes" e ligue "Mostrar notificações".')), botao('najuste', T('Abrir ajustes'), () => celular('abrirAvisos').catch(ajustes))] : [...NATIVO && falhaN ? [...erroNotif(), botao('nligar', T('Tentar de novo'), () => ligarNotif(true))] : [], ...[...souCriador() ? [['membro', T('Membros novos (só você, criador)')]] : [], ...TIPOS_N].map(([k, t]) => el('label', { className: 'chave' }, t, el('input', { type: 'checkbox', id: 'n_' + k, checked: querK(k), onchange: mudarN(k) }))), ...NATIVO ? [el('label', { className: 'chave' }, T('Cupom perto de mim'), el('input', { type: 'checkbox', id: 'n_cupom', checked: avisaCupom(), onchange: e => { guarda.set('lc_cupom_on', e.target.checked ? user.uid : null) } }))] : [],
     p(T('Das 22h às 7h, só o SOS e as mensagens tocam. O resto chega sem som.')), ...blocoTeste(), ...NATIVO ? [...cel ? [el('h3', { textContent: T('Com o LiveCity fechado') })] : [], ...blocoCelular()] : [p(T('No computador, o navegador precisa estar aberto.')), botao('nparar', T('Desligar neste aparelho'), pararN, 'sec')]])],

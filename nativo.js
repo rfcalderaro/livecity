@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=96';
+import { T } from './idioma.js?v=97';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.(), IOS = NATIVO && C.getPlatform() == 'ios';
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -81,4 +81,4 @@ export async function buscarVersao() {
 }
 export const reabrir = async () => { const id = atual; parar(); if (id) await Promise.race([id, new Promise(ok => setTimeout(ok, 1500))]).then(() => new Promise(ok => setTimeout(ok, 300))).catch(() => { }); await LU('reload') };
 const naLoja = async () => !!(await celular('estado').catch(() => null))?.loja; // instalado pela Google Play: quem atualiza o app é ela
-export const baixarApp = async () => { location.href = IOS ? 'itms-beta://' : await naLoja() ? 'https://play.google.com/store/apps/details?id=br.livecity.app' : RELEASES + 'latest/download/LiveCity.apk' };
+export const baixarApp = async () => { location.href = IOS ? 'https://apps.apple.com/app/id6854197466' : await naLoja() ? 'https://play.google.com/store/apps/details?id=br.livecity.app' : RELEASES + 'latest/download/LiveCity.apk' };

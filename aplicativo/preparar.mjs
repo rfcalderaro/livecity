@@ -61,6 +61,7 @@ if (process.argv[2] == 'www') {
   };
   const chaves = Object.entries(motivos).map(([k, [pt]]) => `\t<key>${k}</key>\n\t<string>${pt}</string>\n`).join('');
   troca(plist, '\t<key>LSRequiresIPhoneOS</key>', `${chaves}\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>location</string>\n\t\t<string>remote-notification</string>\n\t</array>\n\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n\t<key>LSRequiresIPhoneOS</key>`);
+  troca(plist, '<string>$(PRODUCT_NAME)</string>', '<string>LiveCity</string>'); // o nome que o iPhone mostra ao abrir o login do Google
   troca(plist, '<string>armv7</string>', '<string>arm64</string>');
   troca(plist, '<string>en</string>', '<string>pt-BR</string>');
   troca(plist, '\t\t<string>UIInterfaceOrientationPortrait</string>\n\t\t<string>UIInterfaceOrientationLandscapeLeft</string>\n\t\t<string>UIInterfaceOrientationLandscapeRight</string>\n', '\t\t<string>UIInterfaceOrientationPortrait</string>\n');

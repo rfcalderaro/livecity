@@ -305,6 +305,7 @@ export default {
   'Ao entrar, você aceita os ': 'By signing in, you accept the ',
   'Sua localização no LiveCity': 'Your location on LiveCity',
   'O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.': 'LiveCity uses your location to show you to the people you chose, alert your family in an SOS and find your phone, even when the app is closed or not in use.',
+  'O iPhone mostra quando ela está em uso. Você desliga quando quiser, escolhendo Invisível.': 'Your iPhone shows when it’s in use. You can turn it off anytime by choosing Invisible.',
   'Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.': 'A fixed notification on your phone shows when it\'s on. You can turn it off anytime by choosing Invisible.',
   'Continuar': 'Continue',
   'Agora não': 'Not now',

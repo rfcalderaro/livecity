@@ -248,3 +248,5 @@ html,body,#app,#folha,#folha *,button,input,textarea,a,label{touch-action:manipu
 .topov{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 14px;border-radius:14px;background:#f5b72e26}.topov svg{width:26px;height:26px;fill:none;stroke:#c98a00;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.topov span{display:grid}
 .foram{display:flex;gap:12px;overflow-x:auto;padding:4px 0 8px}.foram button{display:grid;justify-items:center;gap:4px;width:60px;flex:none;background:none;border:0;padding:0;color:inherit}.foram small{max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.foram>small{align-self:center}
 .uma{display:grid;gap:10px}.uma .maca{display:flex;align-items:center;justify-content:center;gap:8px}.maca svg{width:20px;height:20px;fill:currentColor;margin-top:-3px}
+/* a faixa do relógio do celular fica limpa quando a tela rola */
+#app:has(#folha.cheia:not([hidden]))::after{content:"";position:absolute;z-index:4;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);pointer-events:none}

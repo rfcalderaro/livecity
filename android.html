@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Instalar o LiveCity no Android</title>
+<meta name="description" content="Instale o LiveCity pela Play Store em 2 passos. Grátis, para maiores de 18.">
+<meta property="og:title" content="LiveCity"><meta property="og:description" content="Seu bairro em um mapa ao vivo"><meta property="og:image" content="https://rfcalderaro.github.io/livecity/icone-512.png">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icone-192.png">
+<style>
+@font-face{font-family:Figtree;src:url(vendor/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+*{box-sizing:border-box;margin:0}body{min-height:100dvh;display:grid;align-content:center;justify-items:center;padding:40px 20px;background:#101113;color:#fff;font:500 17px/1.4 Figtree,system-ui,sans-serif}
+main{width:100%;max-width:440px;display:grid;gap:14px;text-align:center}
+.logo{width:92px;height:92px;margin:0 auto;border-radius:24px}h1{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1}.sub{color:#c3c7cd;margin-bottom:10px}
+a.b{display:flex;align-items:center;gap:16px;min-height:76px;padding:12px 20px;border-radius:20px;background:#26282c;color:#fff;text-decoration:none;text-align:left}a.b.pri{background:#fff;color:#101113}
+a.b svg{flex:none;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}a.b b{display:block;font-size:19px;line-height:1.25}a.b small{display:block;font-size:15px;opacity:.75}
+a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
+.cem{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;border-radius:16px;border:1px solid #33363b;font-weight:600;text-align:left}.cem svg{flex:none;width:28px;height:28px}
+.nota{font-size:15px;color:#a3a7ae}.pe{margin-top:10px;font-size:15px}.pe a{color:#c3c7cd;padding:8px}
+[hidden]{display:none!important}
+.n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1b6dff;color:#fff;font-style:normal;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="icone-192.png" alt="">
+<div><h1 data-en="Install on Android">Instalar no Android</h1><p class="sub" data-en="Use the same Google account as your phone">Use a mesma conta Google do celular</p></div>
+<a class="b pri" id="grupo" href="https://groups.google.com/g/livecity-testadores"><i class="n">1</i><span><b data-en="Join the group">Entrar no grupo</b><small data-en="Tap Join group, then come back here">Toque em Participar do grupo e volte aqui</small></span></a>
+<a class="b pri" id="loja" href="https://play.google.com/apps/testing/br.livecity.app"><i class="n">2</i><span><b data-en="Install from the Play Store">Instalar pela Play Store</b><small data-en="Accept the test, then install">Aceite o teste e instale</small></span></a>
+<p class="nota" data-en="LiveCity is new and still in testing. Keeping it installed for 14 days helps it launch for everyone.">O LiveCity é novo e está em teste. Ficar 14 dias com ele instalado ajuda o app a abrir para todos.</p>
+<p class="nota" data-en="Already have LiveCity? Uninstall it first. Your account stays saved.">Já tem o LiveCity? Desinstale antes. Sua conta continua salva.</p>
+<p class="pe"><a id="apk" href="https://github.com/rfcalderaro/livecity/releases/latest/download/LiveCity.apk" data-en="Didn't work? Download directly (APK)">Não deu certo? Baixe direto (APK)</a></p>
+</main>
+<script>
+var en = !/^pt/i.test(navigator.language || 'pt'), ua = navigator.userAgent, android = /Android/i.test(ua), dentro = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Threads|Barcelona|; wv\)/i.test(ua), $ = function (i) { return document.getElementById(i) };
+if (en) { document.documentElement.lang = 'en'; document.querySelectorAll('[data-en]').forEach(function (e) { e.textContent = e.dataset.en; if (e.dataset.h) e.href = e.dataset.h }) }
+// Dentro do Instagram no Android, os botões já abrem no navegador do celular, onde o login e o download funcionam
+if (android && dentro) ['grupo', 'loja', 'apk'].forEach(function (i) { $(i).href = $(i).href.replace('https://', 'intent://') + '#Intent;scheme=https;end' });
+</script>
+</body>
+</html>

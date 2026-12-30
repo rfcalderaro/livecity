@@ -8,7 +8,7 @@ on:
       so_montar: { description: 'Só testar a montagem, sem conta da Apple e sem enviar', type: boolean, default: false }
 permissions:
   contents: read
-concurrency: { group: enviar-iphone }
+concurrency: { group: "enviar-iphone-${{ inputs.mac }}" }
 jobs:
   conta:
     runs-on: ubuntu-latest

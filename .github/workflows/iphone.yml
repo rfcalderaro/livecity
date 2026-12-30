@@ -28,8 +28,14 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in l if d['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null; xcrun simctl install "$ID" "$APP"
           (xcrun simctl launch --console-pty "$ID" br.livecity.app -AppleLanguages "(pt-BR)" > /tmp/prints/app.log 2>&1 &)
-          for s in 3 15 25; do sleep $s; xcrun simctl io "$ID" screenshot "/tmp/prints/tela-$s.png"; done
-          tail -60 /tmp/prints/app.log
+          # O simulador é lento: espera o app sair da tela lisa de abertura, por até 5 minutos
+          ABRIU=nao; T0=$(date +%s)
+          for n in $(seq 1 30); do sleep 10; xcrun simctl io "$ID" screenshot "/tmp/prints/tela.png" 2>/dev/null
+            grep -q "WebView loaded" /tmp/prints/app.log && [ "$(stat -f%z /tmp/prints/tela.png)" -gt 150000 ] && { ABRIU=sim; break; }; done
+          SEG=$(( $(date +%s) - T0 )); for n in 1 2 3; do sleep 15; xcrun simctl io "$ID" screenshot "/tmp/prints/depois-$n.png"; done
+          tail -60 /tmp/prints/app.log; ERROS=$(grep -ciE "\[error\]|JS Eval error|Unhandled|SCRIPT ERROR" /tmp/prints/app.log || true)
+          echo "::notice title=Simulador::abriu=$ABRIU em ${SEG}s, erros no log=$ERROS"
+          [ "$ABRIU" = sim ]
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone, path: "/tmp/prints\n/tmp/xcode.log", retention-days: 7 }

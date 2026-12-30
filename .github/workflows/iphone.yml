@@ -2,12 +2,14 @@
 name: App iPhone
 on:
   workflow_dispatch:
+    inputs:
+      mac: { description: 'Mac do GitHub (os arm64 às vezes ficam sem vaga)', type: choice, default: macos-26-intel, options: [macos-26-intel, macos-26, macos-15] }
 permissions:
   contents: read
 jobs:
   montar:
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 60
     defaults: { run: { working-directory: aplicativo } }
     steps:
       - uses: actions/checkout@v4
@@ -19,7 +21,7 @@ jobs:
         run: |
           xcodebuild -version
           set -o pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/xcode.log | grep -E "error:|BUILD|Resolved|warning: .*(Info.plist|deprecated API)" | head -80
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=$(uname -m) -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/xcode.log | grep -E "error:|BUILD|Resolved|warning: .*(Info.plist|deprecated API)" | head -80
       - name: Abrir no simulador
         run: |
           mkdir -p /tmp/prints; APP=/tmp/dd/Build/Products/Debug-iphonesimulator/App.app; plutil -p "$APP/Info.plist" | head -80

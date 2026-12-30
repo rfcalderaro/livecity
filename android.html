@@ -10,7 +10,7 @@
 <link rel="icon" href="icone-192.png">
 <style>
 @font-face{font-family:Figtree;src:url(vendor/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-*{box-sizing:border-box;margin:0}body{min-height:100dvh;display:grid;align-content:center;justify-items:center;padding:40px 20px;background:#101113;color:#fff;font:500 17px/1.4 Figtree,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}body{min-height:var(--alto,100dvh);display:grid;align-content:center;justify-items:center;padding:40px 20px;background:#101113;color:#fff;font:500 17px/1.4 Figtree,system-ui,sans-serif}
 main{width:100%;max-width:440px;display:grid;gap:14px;text-align:center}
 .logo{width:92px;height:92px;margin:0 auto;border-radius:24px}h1{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1}.sub{color:#c3c7cd;margin-bottom:10px}
 a.b{display:flex;align-items:center;gap:16px;min-height:76px;padding:12px 20px;border-radius:20px;background:#26282c;color:#fff;text-decoration:none;text-align:left}a.b.pri{background:#fff;color:#101113}
@@ -21,6 +21,17 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 [hidden]{display:none!important}
 .n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1b6dff;color:#fff;font-style:normal;font-weight:800}
 </style>
+<script>
+// Celular com "Site para computador" ligado: a página abre com uns 980 px de largura e fica miúda no meio; aqui ela volta a preencher a tela
+(function () {
+  function ajusta() {
+    var z = document.documentElement.style, l = window.innerWidth, t = Math.min(screen.width, screen.height), dedo = window.matchMedia('(pointer:coarse)').matches && !window.matchMedia('(any-pointer:fine)').matches;
+    z.zoom = dedo && window.innerHeight > l && l > 700 && (t < 600 || /Linux x86_64|X11/.test(navigator.userAgent)) ? l / 412 : '';
+    z.setProperty('--alto', z.zoom ? window.innerHeight / z.zoom + 'px' : '100dvh');
+  }
+  ajusta(); addEventListener('resize', ajusta);
+})();
+</script>
 </head>
 <body>
 <main>

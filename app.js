@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=99';
-import * as F from './vendor/firebase.js?v=99';
+import cfg from './firebase-config.js?v=100';
+import * as F from './vendor/firebase.js?v=100';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=99';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=99';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=99';
-import { achar, existe } from './opcoes-lugar.js?v=99';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=99';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=99';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=99';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=99';
-import { cena } from './cenas.js?v=99';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=99';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=99';
-import { REDES, OK, usuario } from './redes.js?v=99';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=99';
+import { improprio, temLink } from './moderacao.js?v=100';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=100';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=100';
+import { achar, existe } from './opcoes-lugar.js?v=100';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=100';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=100';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=100';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=100';
+import { cena } from './cenas.js?v=100';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=100';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=100';
+import { REDES, OK, usuario } from './redes.js?v=100';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=100';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -275,14 +275,18 @@ const resgatar = ([op, , valor]) => tentar(async () => {
   if (enviando) return; enviando = true; pintar();
   try { await F.setDoc(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo + valor, ...DIARIA[op] ? { [DIARIA[op]]: hoje() } : { feitas: [...carteira.feitas, op] }, op, ref: op == 'amigo' ? amigos()[0] : op == 'comunidade' ? minhasC[0].com : '' }) } finally { enviando = false }
 });
-// ---- Plaquinhas no mapa: 1 hora, 1 rubi, com mensagem ou conversa em grupo
-const HORA = 3600000, DENUNCIAS = 3;
+// ---- Plaquinhas no mapa: 6 horas, ou 12 para lojas, uma por pessoa, 1 rubi, com mensagem ou conversa em grupo
+const HORA = 3600000, DENUNCIAS = 3, DESDE = 1798658129309; // Drop de antes de DESDE foi publicado com a promessa de 1 hora
 function limpaPlaca(d) {
   const x = d.data({ serverTimestamps: 'estimate' }), q = limpa(x);
-  return q && { ...q, id: d.id, de: String(x.de), tipo: ['chat', 'topa'].includes(x.tipo) ? x.tipo : 'msg', vagas: Math.min(20, Math.max(1, x.vagas | 0)), hora: x.hora?.toMillis?.() || 0, vao: Array.isArray(x.vao) ? x.vao.map(String) : [], img: Number(x.img) || 0, titulo: String(x.titulo || '').slice(0, 30), texto: String(x.texto || '').slice(0, 200), denuncias: Array.isArray(x.denuncias) ? x.denuncias : [] };
+  return q && { ...q, id: d.id, de: String(x.de), tipo: ['chat', 'topa'].includes(x.tipo) ? x.tipo : 'msg', vagas: Math.min(20, Math.max(1, x.vagas | 0)), hora: x.hora?.toMillis?.() || 0, vao: Array.isArray(x.vao) ? x.vao.map(String) : [], img: Number(x.img) || 0, loja: x.loja === true, titulo: String(x.titulo || '').slice(0, 30), texto: String(x.texto || '').slice(0, 200), denuncias: Array.isArray(x.denuncias) ? x.denuncias : [] };
 }
 // "Quem topa?": um Drop com hora e vagas, que fica no mapa até uma hora depois do horário
-const acaba = a => (a.tipo == 'topa' ? a.hora : a.em) + HORA;
+const acaba = a => a.tipo == 'topa' ? a.hora + HORA : a.em + (a.em < DESDE ? 1 : a.loja ? 12 : 6) * HORA;
+// Um Drop por pessoa: vale o mais novo, mesmo que uma versão antiga do app publique outro
+const maisNovo = a => { for (const b of placas.values()) if (b.de == a.de && b.em > a.em) return false; return true };
+const souLoja = () => minhaL?.status == 'ativa' && minhaL.ate > Date.now();
+const meuDrop = () => [...placas.values()].find(a => a.de == user?.uid && Date.now() < acaba(a) && maisNovo(a));
 const faltam_ = a => Math.max(0, a.vagas - a.vao.length);
 const horaTopa = ms => { const d = new Date(ms); if (EN) return horaCurta(ms); return `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}` };
 const FOTO_D = '<svg class="fd" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4ZM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600Z"/></svg>';
@@ -320,9 +324,9 @@ const proximaHora = t => { const m = /^(\d\d):(\d\d)$/.exec(t); if (!m) return 0
 const apagarDrop = async a => { const r = F.doc(db, 'placas', a.id), b = F.writeBatch(db); if (a.img) b.delete(F.doc(r, 'midia', 'foto')); b.delete(r); await b.commit() };
 // A foto de um Drop meu que já acabou sai do servidor
 const limparDrops = async () => { for (const a of placas.values()) if (a.de == user?.uid && a.img && Date.now() > acaba(a) + HORA) await apagarDrop(a).catch(e => console.warn(e)) };
-const vale = a => a && Date.now() < acaba(a) && a.denuncias.length < DENUNCIAS && !a.denuncias.includes(user?.uid) && amizades.get(a.de)?.status != 'bloqueada' && !improprio(a.titulo + ' ' + a.texto);
+const vale = a => a && Date.now() < acaba(a) && maisNovo(a) && a.denuncias.length < DENUNCIAS && !a.denuncias.includes(user?.uid) && amizades.get(a.de)?.status != 'bloqueada' && !improprio(a.titulo + ' ' + a.texto);
 const visiveis = () => [...placas.values()].filter(vale);
-const resta = a => T`Some em ${Math.max(1, Math.ceil((acaba(a) - Date.now()) / 60000))} min`;
+const resta = a => { const m = Math.max(1, Math.ceil((acaba(a) - Date.now()) / 60000)); return m > 90 ? T`Some em ${Math.round(m / 60)} h` : T`Some em ${m} min` };
 const reprova = t => improprio(t) ? T('Esse texto tem palavra que não é permitida aqui.') : temLink(t) ? T('Links não são permitidos aqui.') : '';
 // O Drop (no código: placa) sai sempre de onde a pessoa está, nunca de outro ponto do mapa
 const semLugar = () => !minha ? T('Ligue a localização para deixar um Drop.') : minha.prec > 300 ? T('Sua localização está pouco precisa agora. Tente pelo celular ou perto de uma janela.') : '';
@@ -331,8 +335,8 @@ const publicarPlaca = tentar(async () => {
   erro = titulo.length < 2 ? T('Escreva a frase do Drop.') : reprova(titulo) || reprova(texto) || semLugar(); const h = tipo == 'topa' && proximaHora(rascA.hora); if (h === 0) erro ||= T('Escolha o horário.'); if (erro) return;
   enviando = true; const r = F.doc(F.collection(db, 'placas')), b = F.writeBatch(db);
   try {
-    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...h ? { vagas: rascA.vagas, hora: new Date(h), vao: [] } : {}, ...f ? { img: f.r } : {}, ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() }); if (f) { b.set(F.doc(r, 'midia', 'foto'), { d: f.d }); fotosP.set(r.id, f.url) }
-    b.set(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo - 1, op: 'alerta', ref: r.id }); await b.commit(); guarda.set('lc_pdrop', user.uid); avisar('drop', r.id);
+    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...souLoja() && !h ? { loja: true } : {}, ...h ? { vagas: rascA.vagas, hora: new Date(h), vao: [] } : {}, ...f ? { img: f.r } : {}, ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() }); if (f) { b.set(F.doc(r, 'midia', 'foto'), { d: f.d }); fotosP.set(r.id, f.url) }
+    b.set(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo - 1, op: 'alerta', ref: r.id }); for (const a of placas.values()) if (a.de == user.uid && Date.now() < acaba(a)) { if (a.img) b.delete(F.doc(db, 'placas', a.id, 'midia', 'foto')); b.delete(F.doc(db, 'placas', a.id)) } await b.commit(); guarda.set('lc_pdrop', user.uid); avisar('drop', r.id);
   } finally { enviando = false }
   rascA = null; ir(''); miraEmMim(); if (tipo == 'topa') irChamar(r.id);
 });
@@ -1363,14 +1367,9 @@ function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true;
 navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.level * 100); if (user && temNome() && batEnv != null && Math.abs(bateria - batEnv) >= 10) mandarQuieto() }; v(); b.addEventListener('levelchange', v) }, () => { });
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
 // ---- O que mudou: só a última atualização. A cada versão com novidade para as pessoas, trocar n, em e itens
-const NOTAS = { n: 91, em: Date.UTC(2026, 11, 30, 15, 0), itens: [
-  [T('Amigos que já foram'), T('Toque em um lugar e veja quem já esteve lá.'), () => ir('movimentos')],
-  [T('Top visitante'), T('Veja se você é quem mais vai a um lugar.'), () => ir('lugares')],
-  [T('Fixar e arquivar conversas'), T('Arraste a conversa para o lado.'), () => ir('conversas')],
-  [T('Visual mais limpo'), T('Menos texto e mais ícones.'), () => ir('config')],
-  [T('Faísca'), T('Entre todo dia: a cada 3 dias seguidos, 1 rubi.'), () => ir('faisca')],
-  [T('Avisar que cheguei'), T('Um toque ao sair, e a família sabe quando você chega.'), () => ir('chegar')],
-  [T('Mais visitados do bairro'), T('Pelos check-ins de verdade'), () => ir('ranking')]] };
+const NOTAS = { n: 100, em: Date.UTC(2026, 11, 30, 19, 0), itens: [
+  [T('Drop dura mais'), T('6 horas no mapa, 12 para lojas. Um por pessoa.'), () => novaPlaca()],
+  [T('Leia a mensagem no aviso'), T('Toque nele e a conversa abre.'), () => ir('conversas')]] };
 const vista = () => marca('lc_nota_' + user.uid, NOTAS.n);
 function notaNova() { if (!cham || (+guarda.get('lc_nota_' + user.uid) || 0) >= NOTAS.n) return false; if (Date.parse(user.metadata?.creationTime) > NOTAS.em) { vista(); return false } return true } // quem acabou de chegar não precisa do que mudou
 function mostrarCartao(l) { cartaoM = l; if (l[0].u && !l[0].drop && !l[0].abre) marca('lc_movv_' + user.uid, String(l[0].em)); clearTimeout(cartaoT); if (!l[0].versao) cartaoT = setTimeout(() => { cartaoM = null; pintar() }, l[0].u ? 8000 : 14000) }
@@ -1503,7 +1502,7 @@ function novosPedidos() {
   const pr = propostas(); if (pr.length) it.push(el('h3', { textContent: T('Pedidos de laço') }), ...pr.map(u => { const l = lacoDe(u); return el('div', { className: 'linha' }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: LACOS[l.tipo] })), botao('la' + u, T('Aceitar'), laco(u, { ...l, ok: true })), botao('lr' + u, T('Recusar'), laco(u), 'sec')) }));
   return it;
 }
-const TUTORIAL = [['mapa', T('Este é o mapa'), T('Você aparece no centro. Afaste para ver todo mundo. Quem está mais apagado mostra a última posição.')], ['mais', T('Você decide quem vê você'), T('Toque em cima, no meio da tela, e escolha Invisível, Só amigos ou Todos. Em Todos, até desconhecidos veem seu ponto exato.')], ['grupo', T('Faça amigos'), T('Toque em alguém no mapa e peça amizade. Depois vocês podem conversar e definir um laço, como casal ou família.')], ['gota', T('Deixe um Drop'), T('É uma frase que fica 1 hora no lugar onde você está, e todos veem. Custa 1 rubi.')], ['gema', T('Ganhe rubis'), T('Cumpra missões no botão do rubi. Eles valem Drops e itens do avatar.')], ['mural', T('Mural e comunidades'), T('No mural você publica texto e fotos. Nas comunidades, conversa sobre o que curte com quem está perto.')]];
+const TUTORIAL = [['mapa', T('Este é o mapa'), T('Você aparece no centro. Afaste para ver todo mundo. Quem está mais apagado mostra a última posição.')], ['mais', T('Você decide quem vê você'), T('Toque em cima, no meio da tela, e escolha Invisível, Só amigos ou Todos. Em Todos, até desconhecidos veem seu ponto exato.')], ['grupo', T('Faça amigos'), T('Toque em alguém no mapa e peça amizade. Depois vocês podem conversar e definir um laço, como casal ou família.')], ['gota', T('Deixe um Drop'), T('É uma frase que fica 6 horas no lugar onde você está, e todos veem. Custa 1 rubi.')], ['gema', T('Ganhe rubis'), T('Cumpra missões no botão do rubi. Eles valem Drops e itens do avatar.')], ['mural', T('Mural e comunidades'), T('No mural você publica texto e fotos. Nas comunidades, conversa sobre o que curte com quem está perto.')]];
 const PERGUNTAS_AJUDA = [[T('Por que não vejo ninguém?'), T('Afaste o mapa. Desconhecidos só aparecem se escolheram "Todos".')], [T('Quem vê onde estou?'), T('Em "Só amigos", seus amigos veem o ponto exato. Em "Todos", qualquer pessoa com login também vê. Em "Invisível", ninguém vê.')], [T('Por que minha posição parou?'), T('No navegador, a posição só atualiza com o LiveCity aberto na tela. Quando para, a última continua no mapa.')], [T('A localização não funciona'), T('Nos ajustes do celular, permita a localização para o navegador. Depois feche e abra o LiveCity.')], [T('Quem vê os lugares que marco?'), T('Só você. Eles ficam guardados neste aparelho. O nome do seu trabalho aparece para amigos apenas se você ligar isso em Lugares.')], [T('Como denuncio algo?'), T('Abra o Drop, a publicação, o comentário ou a comunidade e toque em Denunciar. Para uma pessoa, toque nela, depois em Mais ou Amizade, e em Bloquear.')], ...MORADORES.length ? [[T('O que são os moradores de IA?'), T('Personagens de teste, sempre com o selo IA. Não são pessoas. Dá para esconder em Configurações.')]] : []];
 let passo = 0, rascS = '', enviado = false;
 const mandarSuporte = unica(async () => {
@@ -2178,7 +2177,7 @@ const TELAS = {
     return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? T('rubi') : T('rubis')}` })), f ? el('small', { textContent: DIARIA[op] ? T('Volte amanhã') : T('Feito') }) : pode ? botao('ms' + op, T('Resgatar'), resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, T('Fazer'), () => ir(onde), 'sec'));
   })]],
   alerta: () => {
-    const s = carteira?.saldo ?? 0, it = [cab(T('Deixar um Drop'), rascA?.tipo == 'topa' ? T('Fica no mapa até o encontro') : T('Fica 1 hora no mapa'))];
+    const s = carteira?.saldo ?? 0, it = [cab(T('Deixar um Drop'), rascA?.tipo == 'topa' ? T('Fica no mapa até o encontro') : souLoja() ? T('Fica 12 horas no mapa, porque você tem loja') : T('Fica 6 horas no mapa')), ...meuDrop() ? [p(T`Este entra no lugar do seu Drop atual: “${meuDrop().titulo}”.`)] : []];
     if (s < 1) return [...it, p(T('Ganhe rubis cumprindo missões rápidas.')), botao('airr', T('Ganhar rubis'), () => ir('rubis'))];
     if (!minha) return [...it, p(T('O Drop sai do lugar onde você está. Para isso, ligue a localização.')), ...watch == null ? [botao('algps', T('Ligar localização'), () => { gps(); pintar() })] : [p(T('Procurando sua localização…'))]];
     rascA ??= { tipo: 'msg', titulo: '', texto: '', vagas: 2, hora: '' }; const campo = (id, k, max, dicaCampo) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dicaCampo, ariaLabel: dicaCampo, value: rascA[k], oninput: e => { rascA[k] = e.target.value } });

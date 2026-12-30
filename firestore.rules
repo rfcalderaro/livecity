@@ -362,7 +362,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261230e'; }
+    match /versao/{v} { allow get: if v == '20261230f'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -480,11 +480,14 @@ service cloud.firestore {
     match /placas/{id} {
       function paga() { return getAfter(/databases/$(db)/documents/carteiras/$(me())).data; }
       function velha() { return resource.data; }
+      function minhaLoja() { return get(/databases/$(db)/documents/lojas/$(me())).data; }
       allow read: if google();
       allow create: if google() && novo().de == me() && adulto() && pessoaOk()
         && paga().op == 'alerta' && paga().ref == id
         && paga().saldo == get(/databases/$(db)/documents/carteiras/$(me())).data.saldo - 1
-        && novo().keys().hasOnly(['de', 'tipo', 'titulo', 'texto', 'denuncias', 'nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'vagas', 'hora', 'vao', 'img'])
+        && novo().keys().hasOnly(['de', 'tipo', 'titulo', 'texto', 'denuncias', 'nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'vagas', 'hora', 'vao', 'img', 'loja'])
+        // Drop de loja aprovada fica 12 horas; o das pessoas, 6
+        && (!('loja' in novo()) || novo().loja == true && novo().tipo != 'topa' && minhaLoja().status == 'ativa' && minhaLoja().ate > request.time)
         && (!('img' in novo()) || novo().img is number && novo().img > 0.2 && novo().img < 5 && existsAfter(/databases/$(db)/documents/placas/$(id)/midia/foto))
         && novo().denuncias == [] && (novo().tipo in ['msg', 'chat'] && !novo().keys().hasAny(['vagas', 'hora', 'vao'])
           || novo().tipo == 'topa' && novo().vagas is int && novo().vagas >= 1 && novo().vagas <= 20 && novo().vao == [] && novo().hora is timestamp && novo().hora > request.time && novo().hora < request.time + duration.value(24, 'h'))
@@ -511,7 +514,7 @@ service cloud.firestore {
         function placa() { return get(/databases/$(db)/documents/placas/$(id)).data; }
         allow read: if google();
         allow create: if google() && novo().de == me() && novo().em == request.time
-          && placa().denuncias.size() < 3 && (placa().tipo == 'chat' && placa().em + duration.value(1, 'h') > request.time
+          && placa().denuncias.size() < 3 && (placa().tipo == 'chat' && placa().em + duration.value(placa().get('loja', false) ? 12 : 6, 'h') > request.time
             || placa().tipo == 'topa' && placa().hora + duration.value(1, 'h') > request.time && (me() == placa().de || me() in placa().vao))
           && novo().keys().hasOnly(['de', 'nome', 'texto', 'em']) && nomeOk(novo().nome)
           && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 200 && limpo(novo().texto);

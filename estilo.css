@@ -167,11 +167,6 @@ details{border-bottom:1px solid var(--line);padding:4px 0 12px}summary{cursor:po
 #app:not(.z) #faixasos{left:var(--lado)}#app:has(#faixasos:not([hidden])):not(.z) #folha{margin-top:52px;max-height:calc(100% - 84px)}#app:has(#faixasos:not([hidden])):not(.z) #folha.cheia{padding-top:22px;height:calc(100% - 84px)}
 #folha{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 }
-@media(min-width:1200px){
-#app:not(.z){--lado:224px;--painel:440px}
-#app:not(.z) #abas button{height:50px;grid-template-columns:26px 1fr auto;justify-items:start;align-items:center;gap:14px;padding:0 14px;text-align:left}#app:not(.z) #abas span{font-size:16px}#app:not(.z) #abas b{position:static;box-shadow:none;min-width:24px;height:24px;border-radius:12px;padding:0 7px;font-size:14px;line-height:24px}
-#app.combarra:not(.z) #marca{justify-content:flex-start;padding-left:26px}#app:not(.z) #marca span{display:block}
-}
 @media(hover:hover) and (min-width:900px){
 #abas button:hover,.teclas button:hover,.quadro:hover,.x:hover,.sec:hover{filter:brightness(.95)}[data-tema=escuro] :is(#abas button,.teclas button,.quadro,.x,.sec):hover{filter:brightness(1.2)}
 #abas button:hover{background:var(--soft);color:var(--ink)}.pri:hover{opacity:.88}:is(#topo,#acoes) button:hover,#bcentro:hover,#bmaps:hover,#blugar:hover,#bbusca:hover{box-shadow:0 4px 18px #0005}.opc:hover,.esc:hover{border-color:var(--mut)}
@@ -234,3 +229,11 @@ html,body,#app,#folha,#folha *,button,input,textarea,a,label{touch-action:manipu
 .chama{width:1.25em;height:1.25em;flex:none;fill:none;stroke:none}#beu{position:relative}#beu .fogo{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);display:flex;align-items:center;gap:1px;height:20px;padding:0 7px 0 4px;border-radius:10px;background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0004;font:700 12px/20px Figtree,system-ui,sans-serif}
 .fogao .chama{width:96px;height:96px}#cartao .ico .chama{width:26px;height:26px}.fdias{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.fdias div{display:grid;justify-items:center;gap:6px;padding:14px 6px;border-radius:16px;background:var(--soft)}.fdias .chama{width:34px;height:34px}.fdias .gema{width:34px;height:34px}.fdias div:not(.ok)>i{filter:grayscale(1);opacity:.4}.fdias .ok{box-shadow:inset 0 0 0 2px #ff7a1a}
 .chama path{stroke:none}.chave.opcao .foto+span{flex:1;text-align:left}
+/* Menos texto: menus em blocos de ícones. O texto de apoio fica só onde explica privacidade ou estado */
+.grade{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(3,1fr);gap:8px;padding:0;background:none;border-radius:0}.grade>.opcao{border:0!important;border-radius:16px;background:var(--soft)}
+.grade>button.opcao{position:relative;flex-direction:column;justify-content:center;gap:7px;min-height:88px;padding:10px 4px;text-align:center}.grade>button.opcao .ico{width:auto;height:28px;margin:0;background:none}.grade>button.opcao .ico svg{width:26px;height:26px}.grade>button.opcao span{flex:none;max-width:100%}.grade>button.opcao b{font-size:14px;line-height:1.2;overflow-wrap:anywhere}.grade>button.opcao small,.grade>button.opcao>i:last-child{display:none}.grade>button.opcao .cont{position:absolute;top:8px;right:8px}
+.grade>:is(label,div).opcao,.grade>#lliga{grid-column:1/-1;padding:9px 14px}.grade>#lliga{flex-direction:row;justify-content:flex-start;gap:12px;min-height:58px;text-align:left}.grade>#lliga small,.grade>#oversao small{display:block}
+.icv{display:flex;align-items:center;gap:10px}.icv svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}.opc:has(.icv) small{padding-left:34px}
+/* Barra de seções: só ícones; o nome aparece na seção aberta (celular) ou ao passar o mouse (computador) */
+#abas button:not([aria-current=page]) span{display:none}#abas svg{width:28px;height:28px}#bmaps span{display:none}#bmaps{padding:0 12px}
+@media(min-width:900px){#app:not(.z) #abas span{display:none}#app:not(.z) #abas button{height:56px}}

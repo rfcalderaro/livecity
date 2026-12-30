@@ -326,7 +326,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261230a'; }
+    match /versao/{v} { allow get: if v == '20261230b'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -444,7 +444,8 @@ service cloud.firestore {
       allow create: if google() && novo().de == me() && adulto() && pessoaOk()
         && paga().op == 'alerta' && paga().ref == id
         && paga().saldo == get(/databases/$(db)/documents/carteiras/$(me())).data.saldo - 1
-        && novo().keys().hasOnly(['de', 'tipo', 'titulo', 'texto', 'denuncias', 'nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'vagas', 'hora', 'vao'])
+        && novo().keys().hasOnly(['de', 'tipo', 'titulo', 'texto', 'denuncias', 'nome', 'cor', 'foto', 'disc', 'lat', 'lng', 'em', 'vagas', 'hora', 'vao', 'img'])
+        && (!('img' in novo()) || novo().img is number && novo().img > 0.2 && novo().img < 5 && existsAfter(/databases/$(db)/documents/placas/$(id)/midia/foto))
         && novo().denuncias == [] && (novo().tipo in ['msg', 'chat'] && !novo().keys().hasAny(['vagas', 'hora', 'vao'])
           || novo().tipo == 'topa' && novo().vagas is int && novo().vagas >= 1 && novo().vagas <= 20 && novo().vao == [] && novo().hora is timestamp && novo().hora > request.time && novo().hora < request.time + duration.value(24, 'h'))
         && novo().titulo is string && novo().titulo.size() >= 2 && novo().titulo.size() <= 30 && limpo(novo().titulo)
@@ -458,6 +459,14 @@ service cloud.firestore {
         && (!(me() in velha().vao) && velha().vao.size() < velha().vagas && novo().vao == velha().vao.concat([me()]) || me() in velha().vao && novo().vao == velha().vao.removeAll([me()]));
       allow delete: if google() && me() == velha().de;
 
+      // Foto do Drop: gravada junto com ele, não pode ser trocada, e some para os outros um dia depois
+      match /midia/{m} {
+        function drop() { return /databases/$(db)/documents/placas/$(id); }
+        allow get: if google() && (get(drop()).data.de == me() || get(drop()).data.em + duration.value(26, 'h') > request.time && get(drop()).data.denuncias.size() < 3);
+        allow create: if google() && m == 'foto' && !exists(drop()) && getAfter(drop()).data.de == me() && 'img' in getAfter(drop()).data
+          && novo().keys().hasOnly(['d']) && novo().d is string && novo().d.size() <= 400000 && novo().d[0:23] == 'data:image/jpeg;base64,';
+        allow delete: if google() && get(drop()).data.de == me();
+      }
       match /falas/{fala} {
         function placa() { return get(/databases/$(db)/documents/placas/$(id)).data; }
         allow read: if google();
@@ -651,8 +660,10 @@ service cloud.firestore {
       match /msgs/{m} {
         allow read: if google() && me() in dupla();
         allow create: if google() && me() in dupla() && novo().de == me() && novo().em == request.time && amigos()
-          && novo().keys().hasOnly(['de', 'texto', 'em', 'img']) && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 500
+          && novo().keys().hasOnly(['de', 'texto', 'em', 'img', 'vid', 'dur']) && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 500
           && (!('img' in novo()) || novo().img is number && novo().img > 0.2 && novo().img < 5 && existsAfter(/databases/$(db)/documents/conversas/$(id)/fotos/$(m)))
+          // Vídeo de até 10 segundos: a capa vai em 'fotos' e o vídeo em 1 a 3 partes
+          && (!novo().keys().hasAny(['vid', 'dur']) || 'img' in novo() && novo().vid in [1, 2, 3] && novo().dur is number && novo().dur > 0 && novo().dur <= 10.5 && existsAfter(/databases/$(db)/documents/conversas/$(id)/videos/$(m + '_' + string(novo().vid))))
           && getAfter(/databases/$(db)/documents/conversas/$(id)).data.ur == m;
         allow delete: if google() && me() == resource.data.de;
       }
@@ -668,6 +679,13 @@ service cloud.firestore {
         allow create: if google() && me() in dupla() && !exists(msg(m)) && getAfter(msg(m)).data.de == me() && 'img' in getAfter(msg(m)).data
           && novo().keys().hasOnly(['d']) && novo().d is string && novo().d.size() <= 400000 && novo().d[0:23] == 'data:image/jpeg;base64,';
         allow delete: if google() && me() in dupla() && get(msg(m)).data.de == me();
+      }
+      match /videos/{v} {
+        function dono() { return v[0:20]; }
+        allow get: if google() && me() in dupla();
+        allow create: if google() && me() in dupla() && v.matches('^[A-Za-z0-9]{20}_[123]$') && !exists(msg(dono())) && getAfter(msg(dono())).data.de == me() && int(v[21:22]) <= getAfter(msg(dono())).data.vid
+          && novo().keys().hasOnly(['d', 't']) && novo().d is string && novo().d.size() <= 960000 && novo().t in ['video/mp4', 'video/webm'];
+        allow delete: if google() && me() in dupla() && get(msg(dono())).data.de == me();
       }
     }
 

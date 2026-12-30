@@ -1,21 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=83';
-import * as F from './vendor/firebase.js?v=83';
+import cfg from './firebase-config.js?v=84';
+import * as F from './vendor/firebase.js?v=84';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=83';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=83';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=83';
-import { achar, existe } from './opcoes-lugar.js?v=83';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=83';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=83';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=83';
-import { cena } from './cenas.js?v=83';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=83';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=83';
-import { REDES, OK, usuario } from './redes.js?v=83';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=83';
+import { improprio, temLink } from './moderacao.js?v=84';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=84';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=84';
+import { achar, existe } from './opcoes-lugar.js?v=84';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=84';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=84';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=84';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=84';
+import { cena } from './cenas.js?v=84';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=84';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=84';
+import { REDES, OK, usuario } from './redes.js?v=84';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=84';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -183,7 +184,7 @@ function ouvirExatos(noServidor) {
 }
 function ouvir() {
   for (const f of ouvintes) f(); for (const f of ouvExato.values()) f();
-  ouvintes = []; ouvG = ''; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; sobre = undefined; sobreDela = rascSo = null; ouvDela?.f(); ouvDela = null; carteira = null; cham = undefined; chamLi = viuCh = false; chamadoOk = ''; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; nomePub = undefined; nomeEnviado = ''; achadosN.clear(); achadoQ = ''; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); placas.clear(); aberta = null; ouvirFalas(null);
+  ouvintes = []; ouvG = ''; ouvExato.clear(); pararPassos(); publico.clear(); exatos.clear(); amizades.clear(); sel = null; erro = ''; disc = null; discLido = false; prova = null; redes = null; sobre = undefined; sobreDela = rascSo = null; ouvDela?.f(); ouvDela = null; carteira = null; cham = undefined; chamLi = viuCh = false; chamadoOk = ''; minhasC = meusP = convs = rascP = volta = null; perfis.clear(); perfilPub = undefined; nomePub = undefined; nomeEnviado = ''; achadosN.clear(); achadoQ = ''; avEd = null; for (const u of fotosP.values()) if (u) URL.revokeObjectURL(u); fotosP.clear(); for (const u of videosP.values()) URL.revokeObjectURL(u); videosP.clear(); placas.clear(); aberta = null; ouvirFalas(null);
   tela = !user ? 'entrar' : temNome() ? '' : 'eu'; rasc = null; carregando = !!user; pintar(); if (!user) return;
   lojas.clear(); lojasEm = 0; camps = new Map(); meusCup = minhasCamp = cupA = vale_ = null; cupons.clear(); docsL.clear(); todasL = null; todasEm = 0; minhaL = undefined; boas = undefined; criandoB = false; lerBoas(); bairros = null; bairrosEm = 0; lerMeuB(); ouvirCad();
   const ruim = e => { carregando = false; falha(e); pintar() };
@@ -216,7 +217,7 @@ function ouvir() {
   }, e => console.warn(e)));
   ouvintes.push(F.onSnapshot(F.query(F.collection(db, 'placas'), F.where('em', '>', new Date(Date.now() - DIA24)), F.orderBy('em', 'desc'), F.limit(150)), s => {
     for (const c of s.docChanges()) if (c.type == 'modified') avisarTopa(placas.get(c.doc.id), limpaPlaca(c.doc)); else if (c.type == 'added' && leuP) avisarDrop(limpaPlaca(c.doc)); leuP = true;
-    placas = new Map(s.docs.map(d => [d.id, limpaPlaca(d)]).filter(d => d[1])); pintar();
+    placas = new Map(s.docs.map(d => [d.id, limpaPlaca(d)]).filter(d => d[1])); pintar(); limparDrops();
   }, e => console.warn(e)));
   let criou = false; // uma tentativa só: se o servidor recusar, a escuta avisa de novo e viraria um laço
   ouvintes.push(F.onSnapshot(F.doc(db, 'carteiras', user.uid), d => {
@@ -278,12 +279,13 @@ const resgatar = ([op, , valor]) => tentar(async () => {
 const HORA = 3600000, DENUNCIAS = 3;
 function limpaPlaca(d) {
   const x = d.data({ serverTimestamps: 'estimate' }), q = limpa(x);
-  return q && { ...q, id: d.id, de: String(x.de), tipo: ['chat', 'topa'].includes(x.tipo) ? x.tipo : 'msg', vagas: Math.min(20, Math.max(1, x.vagas | 0)), hora: x.hora?.toMillis?.() || 0, vao: Array.isArray(x.vao) ? x.vao.map(String) : [], titulo: String(x.titulo || '').slice(0, 30), texto: String(x.texto || '').slice(0, 200), denuncias: Array.isArray(x.denuncias) ? x.denuncias : [] };
+  return q && { ...q, id: d.id, de: String(x.de), tipo: ['chat', 'topa'].includes(x.tipo) ? x.tipo : 'msg', vagas: Math.min(20, Math.max(1, x.vagas | 0)), hora: x.hora?.toMillis?.() || 0, vao: Array.isArray(x.vao) ? x.vao.map(String) : [], img: Number(x.img) || 0, titulo: String(x.titulo || '').slice(0, 30), texto: String(x.texto || '').slice(0, 200), denuncias: Array.isArray(x.denuncias) ? x.denuncias : [] };
 }
 // "Quem topa?": um Drop com hora e vagas, que fica no mapa até uma hora depois do horário
 const acaba = a => (a.tipo == 'topa' ? a.hora : a.em) + HORA;
 const faltam_ = a => Math.max(0, a.vagas - a.vao.length);
 const horaTopa = ms => { const d = new Date(ms); if (EN) return horaCurta(ms); return `${d.getHours()}h${d.getMinutes() ? String(d.getMinutes()).padStart(2, '0') : ''}` };
+const FOTO_D = '<svg class="fd" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4ZM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600Z"/></svg>';
 const letreiro = a => a.tipo != 'topa' ? a.titulo : `${a.titulo} · ${horaTopa(a.hora)} · ${faltam_(a) ? (faltam_(a) == 1 ? T('falta 1') : T('faltam ') + faltam_(a)) : T('fechou')}`;
 function avisarTopa(era, a) { if (!era || a?.tipo != 'topa' || a.de != user.uid) return; const u = a.vao.find(v => !era.vao.includes(v)); if (u) { verPerfil(u); mostrarCartao([{ u, em: Date.now(), txt: T('Topou: ') + a.titulo }]) } }
 // Drop novo de amigo: cartão no mapa, lista no sino e, com o app fechado, notificação
@@ -315,6 +317,9 @@ function cartaoMural() { if (!user) return; const x = muralAmigos()[0]; if (!x |
 const dropsAmigos = () => visiveis().filter(a => amizades.get(a.de)?.status == 'aceita').sort((a, b) => b.em - a.em), dropsNovos = () => { const v = +guarda.get('lc_dropv_' + user.uid) || 0; return dropsAmigos().filter(a => a.em > v) };
 const topar = a => unica(() => F.updateDoc(F.doc(db, 'placas', a.id), { vao: a.vao.includes(user.uid) ? F.arrayRemove(user.uid) : F.arrayUnion(user.uid) }));
 const proximaHora = t => { const m = /^(\d\d):(\d\d)$/.exec(t); if (!m) return 0; const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return +d };
+const apagarDrop = async a => { const r = F.doc(db, 'placas', a.id), b = F.writeBatch(db); if (a.img) b.delete(F.doc(r, 'midia', 'foto')); b.delete(r); await b.commit() };
+// A foto de um Drop meu que já acabou sai do servidor
+const limparDrops = async () => { for (const a of placas.values()) if (a.de == user?.uid && a.img && Date.now() > acaba(a) + HORA) await apagarDrop(a).catch(e => console.warn(e)) };
 const vale = a => a && Date.now() < acaba(a) && a.denuncias.length < DENUNCIAS && !a.denuncias.includes(user?.uid) && amizades.get(a.de)?.status != 'bloqueada' && !improprio(a.titulo + ' ' + a.texto);
 const visiveis = () => [...placas.values()].filter(vale);
 const resta = a => T`Some em ${Math.max(1, Math.ceil((acaba(a) - Date.now()) / 60000))} min`;
@@ -322,17 +327,17 @@ const reprova = t => improprio(t) ? T('Esse texto tem palavra que não é permit
 // O Drop (no código: placa) sai sempre de onde a pessoa está, nunca de outro ponto do mapa
 const semLugar = () => !minha ? T('Ligue a localização para deixar um Drop.') : minha.prec > 300 ? T('Sua localização está pouco precisa agora. Tente pelo celular ou perto de uma janela.') : '';
 const publicarPlaca = tentar(async () => {
-  if (enviando) return; const { tipo } = rascA, titulo = rascA.titulo.trim().replace(/\s+/g, ' '), texto = rascA.texto.trim().replace(/\s+/g, ' ');
+  if (enviando) return; if (rascA.vendo) { erro = T('Conferindo a foto…'); return } const { tipo, foto: f } = rascA, titulo = rascA.titulo.trim().replace(/\s+/g, ' '), texto = rascA.texto.trim().replace(/\s+/g, ' ');
   erro = titulo.length < 2 ? T('Escreva a frase do Drop.') : reprova(titulo) || reprova(texto) || semLugar(); const h = tipo == 'topa' && proximaHora(rascA.hora); if (h === 0) erro ||= T('Escolha o horário.'); if (erro) return;
   enviando = true; const r = F.doc(F.collection(db, 'placas')), b = F.writeBatch(db);
   try {
-    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...h ? { vagas: rascA.vagas, hora: new Date(h), vao: [] } : {}, ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() });
+    b.set(r, { de: user.uid, tipo, titulo, texto, denuncias: [], ...h ? { vagas: rascA.vagas, hora: new Date(h), vao: [] } : {}, ...f ? { img: f.r } : {}, ...euPessoa(), lat: minha.lat, lng: minha.lng, em: F.serverTimestamp() }); if (f) { b.set(F.doc(r, 'midia', 'foto'), { d: f.d }); fotosP.set(r.id, f.url) }
     b.set(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo - 1, op: 'alerta', ref: r.id }); await b.commit(); guarda.set('lc_pdrop', user.uid); avisar('drop', r.id);
   } finally { enviando = false }
   rascA = null; ir(''); miraEmMim(); if (tipo == 'topa') irChamar(r.id);
 });
 const denunciar = id => tentar(async () => { const a = placas.get(id); await F.updateDoc(F.doc(db, 'placas', id), { denuncias: [...a.denuncias, user.uid] }); ir('') });
-const apagarPlaca = id => tentar(async () => { await F.deleteDoc(F.doc(db, 'placas', id)); ir('') });
+const apagarPlaca = id => tentar(async () => { await apagarDrop(placas.get(id) || { id }); ir('') });
 const falar = tentar(async () => {
   const texto = rascF.trim().replace(/\s+/g, ' '); if (!texto || !aberta) return; erro = reprova(texto); if (erro) return;
   rascF = ''; try { await F.addDoc(F.collection(db, 'placas', aberta, 'falas'), { de: user.uid, nome: perfil.nome, texto, em: F.serverTimestamp() }) } catch (e) { rascF = texto; throw e }
@@ -493,7 +498,7 @@ const escolherFoto = async (arq, eu = rascP) => {
 const fotosP = new Map(), olhos = new IntersectionObserver(l => { for (const x of l) if (x.isIntersecting) { olhos.unobserve(x.target); baixarFoto(x.target.dataset.p, x.target.dataset.c) } }, { rootMargin: '300px' });
 async function baixarFoto(id, conv) {
   if (fotosP.has(id)) return; fotosP.set(id, '');
-  try { const d = (await F.getDoc(conv ? F.doc(db, 'conversas', conv, 'fotos', id) : F.doc(db, 'posts', id, 'midia', 'foto'))).data()?.d; if (FOTO_OK.test(d || '')) fotosP.set(id, emUrl(d)) } catch (e) { console.warn(e); setTimeout(() => fotosP.delete(id), 30000) }
+  try { const d = (await F.getDoc(conv == 'placa' ? F.doc(db, 'placas', id, 'midia', 'foto') : conv ? F.doc(db, 'conversas', conv, 'fotos', id) : F.doc(db, 'posts', id, 'midia', 'foto'))).data()?.d; if (FOTO_OK.test(d || '')) fotosP.set(id, emUrl(d)) } catch (e) { console.warn(e); setTimeout(() => fotosP.delete(id), 30000) }
   pintar();
 }
 const quadro = (url, r, alt) => { const q = el('div', { className: 'quadro' }, ...url ? [el('img', { src: url, alt, decoding: 'sync' })] : []); q.style.aspectRatio = r; return q };
@@ -650,34 +655,61 @@ const naoLidas = () => (convs || []).filter(naoLida).length + (boasNova() ? 1 : 
 const visto = k => { const s = el('i', { className: 'visto ' + k, title: { indo: T('Enviando'), enviada: T('Enviada'), lida: T('Lida') }[k] }); s.setAttribute('role', 'img'); s.ariaLabel = s.title; s.innerHTML = `<svg viewBox="0 0 22 16" aria-hidden="true"><path d="${{ indo: 'M11 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11ZM11 5v3.200l2 1.300', enviada: 'M5.500 8.500l3.500 3.500 7.500-8', lida: 'M1.500 8.500 5 12l7.500-8M9.500 11l1 1 8-8' }[k]}"/></svg>`; return s };
 const irConv = u => { ir('conversa'); convA = u; pintar(); if (pc()) $('ftxt')?.focus({ preventScroll: true }) };
 const enviarMsg = tentar(async () => {
-  const texto = rascF.trim().slice(0, 500), eu = rascI, f = eu?.foto; if (eu?.vendo || !texto && !f) return; rascF = ''; rascI = null; pararDigita(); if (f) pintar();
+  const texto = rascF.trim().slice(0, 500), eu = rascI, f = eu?.foto || eu?.capa, u = convA; if (eu?.vendo || eu?.indo || !texto && !f) return;
+  if (eu?.video) {
+    eu.indo = true; let v; const anda = comprimir(eu.video, x => { const s = $('vprog'); if (s) s.textContent = T`Preparando o vídeo… ${Math.round(x * 100)}%` }, () => rascI == eu); rascF = ''; pararDigita(); pintar(); // o toque precisa valer para o som: nada de espera antes de comprimir
+    try { v = await anda; const s = $('vprog'); if (s) s.textContent = T('Enviando o vídeo…'); await mandarMsg(u, texto, f, v); eu.video.fecha(); if (rascI == eu) rascI = null }
+    catch (e) { console.warn(e); if (rascI != eu) { eu.video.fecha(); return } eu.indo = false; rascF ||= texto; erro = e.code == 'permission-denied' ? T('Os vídeos ainda não foram liberados. Tente mais tarde.') : e.message == 'grande' ? T('Esse vídeo ficou grande demais. Tente um mais curto.') : T('Não consegui enviar o vídeo. Tente de novo.') }
+    return;
+  } rascF = ''; rascI = null; pararDigita(); if (f) pintar();
   try { await mandarMsg(convA, texto, f) } catch (e) { rascF = texto; rascI = eu; if (f && e.code == 'permission-denied') { erro = T('As fotos na conversa ainda não foram liberadas. Tente mais tarde.'); return } throw e }
 });
 // Foto na conversa: escolhida, tirada na hora, colada (Ctrl+V) ou arrastada no computador. Só os dois da conversa conseguem ler
 let rascI = null;
-const SO_FOTO = '📷'; // texto de uma foto sem legenda; é o que versões antigas do app mostram
+const SO_VIDEO = '🎬', SO_FOTO = '📷'; // texto de uma foto sem legenda; é o que versões antigas do app mostram
 const fotoConv = arq => { if (tela != 'conversa' || !falaCom(convA) || !arq) return; rascI = { inteira: true }; escolherFoto(arq, rascI); if (pc()) $('ftxt')?.focus({ preventScroll: true }) };
-const pegador = camera => { const i = el('input', { type: 'file', accept: 'image/*', hidden: true, id: camera ? 'cfcam' : 'cfgal' }); if (camera) i.setAttribute('capture', 'environment'); i.onchange = () => { const a = i.files[0]; fotoConv(a); i.value = '' }; document.body.append(i); return i };
-const daGaleria = pegador(false), daCamera = pegador(true), ANDROID = /Android/i.test(navigator.userAgent); // no iPhone a própria janela já oferece a câmera
-const imagemDe = d => [...d?.files || []].find(a => a.type.startsWith('image/'));
-addEventListener('paste', e => { const a = tela == 'conversa' && imagemDe(e.clipboardData); if (!a || e.clipboardData.getData('text/plain')) return; e.preventDefault(); fotoConv(a) });
+const pegador = (camera, aceita = 'image/*', id = camera ? 'cfcam' : 'cfgal') => { const i = el('input', { type: 'file', accept: aceita, hidden: true, id }); if (camera) i.setAttribute('capture', 'environment'); i.onchange = () => { const a = i.files[0]; (a?.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(a?.name) ? videoConv : fotoConv)(a); i.value = '' }; document.body.append(i); return i };
+const daGaleria = pegador(false, 'image/*,video/*'), daFilmadora = pegador(true, 'video/*', 'cfvid'), daCamera = pegador(true), ANDROID = /Android/i.test(navigator.userAgent); // no iPhone a própria janela já oferece a câmera
+const imagemDe = d => [...d?.files || []].find(a => /^(image|video)\//.test(a.type)), mandaArq = a => (a.type.startsWith('video/') ? videoConv : fotoConv)(a);
+addEventListener('paste', e => { const a = tela == 'conversa' && imagemDe(e.clipboardData); if (!a || e.clipboardData.getData('text/plain')) return; e.preventDefault(); mandaArq(a) });
 const arrasta = e => tela == 'conversa' && e.dataTransfer?.types.includes('Files');
 addEventListener('dragover', e => { if (!arrasta(e)) return; e.preventDefault(); $('folha').classList.add('solta') });
 addEventListener('dragleave', e => { if (!e.relatedTarget) $('folha').classList.remove('solta') });
-addEventListener('drop', e => { $('folha').classList.remove('solta'); if (!arrasta(e)) return; e.preventDefault(); const a = imagemDe(e.dataTransfer); if (a) fotoConv(a); else { erro = T('Aqui dá para enviar só imagens.'); pintar() } });
+addEventListener('drop', e => { $('folha').classList.remove('solta'); if (!arrasta(e)) return; e.preventDefault(); const a = imagemDe(e.dataTransfer); if (a) mandaArq(a); else { erro = T('Aqui dá para enviar só fotos e vídeos.'); pintar() } });
 const ampliar = url => { const d = el('dialog', { className: 'ampla', ariaLabel: T('Foto') }, el('img', { src: url, alt: T('Foto') }), redondo(SVG_X, 'afecha', T('Fechar'), () => {})); d.onclick = () => d.close(); d.onkeydown = e => e.stopPropagation(); d.onclose = () => d.remove(); document.body.append(d); d.showModal() };
-const fotoMsg = m => { if (!(m.img > 0)) return []; const r = Math.min(4, Math.max(.25, m.img)), url = fotosP.get(m.id), b = el('button', { id: 'fm' + m.id, className: 'fotoc', ariaLabel: T('Ampliar foto'), onclick: () => url && ampliar(url) }, ...url ? [el('img', { src: url, alt: T('Foto'), decoding: 'sync' })] : []); b.style.aspectRatio = r; b.style.width = Math.round(Math.min(260, 320 * r)) + 'px'; if (!fotosP.has(m.id)) { b.dataset.p = m.id; b.dataset.c = idPar(convA) } return [b] };
-const apagarMsg = m => m.img ? tentar(async () => { const c = F.doc(db, 'conversas', idPar(convA)), b = F.writeBatch(db); b.delete(F.doc(c, 'fotos', m.id)); b.delete(F.doc(c, 'msgs', m.id)); await b.commit() }) : apagarEm(['conversas', idPar(convA), 'msgs', m.id]);
+const fotoClique = (id, chave, img, onde, larg, video) => { const r = Math.min(4, Math.max(.25, img)), url = fotosP.get(chave), b = el('button', { id, className: 'fotoc', ariaLabel: video ? T('Ver vídeo') : T('Ampliar foto'), onclick: video || (() => url && ampliar(url)) }, ...url ? [el('img', { src: url, alt: video ? T('Vídeo') : T('Foto'), decoding: 'sync' })] : []); b.style.aspectRatio = r; b.style.width = Math.round(Math.min(larg, 320 * r)) + 'px'; if (!fotosP.has(chave)) { b.dataset.p = chave; b.dataset.c = onde } return b };
+const segundos = s => '0:' + String(Math.max(1, Math.round(s))).padStart(2, '0');
+const fotoMsg = m => { if (!(m.img > 0)) return []; const b = fotoClique('fm' + m.id, m.id, m.img, idPar(convA), 260, m.vid && (() => verVideo(m))); if (m.vid) { b.classList.add('video'); b.append(el('i', {}), el('small', { textContent: segundos(m.dur) })) } return [b] };
+// O vídeo só é baixado quando a pessoa toca
+const videosP = new Map();
+async function verVideo(m) {
+  const id = idPar(convA), v = el('video', { controls: true, autoplay: true, loop: true, poster: fotosP.get(m.id) || '' }), aviso = p(T('Carregando o vídeo…')); v.setAttribute('playsinline', '');
+  const d = el('dialog', { className: 'ampla filme', ariaLabel: T('Vídeo') }, v, aviso, redondo(SVG_X, 'afecha', T('Fechar'), () => d.close())); d.onkeydown = e => e.stopPropagation(); d.onclose = () => { v.pause(); d.remove() }; document.body.append(d); d.showModal();
+  try {
+    if (!videosP.has(m.id)) { const l = await Promise.all(Array.from({ length: m.vid }, (_, i) => F.getDoc(F.doc(db, 'conversas', id, 'videos', m.id + '_' + (i + 1))))); videosP.set(m.id, juntar(l.map(x => x.data().d), l[0].data().t)) }
+    v.onerror = () => { aviso.textContent = T('Este aparelho não conseguiu abrir o vídeo.'); aviso.hidden = false }; v.onloadeddata = () => { aviso.hidden = true }; v.src = videosP.get(m.id); v.play().catch(() => { v.muted = true; v.play().catch(() => { }) });
+  } catch (e) { console.warn(e); aviso.textContent = T('Não consegui baixar o vídeo. Veja a internet e tente de novo.') }
+}
+const videoConv = async arq => {
+  if (tela != 'conversa' || !falaCom(convA) || !arq) return; if (!podeVideo()) { erro = T('Atualize o celular ou o navegador para enviar vídeos.'); return pintar() }
+  const eu = rascI = { vendo: 'video' }; erro = ''; pintar(); let a;
+  try { a = await abrirVideo(arq); for (const c of a.quadros) if (await barrada(c)) throw Error('barrado'); const c = a.quadros[0], b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)), f = await preparar(b, true); if (rascI != eu) return a.fecha(); eu.video = a; eu.capa = { d: f.d, r: f.r, url: emUrl(f.d) } }
+  catch (e) { console.warn(e); a?.fecha(); if (rascI != eu) return; rascI = null; erro = e.message == 'barrado' ? T('Esse vídeo parece impróprio e não pode ser enviado aqui.') : e.message == 'video' ? T('Não consegui abrir esse vídeo.') : T('Não consegui conferir o vídeo. Veja a internet e tente de novo.') }
+  eu.vendo = false; pintar();
+};
+const apagarMsg = m => m.img ? tentar(async () => { const c = F.doc(db, 'conversas', idPar(convA)), b = F.writeBatch(db); for (let i = 1; i <= (m.vid || 0); i++) b.delete(F.doc(c, 'videos', m.id + '_' + i)); b.delete(F.doc(c, 'fotos', m.id)); b.delete(F.doc(c, 'msgs', m.id)); await b.commit() }) : apagarEm(['conversas', idPar(convA), 'msgs', m.id]);
 function escreverConversa() {
-  const f = escrever(T('Mensagem'), 500, enviarMsg), i = rascI, b = botao('cfoto', '', () => { if (ANDROID) { rascI = i?.escolha ? null : { escolha: true }; pintar() } else daGaleria.click() }, 'camera'); b.type = 'button'; b.append(camera()); b.ariaLabel = b.title = T('Enviar foto'); f.classList.add('comfoto'); f.prepend(b);
+  const f = escrever(T('Mensagem'), 500, enviarMsg), i = rascI, b = botao('cfoto', '', () => { if (ANDROID) { rascI = i?.escolha ? null : { escolha: true }; pintar() } else daGaleria.click() }, 'camera'); b.type = 'button'; b.append(camera()); b.ariaLabel = b.title = T('Enviar foto ou vídeo'); f.classList.add('comfoto'); f.prepend(b);
   const linha = (...x) => f.prepend(el('div', { className: 'anexo' }, ...x)), op = (id, t, q) => { const o = botao(id, t, () => { rascI = null; q.click(); pintar() }, 'sec'); o.type = 'button'; return o };
-  if (i?.escolha) linha(op('cftira', T('Tirar foto'), daCamera), op('cfpega', T('Galeria'), daGaleria));
-  else if (i?.vendo) linha(p(T('Conferindo a foto…')));
+  if (i?.escolha) linha(op('cftira', T('Foto'), daCamera), op('cfvideo', T('Vídeo'), daFilmadora), op('cfpega', T('Galeria'), daGaleria));
+  else if (i?.indo) linha(el('p', { id: 'vprog', textContent: T('Preparando o vídeo…') }));
+  else if (i?.video) { const x = redondo(SVG_X, 'cfx', T('Tirar o vídeo'), () => { i.video.fecha(); rascI = null; pintar() }); x.type = 'button'; const im = el('img', { src: i.capa.url, alt: T('Seu vídeo') }); im.style.aspectRatio = i.capa.r; im.style.width = Math.round(Math.max(64, Math.min(220, 160 * i.capa.r))) + 'px'; linha(el('div', { className: 'previa' }, im, x), p(i.video.corta ? T`Vão só os primeiros ${MAX_S} segundos.` : segundos(i.video.dur))) }
+  else if (i?.vendo) linha(p(i.vendo == 'video' ? T('Conferindo o vídeo…') : T('Conferindo a foto…')));
   else if (i?.foto) { const x = redondo(SVG_X, 'cfx', T('Tirar a foto'), () => { rascI = null; pintar() }); x.type = 'button'; const im = el('img', { src: i.foto.url, alt: T('Sua foto') }); im.style.aspectRatio = i.foto.r; im.style.width = Math.round(Math.max(64, Math.min(220, 160 * i.foto.r))) + 'px'; linha(el('div', { className: 'previa' }, im, x)) }
   return f;
 }
-async function mandarMsg(u, texto, f) {
-  const id = idPar(u), c = F.doc(db, 'conversas', id), m = F.doc(F.collection(c, 'msgs')), b = F.writeBatch(db), t = F.serverTimestamp(); b.set(m, { de: user.uid, texto: texto || SO_FOTO, em: t, ...f ? { img: f.r } : {} }); if (f) { b.set(F.doc(c, 'fotos', m.id), { d: f.d }); fotosP.set(m.id, f.url) }
+async function mandarMsg(u, texto, f, v) {
+  const id = idPar(u), c = F.doc(db, 'conversas', id), m = F.doc(F.collection(c, 'msgs')), b = F.writeBatch(db), t = F.serverTimestamp(); b.set(m, { de: user.uid, texto: texto || (v ? SO_VIDEO : SO_FOTO), em: t, ...f ? { img: f.r } : {}, ...v ? { vid: v.partes.length, dur: v.dur } : {} }); if (v) { v.partes.forEach((d, i) => b.set(F.doc(c, 'videos', m.id + '_' + (i + 1)), { d, t: v.tipo })); videosP.set(m.id, v.url) } if (f) { b.set(F.doc(c, 'fotos', m.id), { d: f.d }); fotosP.set(m.id, f.url) }
   convDe(u) ? b.update(c, { de: user.uid, ult: t, ur: m.id, ['lida.' + user.uid]: t }) : b.set(c, { membros: id.split('_'), de: user.uid, ult: t, ur: m.id, lida: { [user.uid]: t } });
   await b.commit(); avisar('msg', u);
 }
@@ -708,7 +740,7 @@ const apagarConta = tentar(async () => {
   NATIVO ? await F.reauthenticateWithCredential(user, F.GoogleAuthProvider.credential(await tokenGoogle())) : await F.reauthenticateWithPopup(user, new F.GoogleAuthProvider()); const u = user.uid, D = (...k) => F.doc(db, ...k), tira = r => F.deleteDoc(r), lista = async (col, campo, op) => (await F.getDocs(F.query(F.collection(db, col), F.where(campo, op, u)))).docs;
   apagando = true; try {
   modo = 'nada'; guarda.set('lc_modo', null); pararGps(); await desligarNotif(true); ultExato = ultArea = null;
-  for (const d of await lista('placas', 'de', '==')) await tira(d.ref);
+  for (const d of await lista('placas', 'de', '==')) { if (d.data().img) await tira(F.doc(d.ref, 'midia', 'foto')); await tira(d.ref) }
   for (const d of await lista('suporte', 'uid', '==').catch(() => [])) await tira(d.ref);
   for (const d of await lista('posts', 'de', '==')) { if (d.data().img) await tira(F.doc(d.ref, 'midia', 'foto')); await tira(d.ref) }
   for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
@@ -1213,9 +1245,9 @@ function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true;
 navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.level * 100); if (user && temNome() && batEnv != null && Math.abs(bateria - batEnv) >= 10) mandarQuieto() }; v(); b.addEventListener('levelchange', v) }, () => { });
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
 // ---- O que mudou: só a última atualização. A cada versão com novidade para as pessoas, trocar n, em e itens
-const NOTAS = { n: 83, em: Date.UTC(2026, 11, 30, 9, 30), itens: [
-  [T('Chame amigos e ganhe rubis'), T('5 rubis para você e 5 para quem entrar pelo seu link.'), () => ir(cham ? 'chame' : 'gente')],
-  [T('Perfil e Amigos mais fáceis'), T('Tudo separado, com ícones, e Salvar só aparece quando você muda algo.'), () => ir('eu')]] };
+const NOTAS = { n: 84, em: Date.UTC(2026, 11, 30, 12, 30), itens: [
+  [T('Vídeos nas conversas'), T('Grave ou mande da galeria, até 10 segundos.'), () => ir('conversas')],
+  [T('Foto no Drop'), T('No mapa aparece um ícone; a foto abre quando alguém toca.'), () => ir('alerta')]] };
 const vista = () => marca('lc_nota_' + user.uid, NOTAS.n);
 function notaNova() { if (!cham || (+guarda.get('lc_nota_' + user.uid) || 0) >= NOTAS.n) return false; if (Date.parse(user.metadata?.creationTime) > NOTAS.em) { vista(); return false } return true } // quem acabou de chegar não precisa do que mudou
 function mostrarCartao(l) { cartaoM = l; if (l[0].u && !l[0].drop && !l[0].abre) marca('lc_movv_' + user.uid, String(l[0].em)); clearTimeout(cartaoT); if (!l[0].versao) cartaoT = setTimeout(() => { cartaoM = null; pintar() }, l[0].u ? 8000 : 14000) }
@@ -1277,7 +1309,7 @@ function desenharPlacas() {
   const vivas = new Map(visiveis().map(a => [a.id, a]));
   for (const [id, a] of vivas) if (marcas[id]?.txt != letreiro(a)) {
     marcas[id]?.remove();
-    const e = el('div', { className: 'placa' + (a.de == user?.uid ? ' minha' : '') }); if (a.tipo != 'msg') e.innerHTML = a.tipo == 'topa' ? BOLA : BALAO; if (a.tipo == 'topa') e.classList.add('topa'); e.append(el('span', { textContent: letreiro(a) }));
+    const e = el('div', { className: 'placa' + (a.de == user?.uid ? ' minha' : '') }); if (a.tipo != 'msg') e.innerHTML = a.tipo == 'topa' ? BOLA : BALAO; if (a.tipo == 'topa') e.classList.add('topa'); if (a.img) e.insertAdjacentHTML('beforeend', FOTO_D); e.append(el('span', { textContent: letreiro(a) }));
     marcas[id] = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'pplaca', html: e, iconSize: [0, 0] }), alt: a.titulo, zIndexOffset: 1000 }).addTo(mapa).on('click', () => abrirPlaca(id)); marcas[id].txt = letreiro(a);
   }
   for (const id in marcas) if (!vivas.has(id)) { marcas[id].remove(); delete marcas[id] }
@@ -1794,7 +1826,7 @@ const TELAS = {
   conversa: () => {
     const u = convA, c = convDe(u), viu = c?.lida?.[u] ? quando(c.lida[u]) : 0, it = [cab(nomeDe(u), escreve(u) ? T('escrevendo…') : LACOS[lacoDe(u)?.ok && lacoDe(u).tipo] || '', el('div', { className: 'topoc' }, voltar(() => ir('conversas')), el('button', { id: 'cper', ariaLabel: T`Ver o perfil de ${nomeDe(u)}`, onclick: () => abrir(u) }, foto(quemE(u)))))]; if (u) verPerfil(u); marcarLida();
     if (u == boas?.uid && temBoas() && boasNova()) marca('lc_boasv', user.uid);
-    it.push(el('div', { className: 'falas', id: 'falas' }, ...u == boas?.uid && temBoas() ? [el('div', {}, el('span', { textContent: T(boas.texto) }), el('small', { textContent: T('Mensagem de boas-vindas') }))] : [], ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id, cv = lerConvite(m.texto), cp = lerConviteP(m.texto); return el('div', { className: meu ? 'eu' : '' }, ...cp ? [el('span', { textContent: T`Convite: ${cp.nome}` }), botao('cp' + m.id, vale(placas.get(cp.id)) ? T('Ver e topar') : T('Já terminou'), () => abrirPlaca(cp.id), 'sec')] : cv ? [el('span', { textContent: T`Convite para a comunidade “${cv.nome}”` }), botao('cc' + m.id, sou(cv.id) ? T('Abrir') : T('Ver e participar'), () => irCom('com', cv.id), 'sec')] : [...fotoMsg(m), ...m.img > 0 && m.texto == SO_FOTO ? [] : [el('span', { textContent: m.texto })]], el('small', { textContent: hora(quando(m.em)) }, ...meu ? [visto(m.pend ? 'indo' : viu >= quando(m.em) ? 'lida' : 'enviada')] : []), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: T('Apagar mensagem'), onclick: apagarMsg(m) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (!e.target.closest('button')) { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
+    it.push(el('div', { className: 'falas', id: 'falas' }, ...u == boas?.uid && temBoas() ? [el('div', {}, el('span', { textContent: T(boas.texto) }), el('small', { textContent: T('Mensagem de boas-vindas') }))] : [], ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id, cv = lerConvite(m.texto), cp = lerConviteP(m.texto); return el('div', { className: meu ? 'eu' : '' }, ...cp ? [el('span', { textContent: T`Convite: ${cp.nome}` }), botao('cp' + m.id, vale(placas.get(cp.id)) ? T('Ver e topar') : T('Já terminou'), () => abrirPlaca(cp.id), 'sec')] : cv ? [el('span', { textContent: T`Convite para a comunidade “${cv.nome}”` }), botao('cc' + m.id, sou(cv.id) ? T('Abrir') : T('Ver e participar'), () => irCom('com', cv.id), 'sec')] : [...fotoMsg(m), ...m.img > 0 && [SO_FOTO, SO_VIDEO].includes(m.texto) ? [] : [el('span', { textContent: m.texto })]], el('small', { textContent: hora(quando(m.em)) }, ...meu ? [visto(m.pend ? 'indo' : viu >= quando(m.em) ? 'lida' : 'enviada')] : []), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: T('Apagar mensagem'), onclick: apagarMsg(m) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (!e.target.closest('button')) { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
     if (escreve(u)) it.at(-1).append(el('div', { className: 'digita', title: T('escrevendo…') }, el('i'), el('i'), el('i')));
     if (msgs && !msgs.length && !escreve(u) && !(u == boas?.uid && temBoas())) it.push(p(T('Comece a conversa.'))); if (falaCom(u)) it.push(escreverConversa()); else it.push(p(T('Vocês não são mais amigos por aqui.'))); return it;
   },
@@ -1996,12 +2028,12 @@ const TELAS = {
     return [...it, el('div', { className: 'partes', role: 'group' }, ...[['msg', T('Mensagem')], ['topa', T('Chamar gente')], ['chat', T('Chat em grupo')]].map(([v, t]) => { const b = botao('t' + v, t, () => { if (v == 'topa' && !rascA.hora) return criarTopa(); rascA.tipo = v; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascA.tipo == v); return b })), ...rascA.tipo == 'topa' ? [p(T('Vôlei, pelada, café: diga quantas pessoas faltam. Quem topar entra no chat do grupo.'))] : [], tit,
       ...rascA.tipo != 'topa' ? [] : [el('label', {}, T('Que horas?'), el('input', { id: 'ahora', className: 'txt', type: 'time', value: rascA.hora, onchange: e => { rascA.hora = e.target.value; pintar() } })), ...proximaHora(rascA.hora) && new Date(proximaHora(rascA.hora)).getDate() != new Date().getDate() ? [p(T('Vai ser amanhã.'))] : [],
         el('div', { className: 'conta' }, el('b', { textContent: rascA.vagas == 1 ? T('Falta 1 pessoa') : T`Faltam ${rascA.vagas} pessoas` }), botao('amenos', '−', () => { rascA.vagas = Math.max(1, rascA.vagas - 1); pintar() }, 'sec'), botao('amais', '+', () => { rascA.vagas = Math.min(20, rascA.vagas + 1); pintar() }, 'sec'))],
-      campo('atxt', 'texto', 200, rascA.tipo == 'topa' ? T('Detalhes (opcional)') : rascA.tipo == 'chat' ? T('Sobre o que é a conversa? (opcional)') : T('Mensagem ao tocar (opcional)')), p(T('Sai do ponto exato onde você está, e todos veem. Em casa, isso mostra onde você mora.')), botao('apub', T('Publicar por 1 rubi'), publicarPlaca)];
+      campo('atxt', 'texto', 200, rascA.tipo == 'topa' ? T('Detalhes (opcional)') : rascA.tipo == 'chat' ? T('Sobre o que é a conversa? (opcional)') : T('Mensagem ao tocar (opcional)')), ...rascA.vendo ? [p(T('Conferindo a foto…'))] : rascA.foto ? [el('div', { className: 'previa' }, quadro(rascA.foto.url, rascA.foto.r, T('Sua foto')), redondo(SVG_X, 'aftira', T('Tirar a foto'), () => { rascA.foto = null; pintar() }))] : [el('label', { className: 'bt clara escolhe' }, camera(), T('Foto (opcional)'), el('input', { id: 'afoto', type: 'file', accept: 'image/*', ariaLabel: T('Escolher foto'), onchange: e => { rascA.inteira = true; escolherFoto(e.target.files[0], rascA) } }))], p(T('Sai do ponto exato onde você está, e todos veem. Em casa, isso mostra onde você mora.')), botao('apub', T('Publicar por 1 rubi'), publicarPlaca)];
   },
   placa: () => {
     const a = placas.get(aberta); if (!vale(a)) return [cab(T('Este Drop já saiu do mapa'))];
     const meu = a.de == user.uid, it = [cab(a.titulo, a.tipo == 'topa' ? T`${new Date(a.hora).getDate() == new Date().getDate() ? T('Hoje') : T('Amanhã')}, às ${horaTopa(a.hora)}. ${faltam_(a) ? T`${faltam_(a) == 1 ? T('Falta') : T('Faltam')} ${faltam_(a)} de ${a.vagas}` : T('Turma fechada')}` : resta(a)), el('div', { className: 'linha' }, foto(a), el('span', {}, el('b', { textContent: meu ? T('Você') : a.nome })), ...!meu ? [botao('pver', T('Ver perfil'), () => abrir(a.de), 'sec')] : [])];
-    if (a.texto) it.push(el('p', { className: 'dito', textContent: a.texto }));
+    if (a.texto) it.push(el('p', { className: 'dito', textContent: a.texto })); if (a.img > 0) it.push(fotoClique('fd' + a.id, a.id, a.img, 'placa', 320));
     const dentro = meu || a.vao.includes(user.uid);
     if (a.tipo == 'topa') {
       for (const u of a.vao) if (u != user.uid) verPerfil(u);

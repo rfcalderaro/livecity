@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=97';
-import * as F from './vendor/firebase.js?v=97';
+import cfg from './firebase-config.js?v=98';
+import * as F from './vendor/firebase.js?v=98';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=97';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=97';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=97';
-import { achar, existe } from './opcoes-lugar.js?v=97';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=97';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=97';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=97';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=97';
-import { cena } from './cenas.js?v=97';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=97';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=97';
-import { REDES, OK, usuario } from './redes.js?v=97';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=97';
+import { improprio, temLink } from './moderacao.js?v=98';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=98';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=98';
+import { achar, existe } from './opcoes-lugar.js?v=98';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=98';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=98';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=98';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=98';
+import { cena } from './cenas.js?v=98';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=98';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=98';
+import { REDES, OK, usuario } from './redes.js?v=98';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=98';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -2389,6 +2389,43 @@ function trocar(f, it) {
   for (const e of [...f.children]) if (e != a) e.remove(); const i = it.indexOf(n); a.before(...it.slice(0, i)); a.after(...it.slice(i + 1));
 }
 let comBarra = false;
+// Voltar arrastando, como no iPhone: a tela acompanha o dedo, com a anterior aparecendo por baixo. "antes" guarda uma cópia das telas de onde a pessoa veio
+const GESTO = IOS, antes = []; let telaS = '', passando = false;
+const guardaAntes = f => {
+  const s = [tela, sel, convA, postA, comA, topA].join(); if (!GESTO || s == telaS) return;
+  const i = antes.findIndex(x => x.s == s); if (!tela || $('abas').querySelector(`[data-t="${tela}"]`)) antes.length = 0; else if (i >= 0) antes.length = i; else if (!f.hidden && !passando) { // a que mudou de novo na mesma hora é só passagem
+    const c = f.cloneNode(true); c.removeAttribute('aria-live'); c.inert = true; antes.push({ s: telaS, c, y: f.scrollTop, fy: $('falas')?.scrollTop }); if (antes.length > 8) antes.shift() }
+  telaS = s; passando = true; setTimeout(() => passando = false)
+};
+if (GESTO) {
+  const f = $('folha'), app = $('app'), saida = () => f.querySelector('#volta') || f.querySelector('#fechar'); let g = null, indo = false;
+  const solta = t => { for (let e = t; e && e != f; e = e.parentElement) { if (e.matches('input,textarea,select,canvas,video,.aberta')) return false; if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return false } return true };
+  const poe = x => { const p = Math.min(1, Math.abs(x) / f.offsetWidth); f.style.transform = `translateX(${x}px)`; if (g.c) g.c.style.transform = `translateX(${-g.lado * (1 - p) * 25}%)` };
+  const move = e => {
+    if (!g) return; const t = e.touches[0]; if (e.touches.length > 1 && !g.lado) return void (g = null);
+    const dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.lado) {
+      if (Math.hypot(dx, dy) < 10) return; const lado = dx > 0 ? 1 : -1;
+      if (Math.abs(dx) < Math.abs(dy) * 1.3 || !(lado > 0 ? g.esq : g.dir) || !saida() && !f.classList.contains('cheia')) return void (g = null);
+      g.lado = lado; if (f.contains(document.activeElement)) document.activeElement.blur(); app.classList.add('voltando'); f.style.transition = 'none';
+      const a = antes.at(-1); if (a) { g.c = a.c; g.c.style.cssText = 'z-index:2;transition:none'; f.after(g.c); g.c.scrollTop = a.y; const q = g.c.querySelector('#falas'); if (q) q.scrollTop = a.fy }
+    }
+    e.preventDefault(); g.dx = g.lado > 0 ? Math.max(0, dx) : Math.min(0, dx); poe(g.dx);
+    const h = Date.now(); g.r = [...g.r, [h, g.dx]].filter(x => h - x[0] < 100);
+  };
+  const fim = e => {
+    const q = g; for (const n of ['touchmove', 'touchend', 'touchcancel']) e.target.removeEventListener(n, n == 'touchmove' ? move : fim);
+    if (!q?.lado) return void (g = null); const d = Math.abs(q.dx), h = Date.now(), k = q.r.find(x => h - x[0] < 100), v = k ? (q.dx - k[1]) * q.lado / Math.max(16, h - k[0]) : 0, vai = e.type == 'touchend' && v > -.2 && (d > f.offsetWidth * .35 || d > 30 && v > .3);
+    indo = true; for (const x of [f, q.c]) if (x) x.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)'; void f.offsetWidth; poe(vai ? q.lado * f.offsetWidth : 0); g = null;
+    setTimeout(() => { if (vai) { const b = saida(); b ? b.click() : ir('') } q.c?.remove(); f.style.transition = f.style.transform = ''; app.classList.remove('voltando'); indo = false }, 250);
+  };
+  f.addEventListener('touchstart', e => {
+    if (indo || e.touches.length > 1) return void (g?.lado || (g = null)); const t = e.touches[0], x = t.clientX;
+    g = { x, y: t.clientY, dx: 0, r: [], esq: x < 30 || solta(e.target), dir: x > innerWidth - 30 && !e.target.closest('.convl') };
+    // no próprio alvo: se a tela for redesenhada no meio do gesto, o fim ainda chega aqui
+    e.target.addEventListener('touchmove', move, { passive: false }); e.target.addEventListener('touchend', fim); e.target.addEventListener('touchcancel', fim);
+  }, { passive: true });
+}
 larga.addEventListener('change', () => pintar());
 function pintar() {
   if (tela == 'pessoa' && !sel) tela = '';
@@ -2401,7 +2438,7 @@ function pintar() {
   // Só troca a folha quando algo mudou, para não perder toques a cada leitura do GPS
   const novo = tela + sel + '|' + it.map(e => e.outerHTML).join('') + (rasc ? rasc.foto + rasc.cor + rasc.usaAv : '');
   if (novo != pintado) {
-    const topo = f.scrollTop, fa = anterior == tela && $('falas'), lendo = fa && fa.scrollHeight - fa.scrollTop - fa.clientHeight > 120 ? fa.scrollTop : null; pintado = novo; trocar(f, it); f.hidden = !it.length;
+    const topo = f.scrollTop, fa = anterior == tela && $('falas'), lendo = fa && fa.scrollHeight - fa.scrollTop - fa.clientHeight > 120 ? fa.scrollTop : null; pintado = novo; guardaAntes(f); trocar(f, it); f.hidden = !it.length;
     f.scrollTop = anterior == tela ? topo : 0; anterior = tela; const fl = $('falas'); if (fl) fl.scrollTop = lendo ?? fl.scrollHeight; for (const q of f.querySelectorAll('[data-p]')) olhos.observe(q); if (erro) f.querySelector('.erro')?.scrollIntoView({ block: 'nearest' });
   }
   const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('vitrine', vitrine()); porExemplos(); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; if ($('app').classList.toggle('combarra', !$('abas').hidden) != comBarra) { comBarra = !comBarra; mapa.invalidateSize({ animate: false }) }

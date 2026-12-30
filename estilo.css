@@ -250,3 +250,7 @@ html,body,#app,#folha,#folha *,button,input,textarea,a,label{touch-action:manipu
 .uma{display:grid;gap:10px}.uma .maca{display:flex;align-items:center;justify-content:center;gap:8px}.maca svg{width:20px;height:20px;fill:currentColor;margin-top:-3px}
 /* a faixa do relógio do celular fica limpa quando a tela rola */
 #app:has(#folha.cheia:not([hidden]))::after{content:"";position:absolute;z-index:4;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);pointer-events:none}
+/* nada de rolar para o lado: só para cima e para baixo; o gesto lateral é da conversa (fixar e arquivar) */
+#folha,.falas{overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none}#folha .convl>.linha,#folha .convl>.linha *,#folha .acoes,#folha .acoes *{touch-action:pan-y}
+/* voltar arrastando (iPhone) */
+#app.voltando::after{display:none}#app.voltando #folha{box-shadow:0 0 28px #0005;will-change:transform}

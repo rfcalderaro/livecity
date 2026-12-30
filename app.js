@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=84';
-import * as F from './vendor/firebase.js?v=84';
+import cfg from './firebase-config.js?v=85';
+import * as F from './vendor/firebase.js?v=85';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=84';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=84';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=84';
-import { achar, existe } from './opcoes-lugar.js?v=84';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=84';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=84';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=84';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=84';
-import { cena } from './cenas.js?v=84';
-import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=84';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=84';
-import { REDES, OK, usuario } from './redes.js?v=84';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=84';
+import { improprio, temLink } from './moderacao.js?v=85';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=85';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=85';
+import { achar, existe } from './opcoes-lugar.js?v=85';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=85';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=85';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=85';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=85';
+import { cena } from './cenas.js?v=85';
+import { NATIVO, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=85';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=85';
+import { REDES, OK, usuario } from './redes.js?v=85';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=85';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1091,6 +1091,20 @@ const copiarL = async () => { try { await navigator.clipboard.writeText(location
 const telaDentro = () => [h(T('Abra no navegador')), p(T('O Google não deixa entrar por dentro deste aplicativo. No navegador do celular funciona.')), ...faixaCem(),
   ...noAndroid ? [el('a', { id: 'dabre', className: 'bt', href: `intent://${location.host}${location.pathname}${location.search}${location.hash}#Intent;scheme=https;end`, textContent: T('Abrir no navegador') })] : [],
   el('ol', { className: 'passos' }, ...[T('Toque nos três pontinhos, no alto da tela.'), T('Escolha abrir no navegador.')].map(t => el('li', { textContent: t }))), botao('dcopia', copiouL ? T('Link copiado') : T('Copiar o link'), copiarL, 'sec')];
+// Antes de entrar, a pessoa já mexe no mapa. Só aparecem exemplos inventados, com esse nome escrito: ninguém de verdade é mostrado a quem não entrou
+let exemplos = [], tocouEx = false, saiuV = false, vendoB = '';
+const vitrine = () => !user && !carregando && tela == 'entrar' && !voltouS && !saiuV;
+const telaVitrine = () => [h(T('Veja quem está por perto')), p(vendoB == 'nao' ? T('Não consegui ver sua localização. Você pode mexer no mapa com o dedo.') : tocouEx ? T('Este é só um exemplo. Entre para ver as pessoas de verdade.') : T('Mexa no mapa à vontade. Ninguém vê você até entrar.')), ...faixaCem(),
+  el('div', { className: 'duas' }, DENTRO ? botao('ventra2', T('Entrar'), () => { saiuV = true; pintar() }) : botao('ventrar', T('Entrar com Google'), entrar), ...NATIVO || vendoB ? [] : [botao('vbairro', T('Ver meu bairro'), verBairro, 'sec')]), textos(T('Ao entrar, você aceita os '))];
+// Uma leitura só, que não é guardada nem enviada ao LiveCity
+const verBairro = () => { vendoB = 'sim'; pintar(); navigator.geolocation ? navigator.geolocation.getCurrentPosition(o => { if (user) return; mapa.setView([o.coords.latitude, o.coords.longitude], 16, { animate: false }); porExemplos(true) }, () => { vendoB = 'nao'; pintar() }, { timeout: 15000, maximumAge: 60000 }) : (vendoB = 'nao', pintar()) };
+function porExemplos(denovo) {
+  const quer = vitrine(); if (exemplos.length && (!quer || denovo)) { for (const m of exemplos) m.remove(); exemplos = [] } if (!quer || exemplos.length) return;
+  const t = mapa.getSize(), alto = Math.max(200, t.y - $('folha').offsetHeight), toca = () => { tocouEx = true; pintar() };
+  const poe = (x, y, html, nome, tam, meio) => exemplos.push(L.marker(mapa.containerPointToLatLng([t.x * x, alto * y]), { icon: L.divIcon({ className: tam ? 'pino' : 'pplaca', html, iconSize: tam || [0, 0], ...meio ? { iconAnchor: meio } : {} }), alt: nome }).addTo(mapa).on('click', toca));
+  for (const [n, cor, x, y] of [['Ana', '#e3165f', .24, .26], ['Léo', '#1769d2', .74, .4], ['Bia', '#0a8f4f', .26, .68]]) { const c = el('div', { className: 'on' }, foto({ nome: n, cor, foto: '' }), el('span', { textContent: T`Exemplo: ${n}` })); poe(x, y, c, T`Exemplo: ${n}`, [110, 72], [55, 24]) }
+  poe(.66, .72, el('div', { className: 'placa' }, el('span', { textContent: T('Exemplo: Vôlei às 19h') })), T('Exemplo: Vôlei às 19h'));
+}
 const entrar = tentar(async () => NATIVO ? F.signInWithCredential(auth, F.GoogleAuthProvider.credential(await tokenGoogle())) : F.signInWithPopup(auth, new F.GoogleAuthProvider()));
 const deslogar = tentar(async () => { await mudar('nada')(); await desligarNotif(); guarda.set('lc_pos', null); await F.signOut(auth); if (NATIVO) sairGoogle() });
 
@@ -1691,7 +1705,7 @@ const TELAS = {
       botao('dpub', T('Publicar dica'), publicarDica, enviando ? 'pri espera' : 'pri'), p(T('Todos veem a dica no lugar, com seu nome. Ela some em 24 horas.'), 'dica')];
   },
   lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? T('Fotos, horários e avaliações') : T('Abrir no Google Maps') }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...blocoDicas(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', T('Buscar outro'), () => ir('busca'), 'sec')]],
-  entrar: () => DENTRO ? telaDentro() : voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Na entrada você escolhe quem pode ver você.')), ...faixaCem(), botao('ventrar', T('Entrar com Google'), entrar), textos(T('Ao entrar, você aceita os '))],
+  entrar: () => vitrine() ? telaVitrine() : DENTRO ? telaDentro() : voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Na entrada você escolhe quem pode ver você.')), ...faixaCem(), botao('ventrar', T('Entrar com Google'), entrar), textos(T('Ao entrar, você aceita os '))],
   gpsaviso: () => [cab(T('Sua localização no LiveCity')), p(T('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.')), p(T('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.')), botao('gpsim', T('Continuar'), () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), botao('gpnao', T('Agora não'), async () => { await mudar('nada')(); ir('') }, 'sec')],
   semgps: () => {
     const a = navigator.userAgent, passos = semGps == 'sinal' ? [T('Ligue a localização do celular ou do computador.'), T('Se estiver em lugar fechado, chegue perto de uma janela.')]
@@ -2248,7 +2262,7 @@ function pintar() {
     const topo = f.scrollTop, fa = anterior == tela && $('falas'), lendo = fa && fa.scrollHeight - fa.scrollTop - fa.clientHeight > 120 ? fa.scrollTop : null; pintado = novo; trocar(f, it); f.hidden = !it.length;
     f.scrollTop = anterior == tela ? topo : 0; anterior = tela; const fl = $('falas'); if (fl) fl.scrollTop = lendo ?? fl.scrollHeight; for (const q of f.querySelectorAll('[data-p]')) olhos.observe(q); if (erro) f.querySelector('.erro')?.scrollIntoView({ block: 'nearest' });
   }
-  const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; if ($('app').classList.toggle('combarra', !$('abas').hidden) != comBarra) { comBarra = !comBarra; mapa.invalidateSize({ animate: false }) }
+  const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('vitrine', vitrine()); porExemplos(); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; if ($('app').classList.toggle('combarra', !$('abas').hidden) != comBarra) { comBarra = !comBarra; mapa.invalidateSize({ animate: false }) }
   for (const b of $('abas').children) b.setAttribute('aria-current', b.dataset.t == (aba || 'mapa') ? 'page' : 'false');
   if (user) for (const [id, q] of [['namig', pedidos().length + propostas().length], ['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
   $('topo').hidden = !user || !temNome() || falta; ouvirGente(); const ng = gentes(); $('bconf').classList.toggle('tem', pendentes().length > 0 || ng > 0); $('bconf').dataset.n = ng ? noventa(ng) : ''; $('bconf').ariaLabel = T('Configurações') + (ng ? ', ' + T`Pessoas novas: ${noventa(ng)}` : ''); const n = user ? pedidos().length + propostas().length + novidades().length + dropsNovos().length + statusNovos().length + muralNovos().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');

@@ -254,3 +254,5 @@ html,body,#app,#folha,#folha *,button,input,textarea,a,label{touch-action:manipu
 #folha,.falas{overflow-x:hidden;overflow-y:auto;overscroll-behavior-x:none}#folha .convl>.linha,#folha .convl>.linha *,#folha .acoes,#folha .acoes *{touch-action:pan-y}
 /* voltar arrastando (iPhone) */
 #app.voltando::after{display:none}#app.voltando #folha{box-shadow:0 0 28px #0005;will-change:transform}
+
+.loja em.dr{background:var(--ink);color:var(--on);z-index:2}button.oferta{width:100%;text-align:left}.oferta span{overflow-wrap:anywhere}.dois{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:end}

@@ -1,6 +1,6 @@
 // Modo Maps: lojas, mercados, restaurantes e outros lugares da área que está na tela.
 // Campo Grande (Rio) vem de dados/lugares (Overture Maps Foundation, overturemaps.org). Fora dali, busca no OpenStreetMap a área da tela.
-import { T } from './idioma.js?v=104';
+import { T } from './idioma.js?v=105';
 const C = .01, REGIAO = { a: [-2297, -2286], b: [-4363, -4351] }, guardados = new Map();
 export const TIPOS_MAPA = {
   comida: [T('Restaurante ou bar'), '#e8710a', 'M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 3c-2 1-3 3.500-3 6.500V13h3M17 3v18'], cafe: [T('Café ou padaria'), '#a4561c', 'M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4ZM16 10.500h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3'],
@@ -9,6 +9,8 @@ export const TIPOS_MAPA = {
   academia: [T('Academia ou esporte'), '#00838f', 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'], pet: [T('Pet shop ou veterinário'), '#8d5a34', 'M12 12c-3 0-5 3-5 5s2 2.500 5 2.500 5-.5 5-2.500-2-5-5-5ZM6 10.500h.01M10 6.500h.01M14 6.500h.01M18 10.500h.01'], posto: [T('Posto'), '#5f6368', 'M5 20V5h9v15M4 20h11M8 9h3M14 11h2.500v6a1.500 1.500 0 0 0 3 0V9l-3-3'],
   carro: [T('Carros'), '#5f6368', 'M4 16v-4l2-5h12l2 5v4ZM4 12h16M7 16v2.500M17 16v2.500'], banco: [T('Banco'), '#5f6368', 'M3 9l9-5 9 5ZM6 12v5M12 12v5M18 12v5M3 20h18'], escola: [T('Escola ou curso'), '#5f6368', 'M2 9l10-5 10 5-10 5ZM6 11.500V17c3 2.500 9 2.500 12 0v-5.500'],
   hotel: [T('Hotel'), '#c2399a', 'M3 6v13M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-7v5M7 12h.01'], igreja: [T('Igreja ou templo'), '#5f6368', 'M12 3v18M7 8.500h10'], parque: [T('Lazer'), '#188038', 'M12 21v-7M12 3 6 14h12Z'],
+  roupa: [T('Moda e roupas'), '#1a73e8', 'M8.500 4 3.500 7l2 4 2-1v10h9V10l2 1 2-4-5-3a3.500 3.500 0 0 1-7 0Z'], calcado: [T('Calçados'), '#d93025', 'M3 7.500V17h18v-1.500c0-2-2-2.800-4-3.300L11.500 8 9.500 10H6.500ZM3 14h17'], doce: [T('Sorvete ou doces'), '#c2399a', 'M7 10a5 5 0 0 1 10 0ZM6 10h12M7.500 10 12 21l4.500-11'],
+  eletronico: [T('Celulares e eletrônicos'), '#5e35b1', 'M7.500 3h9v18h-9ZM11 18h2'], joia: [T('Ótica e joias'), '#00838f', 'M7 15a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM17 15a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM10.500 11h3'],
   empresa: [T('Empresa'), '#455a64', 'M3 20V9l6 4V9l6 4V4h6v16ZM7 16.500h2M13 16.500h2'],
 };
 function tipoOsm(t) {

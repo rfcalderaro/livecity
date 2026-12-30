@@ -238,8 +238,9 @@ html,body,#app,#folha,#folha *,button,input,textarea,a,label{touch-action:manipu
 #abas button:not([aria-current=page]) span{display:none}#abas svg{width:28px;height:28px}#bmaps span{display:none}#bmaps{padding:0 12px}
 @media(min-width:900px){#app:not(.z) #abas span{display:none}#app:not(.z) #abas button{height:56px}}
 
-/* Conversas: segurar abre fixar e arquivar; no computador o botão aparece ao passar o mouse */
-.convl{gap:0}.convl>.linha{min-width:0;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.convl>.linha>.ico{width:20px;height:20px;flex:none;color:var(--mut);background:none}.convl>.x{display:none}
-.mconv{display:flex;gap:4px}.mconv>*{flex:1}
-@media(hover:hover) and (min-width:900px){.convl>.x{display:grid;opacity:0}.convl:hover>.x,.convl>.x:focus-visible{opacity:1}}
-#folha.conversa:has(.mconv){grid-template-rows:auto auto 1fr auto}
+/* Conversas: arrastar puxa fixar e arquivar da direita; no computador, os três pontinhos aparecem ao passar o mouse */
+.convl{position:relative;overflow:hidden;margin:-5px -8px;padding:5px 8px}.convl>.linha{touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.convl>.linha>.ico{width:20px;height:20px;flex:none;color:var(--mut);background:none}.convl>.x{display:none}
+.acoes{position:absolute;inset:5px 0 5px auto;z-index:1;display:flex;gap:6px;padding:0 8px 0 10px;background:var(--bg);transform:translateX(100%);visibility:hidden;transition:transform .2s,visibility .2s}.aberta>.acoes{transform:none}.aberta>.acoes,.puxando>.acoes{visibility:visible}.puxando>.acoes{transition:none}
+.acao{display:grid;place-content:center;justify-items:center;gap:3px;width:78px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:12px;font-weight:600}.acao i{display:grid}.acao svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}.acoes>.cvarq{background:#1769ff;color:#fff}
+.cab>.maisc{position:relative;flex:none!important}.mconv{position:absolute;z-index:5;top:50px;right:0;min-width:180px;padding:6px;border-radius:16px;background:var(--bg);box-shadow:0 6px 28px #0005,0 0 0 1px var(--soft)}.mconv .acao{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:48px;padding:0 12px;background:none;font-size:16px}
+@media(hover:hover) and (min-width:900px){.convl>.x{display:grid;position:absolute;right:8px;top:50%;margin-top:-23px;opacity:0}.convl:not(.aberta):hover>.x,.convl>.x:focus-visible{opacity:1}.convl.aberta>.x{display:none}}

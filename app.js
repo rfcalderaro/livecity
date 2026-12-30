@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=89';
-import * as F from './vendor/firebase.js?v=89';
+import cfg from './firebase-config.js?v=90';
+import * as F from './vendor/firebase.js?v=90';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=89';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=89';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=89';
-import { achar, existe } from './opcoes-lugar.js?v=89';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=89';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=89';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=89';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=89';
-import { cena } from './cenas.js?v=89';
-import { NATIVO, IOS, APPLE, tokenApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=89';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=89';
-import { REDES, OK, usuario } from './redes.js?v=89';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=89';
+import { improprio, temLink } from './moderacao.js?v=90';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=90';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=90';
+import { achar, existe } from './opcoes-lugar.js?v=90';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=90';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=90';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=90';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=90';
+import { cena } from './cenas.js?v=90';
+import { NATIVO, IOS, APPLE, tokenApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=90';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=90';
+import { REDES, OK, usuario } from './redes.js?v=90';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=90';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -653,15 +653,23 @@ const naoLida = c => c && c.de != user.uid && quando(c.ult) > (c.lida?.[user.uid
 // Fixar e arquivar, como no WhatsApp. Fica junto do que já foi visto ('@' e a pessoa), porque isso já acompanha a conta em todos os aparelhos; vale a última mudança
 const lugarC = u => (user && stVistos()['@' + u]?.[0]) || '', fixada = u => lugarC(u) == 'f', arquivada = u => lugarC(u) == 'a';
 const porLugar = (u, x) => { menuV = ''; if (x == 'f' && comQuem().filter(fixada).length >= 3) { erro = T('Dá para fixar até 3 conversas.'); return pintar() } marca('lc_stv_' + user.uid, JSON.stringify({ ...stVistos(), ['@' + u]: [x, Date.now()] })); pintar() };
-const menuConv = u => el('div', { className: 'menu mconv' }, ...arquivada(u) ? [] : [comIcone(botao('cvfix', fixada(u) ? T('Desafixar') : T('Fixar'), () => porLugar(u, fixada(u) ? '' : 'f'), 'sec'), 'fixar')], comIcone(botao('cvarq', arquivada(u) ? T('Desarquivar') : T('Arquivar'), () => porLugar(u, arquivada(u) ? '' : 'a'), 'sec'), 'arquivar'));
-const maisConv = (id, u) => redondo('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.200"/></svg>', id, T('Mais opções'), () => { menuV = menuV == u ? '' : u; pintar() });
-// Segurar a conversa (ou o botão direito do mouse) abre as opções
-let menuV = '', seguraT = 0, segurou = false, deOnde = null;
-const soltar = () => clearTimeout(seguraT), segurar = (b, u) => {
-  b.addEventListener('pointerdown', e => { segurou = false; soltar(); if (e.button) return; deOnde = [e.clientX, e.clientY]; seguraT = setTimeout(() => { segurou = true; navigator.vibrate?.(12); menuV = u; pintar() }, 450) });
-  b.addEventListener('contextmenu', e => { e.preventDefault(); soltar(); if (!segurou) { menuV = u; pintar() } }); return b;
+const acoesConv = u => [...arquivada(u) ? [] : [['cvfix', fixada(u) ? T('Desafixar') : T('Fixar'), fixada(u) ? '' : 'f', 'fixar']], ['cvarq', arquivada(u) ? T('Desarquivar') : T('Arquivar'), arquivada(u) ? '' : 'a', 'arquivar']].map(([id, t, x, ic]) => { const b = el('button', { id: id + u, className: 'acao ' + id }, icone(ic), el('span', { textContent: t })); b.onclick = () => porLugar(u, x); return b });
+const TRES_P = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.200"/></svg>';
+// Como no WhatsApp: arrastar a conversa para o lado (ou segurar) puxa Fixar e Arquivar da direita; a foto e o nome continuam à vista. No computador, os três pontinhos
+let menuV = '', seguraT = 0, segurou = false, puxa = null;
+const abrirAcoes = u => { menuV = u; for (const d of document.querySelectorAll('.convl')) { d.classList.toggle('aberta', d.dataset.u == u); d.classList.remove('puxando'); d.children[1].style.transform = '' } };
+const linhaConv = (u, b) => {
+  const d = el('div', { className: 'convl' + (menuV == u ? ' aberta' : '') }, b, el('div', { className: 'acoes' }, ...acoesConv(u)), redondo(TRES_P, 'cvm' + u, T('Mais opções'), () => abrirAcoes(menuV == u ? '' : u))); d.dataset.u = u;
+  b.addEventListener('pointerdown', e => { segurou = false; clearTimeout(seguraT); if (e.button) return; puxa = { d, u, x: e.clientX, y: e.clientY, de: menuV == u ? -d.children[1].offsetWidth : 0, v: 0 }; seguraT = setTimeout(() => { if (!puxa || puxa.v) return; segurou = true; puxa = null; navigator.vibrate?.(12); abrirAcoes(u) }, 450) });
+  b.addEventListener('contextmenu', e => { e.preventDefault(); if (!segurou) { clearTimeout(seguraT); abrirAcoes(u) } }); return d;
 };
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, soltar); addEventListener('pointermove', e => { if (deOnde && Math.hypot(e.clientX - deOnde[0], e.clientY - deOnde[1]) > 10) soltar() });
+addEventListener('pointermove', e => {
+  if (!puxa) return; const dx = e.clientX - puxa.x, dy = e.clientY - puxa.y;
+  if (!puxa.v) { if (Math.hypot(dx, dy) < 10) return; clearTimeout(seguraT); if (Math.abs(dx) < Math.abs(dy)) return void (puxa = null); segurou = true; puxa.d.classList.add('puxando') }
+  const a = puxa.d.children[1]; puxa.v = Math.max(-a.offsetWidth, Math.min(0, puxa.de + dx)) || -.1; a.style.transform = `translateX(${a.offsetWidth + puxa.v}px)`;
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { clearTimeout(seguraT); const q = puxa; puxa = null; if (q?.v) abrirAcoes(q.v < (q.de ? -100 : -44) ? q.u : '') });
+addEventListener('pointerdown', e => { if (!menuV || e.target.closest('.acao, .convl .x, #cmais')) return; const l = e.target.closest('.convl'); if (l?.dataset.u == menuV) return; tela == 'conversa' ? (menuV = '', $('cmenuv')?.remove()) : abrirAcoes('') });
 const naoLidas = () => (convs || []).filter(c => naoLida(c) && !arquivada(c.membros.find(m => m != user.uid))).length + (boasNova() ? 1 : 0);
 // Como no WhatsApp: relógio enquanto sai, um ✓ quando chegou ao servidor e dois ✓ azuis quando a pessoa abriu a conversa. Vale para todos, sem opção de esconder
 const visto = k => { const s = el('i', { className: 'visto ' + k, title: { indo: T('Enviando'), enviada: T('Enviada'), lida: T('Lida') }[k] }); s.setAttribute('role', 'img'); s.ariaLabel = s.title; s.innerHTML = `<svg viewBox="0 0 22 16" aria-hidden="true"><path d="${{ indo: 'M11 2.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11ZM11 5v3.200l2 1.300', enviada: 'M5.500 8.500l3.500 3.500 7.500-8', lida: 'M1.500 8.500 5 12l7.500-8M9.500 11l1 1 8-8' }[k]}"/></svg>`; return s };
@@ -1323,7 +1331,7 @@ navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.le
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
 // ---- O que mudou: só a última atualização. A cada versão com novidade para as pessoas, trocar n, em e itens
 const NOTAS = { n: 89, em: Date.UTC(2026, 11, 30, 14, 30), itens: [
-  [T('Fixar e arquivar conversas'), T('Segure uma conversa para escolher.'), () => ir('conversas')],
+  [T('Fixar e arquivar conversas'), T('Arraste a conversa para o lado.'), () => ir('conversas')],
   [T('Visual mais limpo'), T('Menos texto e mais ícones.'), () => ir('config')],
   [T('Faísca'), T('Entre todo dia: a cada 3 dias seguidos, 1 rubi.'), () => ir('faisca')],
   [T('Avisar que cheguei'), T('Um toque ao sair, e a família sabe quando você chega.'), () => ir('chegar')],
@@ -1933,11 +1941,11 @@ const TELAS = {
     if (so && !am.length) return [...it, p(T('Nenhuma conversa arquivada.'))];
     if (!so && guardadas.length) it.push(opcao('carqs', T('Arquivadas'), '', () => ir('arquivadas'), 'arquivar'));
     if (!todas.length) return [...it, p(T('Peça amizade a alguém para conversar.')), botao('vgente', T('Ver pessoas'), () => ir('gente'))];
-    return [...it, ...am.flatMap(u => { const c = convDe(u), nl = naoLida(c) || u == nb, b = el('button', { id: 'cv' + u, className: 'linha' + (nl ? ' nl' : ''), onclick: () => { if (segurou) segurou = false; else irConv(u) } }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: !c ? u == boas?.uid && temBoas() ? T('Mensagem de boas-vindas') : T('Diga oi') : nl ? T('Mensagem nova, ') + ha(quando(c.ult)) : (c.de == user.uid ? T('Você escreveu ') : T('Última mensagem ')) + ha(quando(c.ult)) })), ...fixada(u) ? [Object.assign(icone('fixar'), { className: 'ico', title: T('Fixada') })] : [], ...nl ? [el('i', { className: 'bola' })] : []); return [el('div', { className: 'par convl' }, segurar(b, u), maisConv('cvm' + u, u)), ...menuV == u ? [menuConv(u)] : []] })];
+    return [...it, ...am.map(u => { const c = convDe(u), nl = naoLida(c) || u == nb, b = el('button', { id: 'cv' + u, className: 'linha' + (nl ? ' nl' : ''), onclick: () => { if (segurou) segurou = false; else if (menuV) abrirAcoes(''); else irConv(u) } }, foto(quemE(u)), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: !c ? u == boas?.uid && temBoas() ? T('Mensagem de boas-vindas') : T('Diga oi') : nl ? T('Mensagem nova, ') + ha(quando(c.ult)) : (c.de == user.uid ? T('Você escreveu ') : T('Última mensagem ')) + ha(quando(c.ult)) })), ...fixada(u) ? [Object.assign(icone('fixar'), { className: 'ico', title: T('Fixada') })] : [], ...nl ? [el('i', { className: 'bola' })] : []); return linhaConv(u, b) })];
   },
   arquivadas: () => TELAS.conversas(),
   conversa: () => {
-    const u = convA, c = convDe(u), viu = c?.lida?.[u] ? quando(c.lida[u]) : 0, it = [cab(nomeDe(u), escreve(u) ? T('escrevendo…') : LACOS[lacoDe(u)?.ok && lacoDe(u).tipo] || '', el('div', { className: 'topoc' }, voltar(() => ir(arquivada(u) ? 'arquivadas' : 'conversas')), el('button', { id: 'cper', ariaLabel: T`Ver o perfil de ${nomeDe(u)}`, onclick: () => abrir(u) }, foto(quemE(u)))), maisConv('cmais', u)), ...menuV == u ? [menuConv(u)] : []]; if (u) verPerfil(u); marcarLida();
+    const u = convA, c = convDe(u), viu = c?.lida?.[u] ? quando(c.lida[u]) : 0, it = [cab(nomeDe(u), escreve(u) ? T('escrevendo…') : LACOS[lacoDe(u)?.ok && lacoDe(u).tipo] || '', el('div', { className: 'topoc' }, voltar(() => ir(arquivada(u) ? 'arquivadas' : 'conversas')), el('button', { id: 'cper', ariaLabel: T`Ver o perfil de ${nomeDe(u)}`, onclick: () => abrir(u) }, foto(quemE(u)))), el('div', { className: 'maisc' }, redondo(TRES_P, 'cmais', T('Mais opções'), () => { menuV = menuV == u ? '' : u; pintar() }), ...menuV == u ? [el('div', { id: 'cmenuv', className: 'mconv' }, ...acoesConv(u))] : []))]; if (u) verPerfil(u); marcarLida();
     if (u == boas?.uid && temBoas() && boasNova()) marca('lc_boasv', user.uid);
     it.push(el('div', { className: 'falas', id: 'falas' }, ...u == boas?.uid && temBoas() ? [el('div', {}, el('span', { textContent: T(boas.texto) }), el('small', { textContent: T('Mensagem de boas-vindas') }))] : [], ...(msgs || []).map(m => { const meu = m.de == user.uid, k = 'm' + m.id, cv = lerConvite(m.texto), cp = lerConviteP(m.texto); return el('div', { className: meu ? 'eu' : '' }, ...cp ? [el('span', { textContent: T`Convite: ${cp.nome}` }), botao('cp' + m.id, vale(placas.get(cp.id)) ? T('Ver e topar') : T('Já terminou'), () => abrirPlaca(cp.id), 'sec')] : cv ? [el('span', { textContent: T`Convite para a comunidade “${cv.nome}”` }), botao('cc' + m.id, sou(cv.id) ? T('Abrir') : T('Ver e participar'), () => irCom('com', cv.id), 'sec')] : [...fotoMsg(m), ...m.img > 0 && [SO_FOTO, SO_VIDEO].includes(m.texto) ? [] : [el('span', { textContent: m.texto })]], el('small', { textContent: hora(quando(m.em)) }, ...meu ? [visto(m.pend ? 'indo' : viu >= quando(m.em) ? 'lida' : 'enviada')] : []), ...meu && certeza == k ? [el('button', { id: k + 'x', className: 'mini', textContent: T('Apagar mensagem'), onclick: apagarMsg(m) })] : []) }).map((d, i) => { const m = msgs[i]; if (m.de == user.uid) d.onclick = e => { if (!e.target.closest('button')) { certeza = certeza == 'm' + m.id ? null : 'm' + m.id; pintar() } }; return d })));
     if (escreve(u)) it.at(-1).append(el('div', { className: 'digita', title: T('escrevendo…') }, el('i'), el('i'), el('i')));

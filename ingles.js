@@ -1837,7 +1837,7 @@ export default {
   'Arquivadas': 'Archived',
   'Nenhuma conversa arquivada.': 'No archived chats.',
   'Fixar e arquivar conversas': 'Pin and archive chats',
-  'Segure uma conversa para escolher.': 'Press and hold a chat to choose.',
+  'Arraste a conversa para o lado.': 'Swipe the chat to the side.',
   'Drops dos amigos': 'Friends\' Drops',
   'Fez um Drop: ': 'Left a Drop: ',
   'Notificações': 'Notifications',

@@ -1,0 +1,57 @@
+# Envia o app do iPhone para o TestFlight. Rodar à mão, depois de ter a conta de desenvolvedor da Apple e os segredos APPLE_CHAVE, APPLE_CHAVE_ID e APPLE_EMISSOR.
+# A assinatura é feita pelos servidores da Apple; nenhum certificado fica guardado aqui.
+name: Enviar iPhone
+on:
+  workflow_dispatch:
+    inputs:
+      mac: { description: 'Mac do GitHub (os arm64 às vezes ficam sem vaga)', type: choice, default: macos-26-intel, options: [macos-26-intel, macos-26] }
+      so_montar: { description: 'Só testar a montagem, sem conta da Apple e sem enviar', type: boolean, default: false }
+permissions:
+  contents: read
+concurrency: { group: enviar-iphone }
+jobs:
+  conta:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && !inputs.so_montar
+    outputs: { ficha: "${{ steps.a.outputs.ficha }}", equipe: "${{ steps.a.outputs.equipe }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - id: a
+        run: node aplicativo/apple.mjs
+        env: { APPLE_CHAVE: "${{ secrets.APPLE_CHAVE }}", APPLE_CHAVE_ID: "${{ secrets.APPLE_CHAVE_ID }}", APPLE_EMISSOR: "${{ secrets.APPLE_EMISSOR }}" }
+  enviar:
+    needs: conta
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.so_montar || needs.conta.outputs.ficha == 'sim') }}
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 60
+    defaults: { run: { working-directory: aplicativo } }
+    env: { EQUIPE: "${{ needs.conta.outputs.equipe || 'AAAAAAAAAA' }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund
+      - run: node preparar.mjs www && npx cap add ios && node preparar.mjs ios
+      - name: Montar
+        run: |
+          set -o pipefail; xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath /tmp/App.xcarchive CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$EQUIPE" archive 2>&1 | tee /tmp/xcode.log | grep -E "error:|ARCHIVE|Resolved" | head -60
+          # O arquivo sai sem assinatura: as permissões (avisos e Entrar com a Apple) entram aqui, e o envio assina de verdade
+          APP=/tmp/App.xcarchive/Products/Applications/App.app
+          python3 - <<'PY'
+          import os, plistlib
+          e = os.environ['EQUIPE']; b = 'br.livecity.app'
+          plistlib.dump({'application-identifier': f'{e}.{b}', 'com.apple.developer.team-identifier': e, 'aps-environment': 'production', 'com.apple.developer.applesignin': ['Default'], 'get-task-allow': False}, open('/tmp/app.entitlements', 'wb'))
+          p = '/tmp/App.xcarchive/Info.plist'; d = plistlib.load(open(p, 'rb')); d['ApplicationProperties']['Team'] = e; plistlib.dump(d, open(p, 'wb'))
+          plistlib.dump({'method': 'app-store-connect', 'destination': 'upload', 'signingStyle': 'automatic', 'teamID': e, 'manageAppVersionAndBuildNumber': False, 'uploadSymbols': True}, open('/tmp/envio.plist', 'wb'))
+          PY
+          codesign --force --sign - --entitlements /tmp/app.entitlements --generate-entitlement-der "$APP"; codesign -d --entitlements - "$APP"
+      - name: Assinar e enviar ao TestFlight
+        if: ${{ !inputs.so_montar }}
+        env: { APPLE_CHAVE: "${{ secrets.APPLE_CHAVE }}", APPLE_CHAVE_ID: "${{ secrets.APPLE_CHAVE_ID }}", APPLE_EMISSOR: "${{ secrets.APPLE_EMISSOR }}" }
+        run: |
+          set -o pipefail; umask 077; K="$RUNNER_TEMP/chave.p8"; trap 'rm -f "$K"' EXIT; printf '%s\n' "$APPLE_CHAVE" > "$K"
+          xcodebuild -exportArchive -archivePath /tmp/App.xcarchive -exportOptionsPlist /tmp/envio.plist -exportPath /tmp/saida -allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$APPLE_CHAVE_ID" -authenticationKeyIssuerID "$APPLE_EMISSOR" 2>&1 | tail -40
+          echo "::notice title=TestFlight::enviado, montagem ${GITHUB_RUN_NUMBER}"

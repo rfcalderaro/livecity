@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=91';
+import { T } from './idioma.js?v=92';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.(), IOS = NATIVO && C.getPlatform() == 'ios';
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -11,7 +11,12 @@ export async function tokenGoogle() {
 export const APPLE = false;
 export async function tokenApple() {
   const r = await C.nativePromise('FirebaseAuthentication', 'signInWithApple', { skipNativeAuth: true }), c = r?.credential;
-  if (!c?.idToken || !c.nonce) throw Error('sem token'); return { idToken: c.idToken, rawNonce: c.nonce };
+  if (!c?.idToken || !c.nonce) throw Error('sem token'); codigoApple = c.authorizationCode || ''; return { idToken: c.idToken, rawNonce: c.nonce };
+}
+let codigoApple = ''; // vale poucos minutos: serve para desfazer a ligação com a Apple ao apagar a conta, como ela exige
+export async function soltarApple(chave, idToken) {
+  if (!codigoApple) return; const r = await C.nativePromise('CapacitorHttp', 'request', { method: 'POST', url: 'https://identitytoolkit.googleapis.com/v2/accounts:revokeToken?key=' + chave, headers: { 'Content-Type': 'application/json' }, connectTimeout: 15000, readTimeout: 15000, data: { providerId: 'apple.com', tokenType: 'CODE', token: codigoApple, idToken } });
+  codigoApple = ''; if (r.status != 200) throw Error('Apple ' + r.status);
 }
 export const sairGoogle = () => C.nativePromise('FirebaseAuthentication', 'signOut', {}).catch(() => { });
 // Localização com o app em segundo plano. O Android mostra um aviso fixo enquanto ela estiver ligada

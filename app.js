@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=91';
-import * as F from './vendor/firebase.js?v=91';
+import cfg from './firebase-config.js?v=92';
+import * as F from './vendor/firebase.js?v=92';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=91';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=91';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=91';
-import { achar, existe } from './opcoes-lugar.js?v=91';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=91';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=91';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=91';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=91';
-import { cena } from './cenas.js?v=91';
-import { NATIVO, IOS, APPLE, tokenApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=91';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=91';
-import { REDES, OK, usuario } from './redes.js?v=91';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=91';
+import { improprio, temLink } from './moderacao.js?v=92';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=92';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=92';
+import { achar, existe } from './opcoes-lugar.js?v=92';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=92';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=92';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=92';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=92';
+import { cena } from './cenas.js?v=92';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=92';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=92';
+import { REDES, OK, usuario } from './redes.js?v=92';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=92';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -758,6 +758,7 @@ function marcarLida() { const c = tela == 'conversa' && !document.hidden && conv
 // ---- Apagar a conta e o que é da pessoa
 const apagarConta = tentar(async () => {
   NATIVO ? await F.reauthenticateWithCredential(user, user.providerData.some(x => x.providerId == 'apple.com') ? await credApple() : F.GoogleAuthProvider.credential(await tokenGoogle())) : await F.reauthenticateWithPopup(user, new F.GoogleAuthProvider()); const u = user.uid, D = (...k) => F.doc(db, ...k), tira = r => F.deleteDoc(r), lista = async (col, campo, op) => (await F.getDocs(F.query(F.collection(db, col), F.where(campo, op, u)))).docs;
+  if (IOS && user.providerData.some(x => x.providerId == 'apple.com')) await soltarApple(auth.app.options.apiKey, await user.getIdToken()).catch(e => console.warn(e));
   apagando = true; try {
   modo = 'nada'; guarda.set('lc_modo', null); pararGps(); await desligarNotif(true); ultExato = ultArea = null;
   for (const d of await lista('placas', 'de', '==')) { if (d.data().img) await tira(F.doc(d.ref, 'midia', 'foto')); await tira(d.ref) }
@@ -2069,7 +2070,7 @@ const TELAS = {
     if (fam.length) it.push(el('h3', { textContent: T('Família') }), ...fam.slice(0, 20).map(lin)); if (am.length) it.push(el('h3', { textContent: T('Amigos') }), ...am.slice(0, 20).map(lin));
     if (!fam.length && !am.length) it.push(p(T('Quando um amigo ou alguém da família compartilhar movimentos, eles aparecem aqui.')));
     it.push(el('h3', { textContent: T('Quem vê os seus movimentos?') }), el('div', { className: 'partes' }, ...[['nada', T('Ninguém')], ['familia', T('Só família')], ['amigos', T('Todos os amigos')]].map(([k, t]) => { const b = botao('mv' + k, t, escolherPassos(k), 'esc'); b.setAttribute('aria-pressed', c.para == k); return b })));
-    it.push(p(c.para == 'nada' ? T('Se você ligar, eles leem quando você chega ou sai de casa e do trabalho, seus check-ins e, no Android, sua bateria.') : modo == 'nada' ? T('Você está Invisível, então ninguém vê seus movimentos agora.') : T('O LiveCity só percebe a chegada com o app aberto na tela.')));
+    it.push(p(c.para == 'nada' ? IOS ? T('Se você ligar, eles leem quando você chega ou sai de casa e do trabalho e os seus check-ins.') : T('Se você ligar, eles leem quando você chega ou sai de casa e do trabalho, seus check-ins e, no Android, sua bateria.') : modo == 'nada' ? T('Você está Invisível, então ninguém vê seus movimentos agora.') : T('O LiveCity só percebe a chegada com o app aberto na tela.')));
     if (c.para == 'familia' && !familia().length) it.push(p(T('Você ainda não tem ninguém como família. Abra o perfil da pessoa e escolha o laço.')));
     if (c.para != 'nada' && !meus().casa) it.push(botao('mvcasa', T('Marcar minha casa'), () => ir('lugares'), 'sec'));
     lerFoi(); if (meuFoi !== undefined && meuFoi !== false) it.push(el('h3', { textContent: T('Lugares') }), chaveFoi(), avisoFoi());

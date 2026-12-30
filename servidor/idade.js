@@ -16,7 +16,7 @@ let jwks = null, jwksAte = 0;
 async function pessoa(req, env) {
   const t = (req.headers.get('authorization') || '').replace(/^Bearer /, ''), [a, b, c] = t.split('.'), projeto = conta(env).project_id; if (!c) throw new Falha(401, 'login');
   let cab, d; try { cab = ler(a); d = ler(b) } catch { throw new Falha(401, 'login') }
-  const agora = Date.now() / 1000; if (cab.alg != 'RS256' || d.aud != projeto || d.iss != 'https://securetoken.google.com/' + projeto || !(d.exp > agora) || !(d.iat <= agora + 60) || !d.sub || d.firebase?.sign_in_provider != 'google.com') throw new Falha(401, 'login');
+  const agora = Date.now() / 1000; if (cab.alg != 'RS256' || d.aud != projeto || d.iss != 'https://securetoken.google.com/' + projeto || !(d.exp > agora) || !(d.iat <= agora + 60) || !d.sub || !['google.com', 'apple.com'].includes(d.firebase?.sign_in_provider)) throw new Falha(401, 'login');
   if (!jwks || Date.now() > jwksAte || !jwks.some(k => k.kid == cab.kid)) { const r = await fetch(base(env).chaves); if (!r.ok) throw new Falha(502, 'google'); jwks = (await r.json()).keys; jwksAte = Date.now() + 36e5 }
   const k = jwks.find(k => k.kid == cab.kid); if (!k) throw new Falha(401, 'login');
   const chave = await crypto.subtle.importKey('jwk', { kty: k.kty, n: k.n, e: k.e }, RS, false, ['verify']); if (!await crypto.subtle.verify(RS, chave, b64(c), texto(a + '.' + b))) throw new Falha(401, 'login');

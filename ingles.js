@@ -1848,6 +1848,7 @@ export default {
   'Toque em um lugar e veja quem já esteve lá.': 'Tap a place to see who’s been there.',
   'Lugares': 'Places',
   'Seus amigos veem que você já foi.': 'Your friends can see you’ve been here.',
+  'Se você ligar, eles leem quando você chega ou sai de casa e do trabalho e os seus check-ins.': 'If you turn this on, they can read when you arrive at or leave home and work, and your check-ins.',
   'Top visitante': 'Top visitor',
   'Veja se você é quem mais vai a um lugar.': 'See if you visit a place more than anyone.',
   'Drops dos amigos': 'Friends\' Drops',

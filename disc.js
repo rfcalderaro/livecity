@@ -1,6 +1,6 @@
 // Teste DISC simplificado, com perguntas próprias. Cada resposta soma 1 ponto para um perfil (escolha forçada).
 // Ordem das respostas: D (Dominância), I (Influência), S (Estabilidade), C (Conformidade). A tela embaralha.
-import { T } from './idioma.js?v=92';
+import { T } from './idioma.js?v=93';
 export const TIPOS = {
   D: { cor: '#e5263a', nome: T('Vermelho'), perfil: T('Dominância'), texto: T('Você vai direto ao ponto, gosta de desafio e decide rápido.') },
   I: { cor: '#f5b800', nome: T('Amarelo'), perfil: T('Influência'), texto: T('Você se conecta fácil, contagia o grupo e pensa em voz alta.') },

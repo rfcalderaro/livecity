@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=92';
-import * as F from './vendor/firebase.js?v=92';
+import cfg from './firebase-config.js?v=93';
+import * as F from './vendor/firebase.js?v=93';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=92';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=92';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=92';
-import { achar, existe } from './opcoes-lugar.js?v=92';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=92';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=92';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=92';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=92';
-import { cena } from './cenas.js?v=92';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=92';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=92';
-import { REDES, OK, usuario } from './redes.js?v=92';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=92';
+import { improprio, temLink } from './moderacao.js?v=93';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=93';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=93';
+import { achar, existe } from './opcoes-lugar.js?v=93';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=93';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=93';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=93';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=93';
+import { cena } from './cenas.js?v=93';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=93';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=93';
+import { REDES, OK, usuario } from './redes.js?v=93';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=93';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1510,8 +1510,8 @@ const mandarSuporte = unica(async () => {
   rascS = ''; enviado = true;
 });
 // Testadores da Play Store: a pessoa escolhe mandar o e-mail do Google, que só o criador lê (vai junto com as mensagens do suporte)
-const TESTE = 'TESTADOR PLAY STORE: ', kTeste = () => 'lc_tester_' + user.uid, podeTestar = () => ANDROID && !!user?.email && !cad?.menor;
-const GRUPO_T = 'https://groups.google.com/g/livecity-testadores', LOJA_T = 'https://play.google.com/apps/testing/br.livecity.app', TESTE_ABERTO = false; // trocar para true quando o Google aprovar o teste fechado
+const TESTE = 'TESTADOR PLAY STORE: ', kTeste = () => 'lc_tester_' + user.uid, podeTestar = () => ANDROID && !!user?.email && !cad?.menor && !cel?.loja; // quem já instalou pela Play não precisa do convite
+const GRUPO_T = 'https://groups.google.com/g/livecity-testadores', LOJA_T = 'https://play.google.com/apps/testing/br.livecity.app', TESTE_ABERTO = true; // aprovado pelo Google em 30/12
 const faseT = TESTE_ABERTO ? '2' : '1', kFaseT = () => 'lc_testerf_' + user.uid, testeNovo = () => { const t = guarda.get(kTeste()); return !t || t == 'sim' && (guarda.get(kFaseT()) || '') < faseT };
 let perguntouP = false, perguntouU = false, perguntouI = false;
 const serTestador = unica(async () => {
@@ -2426,7 +2426,7 @@ function pintar() {
   if (!tela && !carregando && user && temNome() && !falta && temCem() && !cemVi) { cemVi = true; cemMeu = 0; return ir('cem') }
   if (!tela && !carregando && user && temNome() && modo != 'nada' && !perguntouN && !(+guarda.get('lc_notif_dep') > Date.now()) && faltaN()) { perguntouN = true; return ir('pedirnotif') }
   if (NATIVO && !tela && !carregando && user && temNome() && modo != 'nada' && permN && !perguntouC && !(+guarda.get('lc_cuid_dep') > Date.now()) && faltaC()) { perguntouC = true; return ir('cuidados') }
-  if (!tela && !carregando && user && temNome() && !falta && modo != 'nada' && podeTestar() && testeNovo() && !perguntouP && !perguntouN && !perguntouC && !cemVi) { perguntouP = true; if (guarda.get(kTeste()) == 'sim') guarda.set(kFaseT(), faseT); return ir('tester') }
+  if (!tela && !carregando && user && temNome() && !falta && modo != 'nada' && podeTestar() && (!NATIVO || cel) && testeNovo() && !perguntouP && !perguntouN && !perguntouC && !cemVi) { perguntouP = true; if (guarda.get(kTeste()) == 'sim') guarda.set(kFaseT(), faseT); return ir('tester') }
   verIda(); avisos(); desenhar(); desenharLojas();
 }
 mapa = L.map('mapa', { zoomControl: false, doubleClickZoom: false }).setView(ultimaPos() || [-22.903, -43.559], ultimaPos() ? 16 : 15);

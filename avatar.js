@@ -1,6 +1,6 @@
 // Avatar desenhado em SVG a partir de um código curto (uma letra por parte).
 // O código viaja no campo "foto" com o prefixo AV, no formato que o firestore.rules já aceita. Nunca é buscado na internet.
-import { T } from './idioma.js?v=92';
+import { T } from './idioma.js?v=93';
 export const AV = 'https://lh3.googleusercontent.com/livecity-avatar/';
 export const PELES = ['#ffe0cc', '#f6c9a5', '#e3a97c', '#c5865a', '#965c39', '#6a3f28'], CABELOS = ['#1d1a1c', '#4a2d20', '#7d4a2a', '#c98d45', '#eac77d', '#b5452c', '#a9a9ae', '#e8e6e3', '#d14d8b', '#3f6fd8'];
 export const ROUPAS = ['#17181b', '#f4f4f2', '#d8364f', '#1f66d6', '#138a60', '#e2982b', '#7a4fc4', '#e58ab0'], FUNDOS = ['#cfe3ff', '#ffd9cf', '#d3f1dc', '#ffe9b8', '#e3d8fb', '#d9dde3', '#1f3a5f', '#3b2a4a'];

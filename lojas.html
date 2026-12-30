@@ -41,6 +41,11 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 </div></section>
 <section><h2>Divulgação no nosso Instagram</h2><img class="ban" src="img-lojas/banner.webp" width="1080" height="1350" loading="lazy" alt="Exemplo de anúncio com seis lojas e suas ofertas"><p class="nota">Exemplo. Lojas, pessoas e ofertas fictícias. Mapa © OpenStreetMap. O cadastro da loja passa por aprovação. Extras opcionais, como Drops, usam rubis do app.<br><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a></p></section>
 </main>
-<div class="cta"><a href="./#loja">Cadastrar minha loja</a></div>
+<div class="cta"><a id="cad" href="https://rfcalderaro.github.io/livecity/?loja=1">Cadastrar minha loja</a></div>
+<script>
+// Dentro do Instagram no Android, o botão já abre no navegador do celular, onde o login do Google funciona
+var ua = navigator.userAgent, c = document.getElementById('cad');
+if (/Android/i.test(ua) && /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Threads|Barcelona|; wv\)/i.test(ua)) c.href = c.href.replace('https://', 'intent://') + '#Intent;scheme=https;end';
+</script>
 </body>
 </html>

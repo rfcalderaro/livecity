@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=103';
-import * as F from './vendor/firebase.js?v=103';
+import cfg from './firebase-config.js?v=104';
+import * as F from './vendor/firebase.js?v=104';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=103';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=103';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=103';
-import { achar, existe } from './opcoes-lugar.js?v=103';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=103';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=103';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=103';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=103';
-import { cena } from './cenas.js?v=103';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=103';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=103';
-import { REDES, OK, usuario } from './redes.js?v=103';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=103';
+import { improprio, temLink } from './moderacao.js?v=104';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=104';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=104';
+import { achar, existe } from './opcoes-lugar.js?v=104';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=104';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=104';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=104';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=104';
+import { cena } from './cenas.js?v=104';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=104';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=104';
+import { REDES, OK, usuario } from './redes.js?v=104';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=104';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -57,7 +57,7 @@ const amigoC = /^#amigo=([\w-]{5,128})$/.exec(location.hash)?.[1]; if (amigoC) {
 const dropC = /^#drop=([\w-]{10,40})$/.exec(location.hash)?.[1]; if (dropC) guarda.set('lc_drop', dropC);
 const toqueC = /^#aviso=(msg|pedido|casa|sos|drop|perto|membro|status|mural)\.([\w-]{5,128})$/.exec(location.hash); // veio de uma notificação do navegador
 const valeC = /^#cupom=([\w-]{8,160}\.[A-Z0-9]{6})$/.exec(location.hash)?.[1]; if (valeC) guarda.set('lc_vale', valeC); // QR de um cupom, lido pela câmera do celular da loja
-if (location.hash == '#loja') guarda.set('lc_querloja', '1'); // veio de lojas.html
+if (/[?&]loja\b/.test(location.search) || location.hash == '#loja') guarda.set('lc_querloja', '1'); // veio de lojas.html; fica no endereço para sobreviver ao "Abrir no navegador" do Instagram
 let querApagar = location.hash == '#conta'; // veio de apagar-conta.html
 if (location.hash) history.replaceState(null, '', location.pathname);
 let perfil = { nome: '', cor: CORES[3], foto: true };
@@ -1721,7 +1721,7 @@ async function conferirVale(id, cod) {
   lendoQ = false; vale_ = v; pararCam(); pintar();
 }
 const usarVale = unica(async () => { const c = vale_?.c; if (!c) return; const b = F.writeBatch(db); b.update(F.doc(db, 'resgates', c.id), { usado: true, usadoEm: F.serverTimestamp() }); b.update(F.doc(db, 'campanhas', c.camp), { usados: F.increment(1) }); try { await b.commit() } catch (e) { if (e.code != 'permission-denied') throw e; return await conferirVale(c.id, c.cod) } vale_ = { ok: true, c } });
-function abrirMinhaLoja() { if (!guarda.get('lc_querloja') || !user || !temNome() || pede() || tela || minhaL === undefined) return; guarda.set('lc_querloja', null); irMinhaLoja() }
+function abrirMinhaLoja() { if (!guarda.get('lc_querloja') || !user || !temNome() || pede() || tela || minhaL === undefined) return; guarda.set('lc_querloja', null); if (location.search) history.replaceState(null, '', location.pathname); irMinhaLoja() }
 function abrirVale() { const v = guarda.get('lc_vale'); if (!v || !user || !temNome() || pede() || tela || minhaL === undefined) return; guarda.set('lc_vale', null); const [id, cod] = v.split('.'); ir('validar'); minhaL?.status == 'ativa' ? conferirVale(id, cod) : (vale_ = { ruim: T('Só a loja que fez a campanha valida este cupom.') }, pintar()) }
 
 // Área do lojista

@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=98';
+import { T } from './idioma.js?v=99';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.(), IOS = NATIVO && C.getPlatform() == 'ios';
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -66,7 +66,10 @@ export const aoChegar = vendo => C.nativeCallback('FirebaseMessaging', 'addListe
 });
 // Aviso criado pelo próprio app, sem servidor
 export const avisoLocal = (title, body, extra) => LN('schedule', { notifications: [{ id: 990 + Math.floor(Math.random() * 9e6), title, body, channelId: 'quieto', smallIcon: 'aviso', iconColor: '#2FC26F', isExactNotification: false, extra }] }).catch(e => console.warn(e));
-export const aoTocar = fn => !NATIVO ? navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.toque?.tipo) fn(e.data.toque) }) : C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationActionPerformed' }, e => { const d = e?.notification?.data; if (d?.tipo) fn(d) }) && C.nativeCallback('LocalNotifications', 'addListener', { eventName: 'localNotificationActionPerformed' }, e => { const d = e?.notification?.extra; if (d?.tipo) fn(d) });
+// No iPhone, o toque também fica guardado pela parte nativa: vale quando o app estava fechado e o aviso do plugin não chega (aplicativo/preparar.mjs)
+const PF = (m, o) => C.nativePromise('Preferences', m, o); let tocouEm = 0;
+export const toqueGuardado = async fn => { if (!IOS) return; try { const v = (await PF('get', { key: 'toque' })).value; if (!v) return; await PF('remove', { key: 'toque' }); const d = JSON.parse(v); if (d.tipo && d.em > tocouEm + 1500 && Date.now() - d.em < 60000) { tocouEm = d.em; fn(d) } } catch { } }; // montagens antigas não têm este plugin
+export const aoTocar = fn => !NATIVO ? navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.toque?.tipo) fn(e.data.toque) }) : C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationActionPerformed' }, e => { const d = e?.notification?.data; if (d?.tipo && Date.now() - tocouEm > 1500) { tocouEm = Date.now(); fn(d) } }) && C.nativeCallback('LocalNotifications', 'addListener', { eventName: 'localNotificationActionPerformed' }, e => { const d = e?.notification?.extra; if (d?.tipo) fn(d) });
 // ---- Atualização do app. O site novo é baixado em segundo plano, conferido pelo SHA-256 e entra na próxima abertura; se não abrir direito, o app volta sozinho para a versão que veio nele
 const LU = (m, o = {}) => C.nativePromise('LiveUpdate', m, o), RELEASES = 'https://github.com/rfcalderaro/livecity/releases/';
 export const appPronto = () => LU('ready').catch(() => { });

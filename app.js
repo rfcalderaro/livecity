@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=98';
-import * as F from './vendor/firebase.js?v=98';
+import cfg from './firebase-config.js?v=99';
+import * as F from './vendor/firebase.js?v=99';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=98';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=98';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=98';
-import { achar, existe } from './opcoes-lugar.js?v=98';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=98';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=98';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=98';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=98';
-import { cena } from './cenas.js?v=98';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=98';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=98';
-import { REDES, OK, usuario } from './redes.js?v=98';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=98';
+import { improprio, temLink } from './moderacao.js?v=99';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=99';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=99';
+import { achar, existe } from './opcoes-lugar.js?v=99';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=99';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=99';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=99';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=99';
+import { cena } from './cenas.js?v=99';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=99';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=99';
+import { REDES, OK, usuario } from './redes.js?v=99';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=99';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -610,9 +610,11 @@ function telaNotifWeb() {
   return [p(T('Receba o SOS da família, mensagens, pedidos de amizade, chegadas em casa e Drops dos amigos neste aparelho.')), ...erroNotif(), Object.assign(botao('nligar', ligandoN ? T('Ligando…') : T('Ligar notificações'), () => { ligarNotif(true); pintar() }), { disabled: ligandoN })];
 }
 // Tocar na notificação abre o assunto, assim que os dados da conta chegam
+const fimToque = () => { toqueN = null; guarda.set('lc_toque', null) }, tocou = d => { toqueN = { tipo: String(d.tipo), de: String(d.de || ''), em: Date.now() }; guarda.set('lc_toque', JSON.stringify(toqueN)); abrirToque() }; // guardado: se o app recarregar no meio, o toque não se perde
+if (NATIVO && !toqueN) try { toqueN = JSON.parse(guarda.get('lc_toque') || 'null') } catch { }
 function abrirToque() {
-  const t = toqueN; if (!t || !user || !temNome() || pede() || Date.now() - t.em > 20000) return; const a = amizades.get(t.de); if (t.tipo == 'cupom') { if (lojas.has(t.de)) { toqueN = null; irLoja(t.de) } return } if (t.tipo == 'pedido' ? !a : t.tipo == 'membro' ? !cad?.nasc : t.tipo == 'perto' ? !pessoa(t.de) : t.tipo == 'msg' ? !falaCom(t.de) : a?.status != 'aceita' || t.tipo == 'sos' && !sosDe(t.de) || t.tipo == 'drop' && !leuP || t.tipo == 'mural' && !(todosP && meP)) return;
-  toqueN = null; if (t.tipo == 'membro') return void (souCriador() ? abrirPainel() : 0); const dT = t.tipo == 'drop' && dropsNovos().find(a => a.de == t.de), mT = t.tipo == 'mural' && muralNovos().find(x => x.de == t.de); if (dT) marca('lc_dropv_' + user.uid, dT.em); if (mT) marca('lc_murv_' + user.uid, quando(mT.em)); if (t.tipo == 'status') verStatus(statusNovos().filter(u => u == t.de));
+  const t = toqueN; if (!t || !user || !temNome() || pede() || Date.now() - t.em > 60000) return; const a = amizades.get(t.de); if (t.tipo == 'cupom') { if (lojas.has(t.de)) { fimToque(); irLoja(t.de) } return } if (t.tipo == 'pedido' ? !a : t.tipo == 'membro' ? !cad?.nasc : t.tipo == 'perto' ? !pessoa(t.de) : t.tipo == 'msg' ? !falaCom(t.de) : a?.status != 'aceita' || t.tipo == 'sos' && !sosDe(t.de) || t.tipo == 'drop' && !leuP || t.tipo == 'mural' && !(todosP && meP)) return;
+  fimToque(); if (t.tipo == 'membro') return void (souCriador() ? abrirPainel() : 0); const dT = t.tipo == 'drop' && dropsNovos().find(a => a.de == t.de), mT = t.tipo == 'mural' && muralNovos().find(x => x.de == t.de); if (dT) marca('lc_dropv_' + user.uid, dT.em); if (mT) marca('lc_murv_' + user.uid, quando(mT.em)); if (t.tipo == 'status') verStatus(statusNovos().filter(u => u == t.de));
   t.tipo == 'msg' ? irConv(t.de) : t.tipo == 'pedido' ? ir('avisos') : t.tipo == 'sos' ? verSos(t.de) : t.tipo == 'drop' && dropsAmigos().some(a => a.de == t.de) ? abrirPlaca(dropsAmigos().find(a => a.de == t.de).id) : t.tipo == 'mural' && muralAmigos().some(x => x.de == t.de) ? irPost(muralAmigos().find(x => x.de == t.de).id) : abrir(t.de);
 }
 
@@ -631,7 +633,7 @@ async function verVersao() {
 }
 const atualizar = () => versao?.tipo == 'pronta' ? reabrir().catch(falha) : versao?.tipo == 'apk' ? baixarApp() : verVersao();
 if (NATIVO) document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { escondeuV = Date.now(); return } if (versao?.tipo == 'pronta' && !tela && Date.now() - escondeuV > 30000) return atualizar(); if (Date.now() - viuV > 18e5) verVersao();
+  if (document.hidden) { escondeuV = Date.now(); return } if (versao?.tipo == 'pronta' && !tela && Date.now() - escondeuV > 30000) return void setTimeout(() => { if (!tela && !toqueN && !document.hidden) atualizar() }, 2000); /* espera: quem voltou tocando em um aviso vai para o assunto dele */ if (Date.now() - viuV > 18e5) verVersao();
 });
 
 // ---- Conversas entre amigos
@@ -2482,7 +2484,7 @@ setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); carr
 if (guarda.get('lc_gps')) gps();
 pintar();
 if (NATIVO) { appPronto(); verCelular(); setTimeout(verVersao, 4000) }
-try { aoTocar(d => { toqueN = { ...d, em: Date.now() }; abrirToque() }); if (NATIVO) aoChegar(d => d.tipo == 'msg' && arquivada(d.de) || !document.hidden && (d.tipo == 'msg' && tela == 'conversa' && convA == d.de || ['drop', 'status', 'mural'].includes(d.tipo) && !tela)) } catch (e) { console.warn(e) }
+try { aoTocar(tocou); toqueGuardado(tocou); if (IOS) document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => toqueGuardado(tocou), 400) }); if (NATIVO) aoChegar(d => d.tipo == 'msg' && arquivada(d.de) || !document.hidden && (d.tipo == 'msg' && tela == 'conversa' && convA == d.de || ['drop', 'status', 'mural'].includes(d.tipo) && !tela)) } catch (e) { console.warn(e) }
 if (cfg) {
   const app = F.initializeApp(cfg); auth = IOS ? F.initializeAuth(app, { persistence: F.indexedDBLocalPersistence }) : F.getAuth(app); // no iPhone o getAuth fica esperando uma janela que não existe dentro do app
   db = F.getFirestore(app);

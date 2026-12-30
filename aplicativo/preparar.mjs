@@ -71,7 +71,43 @@ if (process.argv[2] == 'www') {
   todas(pbx, 'TARGETED_DEVICE_FAMILY = "1,2"', 'TARGETED_DEVICE_FAMILY = 1'); todas(pbx, 'CURRENT_PROJECT_VERSION = 1;', `CURRENT_PROJECT_VERSION = ${process.env.GITHUB_RUN_NUMBER || 1};`);
   troca(pbx, 'developmentRegion = en;', 'developmentRegion = "pt-BR";'); troca(pbx, '\t\t\t\ten,\n\t\t\t\tBase,', '\t\t\t\ten,\n\t\t\t\t"pt-BR",\n\t\t\t\tBase,');
   // notificações: o iPhone entrega o endereço do aparelho ao Firebase
-  troca(join(app, 'AppDelegate.swift'), 'import Capacitor\n', 'import Capacitor\nimport FirebaseMessagingPlugin\n');
+  troca(join(app, 'AppDelegate.swift'), 'import Capacitor\n', 'import Capacitor\nimport FirebaseMessagingPlugin\nimport UserNotifications\n');
+  // toque na notificação: com o app fechado, o iPhone entrega o toque antes de o Capacitor estar pronto e ele se perderia. Fica guardado para o site ler (plugin Preferences, chave "toque")
+  troca(join(app, 'AppDelegate.swift'), 'class AppDelegate: NSObject', `final class Toques: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = Toques()
+    private weak var seguinte: UNUserNotificationCenterDelegate?
+
+    func entrar() {
+        let centro = UNUserNotificationCenter.current()
+        if centro.delegate === self { return }
+        seguinte = centro.delegate
+        centro.delegate = self
+    }
+
+    func guardar(_ resposta: UNNotificationResponse) {
+        let dados = resposta.notification.request.content.userInfo
+        guard resposta.actionIdentifier == UNNotificationDefaultActionIdentifier, let tipo = dados["tipo"] as? String else { return }
+        let toque: [String: Any] = ["tipo": tipo, "de": dados["de"] as? String ?? "", "em": Int(Date().timeIntervalSince1970 * 1000)]
+        guard let json = try? JSONSerialization.data(withJSONObject: toque) else { return }
+        UserDefaults.standard.set(String(data: json, encoding: .utf8), forKey: "CapacitorStorage.toque")
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if seguinte?.userNotificationCenter?(center, willPresent: notification, withCompletionHandler: completionHandler) == nil { completionHandler([]) }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        guardar(response)
+        if seguinte?.userNotificationCenter?(center, didReceive: response, withCompletionHandler: completionHandler) == nil { completionHandler() }
+    }
+}
+
+class AppDelegate: NSObject`);
+  troca(join(app, 'AppDelegate.swift'), '        return true\n', `        Toques.shared.entrar()
+        // o Capacitor assume os avisos ao abrir; aqui voltamos para a frente e repassamos tudo a ele
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in Toques.shared.entrar() }
+        return true\n`);
+  troca(join(app, 'AppDelegate.swift'), '        let configuration = UISceneConfiguration', '        if let resposta = options.notificationResponse { Toques.shared.guardar(resposta) }\n        let configuration = UISceneConfiguration');
   troca(join(app, 'AppDelegate.swift'), '    func application(\n        _ application: UIApplication,\n        configurationForConnecting', `    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
     }

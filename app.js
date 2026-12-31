@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=109';
-import * as F from './vendor/firebase.js?v=109';
+import cfg from './firebase-config.js?v=110';
+import * as F from './vendor/firebase.js?v=110';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=109';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=109';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=109';
-import { achar, existe } from './opcoes-lugar.js?v=109';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=109';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=109';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=109';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=109';
-import { cena } from './cenas.js?v=109';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=109';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=109';
-import { REDES, OK, usuario } from './redes.js?v=109';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=109';
+import { improprio, temLink } from './moderacao.js?v=110';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=110';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=110';
+import { achar, existe } from './opcoes-lugar.js?v=110';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=110';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=110';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=110';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=110';
+import { cena } from './cenas.js?v=110';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=110';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=110';
+import { REDES, OK, usuario } from './redes.js?v=110';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=110';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -278,17 +278,30 @@ const resgatar = ([op, , valor]) => tentar(async () => {
   if (enviando) return; enviando = true; pintar();
   try { await F.setDoc(F.doc(db, 'carteiras', user.uid), { ...carteira, saldo: carteira.saldo + valor, ...DIARIA[op] ? { [DIARIA[op]]: hoje() } : { feitas: [...carteira.feitas, op] }, op, ref: op == 'amigo' ? amigos()[0] : op == 'comunidade' ? minhasC[0].com : '' }) } finally { enviando = false }
 });
-// ---- Comprar rubis: só no site e só pelo rubi do mapa. Nos apps, a Apple e o Google exigem a compra deles, que ainda não existe aqui; por isso lá nada aparece
+// ---- Comprar rubis, só pelo rubi do mapa. No site, pelo Mercado Pago; nos apps, pela Apple e pelo Google, que não aceitam outro pagamento lá dentro
 let compraR = false, pacotesR = null, compraA = null; // compraA: { r, n } da última compra
-async function pedirRubis(rota, dados = {}) { const r = await fetch(AVISOS + '/rubis' + rota, { method: 'POST', headers: { authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify(dados) }); if (!r.ok) throw Error('rubis ' + r.status); return r.json() }
-const irRubis = () => { ir('rubis'); if (NATIVO || !AVISOS || !cad?.nasc) return; compraR = true; pintar(); if (!pacotesR) pedirRubis('').then(x => { pacotesR = (x.pacotes || []).filter(p => p.n > 0 && p.v > 0); pintar() }).catch(e => console.warn(e)) };
+let contaLoja = '';
+async function pedirRubis(rota, dados = {}) { if (NATIVO) { const r = await pedidoHttp(AVISOS + '/rubis' + rota, await user.getIdToken(), dados); if (r.status != 200) throw Error('rubis ' + r.status); return typeof r.data == 'string' ? JSON.parse(r.data) : r.data } const r = await fetch(AVISOS + '/rubis' + rota, { method: 'POST', headers: { authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify(dados) }); if (!r.ok) throw Error('rubis ' + r.status); return r.json() }
+const irRubis = () => { ir('rubis'); if (NATIVO && !LOJA || !AVISOS || !cad?.nasc) return; compraR = true; pintar(); if (LOJA) comprasSoltas(); if (!pacotesR?.length) (LOJA ? pacotesLoja() : pedirRubis('').then(x => (x.pacotes || []).filter(p => p.n > 0 && p.v > 0))).then(l => { pacotesR = l; pintar() }).catch(e => console.warn(e)) };
+// Nos apps, só aparece o que a loja do celular oferece, com o preço que ela cobra
+async function pacotesLoja() {
+  const x = await pedirRubis('', { loja: LOJA }); if (!x.loja || !x.conta) return []; contaLoja = x.conta;
+  return (await produtosLoja([10, 50, 100, 500].map(n => 'rubis_' + n))).map(p => ({ id: 'r' + p.identifier.slice(6), pid: p.identifier, n: +p.identifier.slice(6), v: p.price, preco: p.priceString })).filter(p => p.n > 0 && p.v > 0).sort((a, b) => a.n - b.n);
+}
+// Leva a compra ao servidor e só depois a encerra na loja. Se algo falhar no meio, ela volta na próxima vez que o app abrir
+async function entregarCompra(t) { const x = await pedirRubis('/' + LOJA, LOJA == 'apple' ? { jws: t.jwsRepresentation } : { token: t.purchaseToken }); if (['paga', 'ja', 'teste', 'devolvida'].includes(x.r)) await encerrarCompra(t).catch(e => console.warn(e)); return x }
+let soltasR = false; async function comprasSoltas() { if (!LOJA || soltasR || enviando || !user) return null; soltasR = true; let u = null; try { for (const t of await comprasAbertas()) { const x = await entregarCompra(t); if (x.r == 'paga') u = u ? { r: 'paga', n: u.n + x.n } : x } } catch (e) { console.warn(e) } finally { soltasR = false } return u }
+const comprarNaLoja = p => unica(async () => {
+  let t; try { t = await comprarLoja(p.pid, contaLoja) } catch (e) { const m = `${e?.code} ${e?.message}`; if (/cancel/i.test(m)) return; if (/pending/i.test(m)) { compraA = { r: 'esperando' }; return ir('compra') } console.warn(e); erro = T('Não deu para abrir o pagamento. Tente de novo.'); return }
+  compraA = null; vendoC = true; ir('compra'); try { compraA = await entregarCompra(t); if (compraA.r == 'ja') compraA.r = 'paga' } catch (e) { console.warn(e); compraA = { r: 'erro' } } finally { vendoC = false }
+});
 const precoR = v => 'R$ ' + (v / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 const comprarR = p => unica(async () => { let c; try { c = await pedirRubis('/comprar', { p: p.id }) } catch (e) { console.warn(e); erro = T('Não deu para abrir o pagamento. Tente de novo.'); return } if (!/^https:\/\/[\w.-]*mercadopago\.com(\.br)?\//.test(c.url)) return; guarda.set('lc_compra', c.id); location.href = c.url });
 const menosR = p => Math.round(100 - p.v / p.n / (pacotesR[0].v / pacotesR[0].n) * 100); // desconto real sobre o preço do menor pacote
-const lojinha = () => !compraR || !pacotesR?.length ? [] : [h3L(T('Comprar rubis')), el('div', { className: 'pacotes' }, ...pacotesR.map(p => el('button', { id: 'pk' + p.id, className: 'pacote', disabled: enviando, onclick: comprarR(p) }, el('i', { className: 'gema' }), el('b', { textContent: p.n }), el('span', { textContent: precoR(p.v) }), ...menosR(p) > 4 ? [el('em', { textContent: `-${menosR(p)}%` })] : []))), p(T('Pix ou cartão, pelo Mercado Pago. Você pode desistir em até 7 dias.'), 'dica'), h3L(T('Ganhar de graça'))];
-let vendoC = false; const verCompra = async () => { const id = guarda.get('lc_compra'); if (!id || vendoC || !user) return; vendoC = true; try { const x = await pedirRubis('/ver', { id }); compraA = x; if (x.r != 'esperando') guarda.set('lc_compra', null) } catch (e) { console.warn(e); compraA = { r: 'erro' }; if (/404/.test(e.message)) guarda.set('lc_compra', null) } finally { vendoC = false; pintar() } };
+const lojinha = () => !compraR || !pacotesR?.length ? [] : [h3L(T('Comprar rubis')), el('div', { className: 'pacotes' }, ...pacotesR.map(p => el('button', { id: 'pk' + p.id, className: 'pacote', disabled: enviando, onclick: LOJA ? comprarNaLoja(p) : comprarR(p) }, el('i', { className: 'gema' }), el('b', { textContent: p.n }), el('span', { textContent: p.preco || precoR(p.v) }), ...menosR(p) > 4 ? [el('em', { textContent: `-${menosR(p)}%` })] : []))), p(LOJA == 'apple' ? T('Pagamento pela App Store.') : LOJA ? T('Pagamento pela Google Play.') : T('Pix ou cartão, pelo Mercado Pago. Você pode desistir em até 7 dias.'), 'dica'), h3L(T('Ganhar de graça'))];
+let vendoC = false; const verCompra = async () => { if (LOJA) { if (vendoC) return; vendoC = true; pintar(); const x = await comprasSoltas(); vendoC = false; if (x) compraA = x; return pintar() } const id = guarda.get('lc_compra'); if (!id || vendoC || !user) return; vendoC = true; try { const x = await pedirRubis('/ver', { id }); compraA = x; if (x.r != 'esperando') guarda.set('lc_compra', null) } catch (e) { console.warn(e); compraA = { r: 'erro' }; if (/404/.test(e.message)) guarda.set('lc_compra', null) } finally { vendoC = false; pintar() } };
 // Ao voltar do pagamento, mostra o resultado; se a pessoa fechou a página, confere sozinho na próxima vez que abrir
-let viuCpr = false; function abrirCompra() { if (viuCpr || NATIVO || !AVISOS || !guarda.get('lc_compra') || !user || !temNome() || pede() || tela) return; viuCpr = true; const abre = voltouC; if (abre) { voltouC = false; ir('compra') } verCompra().then(() => { if (!abre && !tela && compraA?.r == 'paga') ir('compra') }) }
+let viuCpr = false; function abrirCompra() { if (viuCpr || NATIVO && !LOJA || !AVISOS || !LOJA && !guarda.get('lc_compra') || !user || !temNome() || pede() || tela) return; viuCpr = true; if (LOJA) return void comprasSoltas().then(x => { if (x && !tela) { compraA = x; ir('compra') } }); const abre = voltouC; if (abre) { voltouC = false; ir('compra') } verCompra().then(() => { if (!abre && !tela && compraA?.r == 'paga') ir('compra') }) }
 // ---- Plaquinhas no mapa: 6 horas, ou 12 para lojas, uma por pessoa, 1 rubi, com mensagem ou conversa em grupo
 const HORA = 3600000, DENUNCIAS = 3, DESDE = 1798658129309; // Drop de antes de DESDE foi publicado com a promessa de 1 hora
 function limpaPlaca(d) {
@@ -2252,6 +2265,7 @@ const TELAS = {
   })]],
   compra: () => { const c = compraA; return !c || vendoC ? [cab(T('Seu pagamento')), p(T('Conferindo…'))] : c.r == 'paga' ? [cab(T('Pagamento recebido!')), el('div', { className: 'ganhou' }, el('i', { className: 'gema' }), el('b', { textContent: '+' + c.n })), p(T`Você tem ${conta(carteira?.saldo ?? 0, T('rubi'), T('rubis'))}.`), botao('cpok', T('Ver o mapa'), () => ir(''))]
     : c.r == 'esperando' ? [cab(T('Esperando o pagamento')), p(T('Pagou agora? Pode levar alguns segundos. Se fechar, os rubis entram sozinhos.')), botao('cpver', T('Já paguei, conferir'), verCompra), botao('cpdep', T('Depois'), () => ir(''), 'sec')]
+    : c.r == 'teste' || c.r == 'outra' ? [cab(T('Seu pagamento')), p(c.r == 'teste' ? T('Foi uma compra de teste: nada foi cobrado e os rubis não entram.') : T('Esta compra é de outra conta do LiveCity. Entre com ela para receber os rubis.')), botao('cpok', T('Ver o mapa'), () => ir(''))]
     : c.r == 'erro' ? [cab(T('Seu pagamento')), p(T('Não deu para conferir agora. Se você pagou, os rubis entram sozinhos.')), botao('cpver', T('Tentar de novo'), verCompra)] : [cab(T('Pagamento não concluído')), p(c.r == 'devolvida' ? T('O valor foi devolvido.') : T('Nada foi cobrado. Você pode tentar de novo.')), botao('cpok', T('Ver o mapa'), () => ir(''))] },
   alerta: () => {
     const s = carteira?.saldo ?? 0, it = [cab(T('Deixar um Drop'), rascA?.tipo == 'topa' ? T('Fica no mapa até o encontro') : T`Fica ${rascA ? tempoR() : tempoMin()} horas no mapa`), ...meuDrop() ? [p(T`Este entra no lugar do seu Drop atual: “${meuDrop().titulo}”.`)] : []];

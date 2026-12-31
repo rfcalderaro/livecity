@@ -4,7 +4,7 @@
 const MAX = 5; // selfies recusadas por conta
 const base = env => ({
   site: env.SITE || 'https://rfcalderaro.github.io', app: env.APP || 'https://rfcalderaro.github.io/livecity/', didit: env.DIDIT || 'https://verification.didit.me',
-  banco: env.BANCO || 'https://firestore.googleapis.com', chaves: env.CHAVES || 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com', fcm: env.FCM || 'https://fcm.googleapis.com', entrada: env.ENTRADA || 'https://oauth2.googleapis.com/token', mp: env.MP || 'https://api.mercadopago.com',
+  banco: env.BANCO || 'https://firestore.googleapis.com', chaves: env.CHAVES || 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com', fcm: env.FCM || 'https://fcm.googleapis.com', play: env.PLAY || 'https://androidpublisher.googleapis.com', entrada: env.ENTRADA || 'https://oauth2.googleapis.com/token', mp: env.MP || 'https://api.mercadopago.com',
 });
 class Falha extends Error { constructor(status, codigo) { super(codigo); this.status = status } }
 const b64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), para64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -27,7 +27,7 @@ async function pessoa(req, env) {
 let passe = null, passeAte = 0;
 async function entrar(env) {
   if (passe && Date.now() < passeAte) return passe; const c = conta(env), t = Math.floor(Date.now() / 1000);
-  const corpo = para64(texto('{"alg":"RS256","typ":"JWT"}')) + '.' + para64(texto(JSON.stringify({ iss: c.client_email, scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 3600 })));
+  const corpo = para64(texto('{"alg":"RS256","typ":"JWT"}')) + '.' + para64(texto(JSON.stringify({ iss: c.client_email, scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/androidpublisher', aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 3600 })));
   let chave; try { chave = await crypto.subtle.importKey('pkcs8', b64(c.private_key.replace(/-----[^-]+-----|\s/g, '')), RS, false, ['sign']) } catch { throw new Falha(500, 'firebase') }
   const r = await fetch(base(env).entrada, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: corpo + '.' + para64(await crypto.subtle.sign(RS, chave, texto(corpo))) }) });
   if (!r.ok) throw new Falha(502, 'firebase'); passe = (await r.json()).access_token; passeAte = Date.now() + 3e6; return passe;
@@ -159,7 +159,7 @@ const push = async (env, message, so) => fetch(`${base(env).fcm}/v1/projects/${c
 const PACOTES = { r10: [10, 998], r50: [50, 4499], r100: [100, 8999], r500: [500, 39999] };
 const mpT = env => (env.MP_TOKEN || '').trim();
 const mp = (env, metodo, caminho, dados, idem) => fetch(base(env).mp + caminho, { method: metodo, headers: { authorization: 'Bearer ' + mpT(env), 'content-type': 'application/json', ...idem ? { 'x-idempotency-key': idem } : {} }, ...dados ? { body: JSON.stringify(dados) } : {} });
-const pacotes = async (uid, env) => ({ pacotes: mpT(env) ? Object.entries(PACOTES).map(([id, [n, v]]) => ({ id, n, v })) : [] });
+const pacotes = async (uid, env, x) => ({ pacotes: mpT(env) ? Object.entries(PACOTES).map(([id, [n, v]]) => ({ id, n, v })) : [], loja: x.loja == 'apple' || x.loja == 'google' && await playOk(env), conta: x.loja ? await marca(uid) : '' });
 async function comprar(uid, env, x, ctx, origem) {
   const pc = Object.hasOwn(PACOTES, x.p) && PACOTES[x.p]; if (!pc) throw new Falha(400, 'pacote'); if (!mpT(env)) throw new Falha(503, 'desligado');
   const [cad, cart] = await docs(env, 'cadastro/' + uid, 'carteiras/' + uid); if (!(cad?.nasc > 0) || cad.menor || !cart) throw new Falha(400, 'cadastro');
@@ -193,6 +193,74 @@ async function avisoMp(req, env) {
   const r = await mp(env, 'GET', '/v1/payments/' + id); if (r.status == 404) return; if (!r.ok) throw new Falha(502, 'mercadopago'); await acertar(env, await r.json());
 }
 
+// ---- Rubis comprados dentro dos apps: a Apple e o Google cobram, e aqui se confere a compra antes de creditar. Cada compra vale uma vez, só para a conta que comprou
+const APP = 'br.livecity.app', LOJA = { rubis_10: 10, rubis_50: 50, rubis_100: 100, rubis_500: 500 };
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), sha = async t => hex(await crypto.subtle.digest('SHA-256', typeof t == 'string' ? texto(t) : t));
+// A compra feita no app leva este código, e assim ninguém usa a compra de outra pessoa
+const marca = async uid => (await sha('livecity:' + uid)).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*/, '$1-$2-$3-$4-$5');
+async function creditar(env, id, uid, n, de, vaga) {
+  const [ja, cart] = await docs(env, 'pagamentos/' + id, 'carteiras/' + uid); if (ja) return ja.uid == uid ? { r: 'ja', n } : { r: 'outra' }; if (!cart) throw new Falha(400, 'cadastro');
+  try { await mexerLoja(env, 'pagamentos', id, uid, n, de, vaga) } catch (e) { const [d] = await docs(env, 'pagamentos/' + id); if (d?.uid != uid) throw e; return { r: 'ja', n } } return { r: 'paga', n };
+}
+async function mexerLoja(env, col, id, uid, n, de, vaga) {
+  const nome = k => raiz(env) + '/' + k, campos = Object.fromEntries(Object.entries({ compra: de, uid, n: Math.abs(n), em: new Date() }).map(([k, v]) => [k, paraF(v)]));
+  await cru(env, ':commit', { writes: [{ update: { name: nome(`${col}/${id}`), fields: campos }, currentDocument: { exists: false } }, ...vaga ? [{ update: { name: nome(vaga), fields: { uid: paraF(uid), em: paraF(new Date()) } }, currentDocument: { exists: false } }] : [], { transform: { document: nome('carteiras/' + uid), fieldTransforms: [{ fieldPath: 'saldo', increment: { integerValue: String(n) } }] }, currentDocument: { exists: true } }] });
+}
+async function devolver(env, id, de) { const [p, v] = await docs(env, 'pagamentos/' + id, 'estornos/' + id); if (p && !v) await mexerLoja(env, 'estornos', id, p.uid, -p.n, de) }
+// Compra de teste não custa nada: vale para o criador e, para os outros, só 3 vezes (é assim que a Apple e o Google experimentam a compra antes de aprovar o app; só quem o criador convida para testar consegue fazer)
+async function credTeste(env, id, uid, n) {
+  const [c, ja, ...v] = await docs(env, 'criador/unico', 'pagamentos/' + id, ...[1, 2, 3].map(i => `pagamentos/teste_${uid}_${i}`)); if (ja || c?.uid == uid) return creditar(env, id, uid, n, 'teste');
+  const i = v.findIndex(x => !x); return i < 0 ? { r: 'teste' } : creditar(env, id, uid, n, 'teste', `pagamentos/teste_${uid}_${i + 1}`);
+}
+
+// Apple: a compra vem assinada. Confere os certificados até a raiz da Apple, sem precisar de chave nenhuma
+const RAIZ = '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179'; // Apple Root CA - G3, publicada em support.apple.com/149945
+function der(b, i = 0) { let n = b[i + 1], j = i + 2; if (n > 127) { let k = n & 127; for (n = 0; k--;) n = n * 256 + b[j++] } if (!(j + n <= b.length)) throw Error('der'); return { t: b[i], c: b.subarray(j, j + n), tudo: b.subarray(i, j + n), fim: j + n } }
+const filhos = b => { const l = []; for (let i = 0; i < b.length;) { const x = der(b, i); l.push(x); i = x.fim } return l };
+const dataDer = x => { const t = new TextDecoder().decode(x.c), a = x.t == 23 ? (t < '5' ? '20' : '19') + t : t; return Date.UTC(+a.slice(0, 4), +a.slice(4, 6) - 1, +a.slice(6, 8), +a.slice(8, 10), +a.slice(10, 12), +a.slice(12, 14)) };
+function certificado(b) {
+  const [tbs, alg, ass] = filhos(der(b).c), f = filhos(tbs.c).filter(x => x.t != 0xa0), ext = f.find(x => x.t == 0xa3), curva = hex(filhos(filhos(f[5].c)[0].c)[1].c);
+  return { tbs: tbs.tudo, hash: { '2a8648ce3d040302': 'SHA-256', '2a8648ce3d040303': 'SHA-384' }[hex(filhos(alg.c)[0].c)], ass: ass.c.subarray(1), emissor: hex(f[2].c), dono: hex(f[4].c), de: dataDer(filhos(f[3].c)[0]), ate: dataDer(filhos(f[3].c)[1]), chave: f[5].tudo, curva: { '2a8648ce3d030107': 'P-256', '2b81040022': 'P-384' }[curva], ext: ext ? filhos(filhos(ext.c)[0].c).map(e => hex(filhos(e.c)[0].c)) : [] };
+}
+const chaveEC = c => crypto.subtle.importKey('spki', c.chave, { name: 'ECDSA', namedCurve: c.curva }, false, ['verify']);
+async function assinou(pai, filho) {
+  const t = pai.curva == 'P-384' ? 48 : 32, rs = filhos(der(filho.ass).c).map(x => { const v = x.c[0] ? x.c : x.c.subarray(1), o = new Uint8Array(t); if (v.length > t) throw Error('rs'); o.set(v, t - v.length); return o }), a = new Uint8Array(2 * t); a.set(rs[0]); a.set(rs[1], t);
+  return !!filho.hash && filho.emissor == pai.dono && crypto.subtle.verify({ name: 'ECDSA', hash: filho.hash }, await chaveEC(pai), a, filho.tbs);
+}
+async function daApple(env, jws) {
+  try {
+    const [a, b, c] = String(jws).split('.'), cab = ler(a), d = ler(b), x5 = (cab.x5c || []).map(b64); if (cab.alg != 'ES256' || x5.length != 3 || await sha(x5[2]) != (env.RAIZ || RAIZ)) return null;
+    const [folha, meio, raizA] = x5.map(certificado), t = +d.signedDate; if (!(t > 0) || [folha, meio, raizA].some(k => t < k.de || t > k.ate)) return null;
+    if (!folha.ext.includes('2a864886f76364060b01') || !meio.ext.includes('2a864886f76364060201')) return null; // só os certificados que a Apple usa para compras
+    if (!await assinou(raizA, meio) || !await assinou(meio, folha)) return null;
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await chaveEC(folha), b64(c), texto(a + '.' + b)) ? d : null;
+  } catch (e) { console.warn('apple', e.message); return null }
+}
+async function compraApple(uid, env, x) {
+  const d = await daApple(env, x.jws); if (!d) throw new Falha(400, 'assinatura'); const n = Object.hasOwn(LOJA, d.productId) && LOJA[d.productId], id = String(d.transactionId || '');
+  if (d.bundleId != APP || !n || d.type != 'Consumable' || !/^\d{1,30}$/.test(id) || !['Production', 'Sandbox'].includes(d.environment)) throw new Falha(400, 'compra');
+  if (d.appAccountToken && d.appAccountToken.toLowerCase() != await marca(uid)) return { r: 'outra' }; if (d.revocationDate) return { r: 'devolvida' };
+  const q = n * Math.min(10, Math.max(1, d.quantity | 0)); return d.environment == 'Production' ? creditar(env, 'a' + id, uid, q, 'apple') : credTeste(env, 's' + id, uid, q);
+}
+// Aviso da Apple: só interessa a devolução do dinheiro
+async function avisoApple(req, env) {
+  const t = await req.text(), d = t.length < 60000 ? await daApple(env, json(t, {}).signedPayload) : null; if (!d || d.notificationType != 'REFUND' || d.data?.bundleId != APP) return;
+  const c = await daApple(env, d.data.signedTransactionInfo); if (c?.bundleId == APP && /^\d{1,30}$/.test(c.transactionId)) await devolver(env, (c.environment == 'Production' ? 'a' : 's') + c.transactionId, 'apple');
+}
+// Google: pergunta direto à Google Play se a compra foi paga
+const play = async (env, caminho) => fetch(`${base(env).play}/androidpublisher/v3/applications/${APP}/${caminho}`, { headers: { authorization: 'Bearer ' + await entrar(env) } });
+let playEm = 0; async function playOk(env) { if (Date.now() - playEm < 36e5) return true; try { const r = await play(env, 'purchases/voidedpurchases?maxResults=1'); if (r.ok) playEm = Date.now(); return r.ok } catch { return false } }
+const idG = async token => 'g' + (await sha(token)).slice(0, 40);
+async function compraGoogle(uid, env, x, ctx) {
+  if (!/^[\w.-]{20,1500}$/.test(x.token || '')) throw new Falha(400, 'compra'); const r = await play(env, 'purchases/productsv2/tokens/' + x.token); if ([400, 404, 410].includes(r.status)) throw new Falha(400, 'compra'); if (!r.ok) throw new Falha(502, 'google ' + r.status);
+  const d = await r.json(), l = d.productLineItem || [], st = d.purchaseStateContext?.purchaseState; if (st == 'PENDING') return { r: 'esperando' }; if (st != 'PURCHASED') return { r: 'devolvida' };
+  if (d.obfuscatedExternalAccountId && d.obfuscatedExternalAccountId.toLowerCase() != await marca(uid)) return { r: 'outra' };
+  if (!l.length || l.some(i => !Object.hasOwn(LOJA, i.productId))) throw new Falha(400, 'compra'); const n = l.reduce((s, i) => s + LOJA[i.productId] * Math.min(10, Math.max(1, i.productOfferDetails?.quantity | 0)), 0), id = await idG(x.token);
+  ctx?.waitUntil(devolvidasG(env).catch(e => console.warn(e))); return d.testPurchaseContext ? credTeste(env, id, uid, n) : creditar(env, id, uid, n, 'google');
+}
+// Dinheiro devolvido pelo Google nos últimos 30 dias: olha no máximo uma vez por hora
+let devG = 0; async function devolvidasG(env) { if (Date.now() - devG < 36e5) return; devG = Date.now(); const r = await play(env, 'purchases/voidedpurchases?maxResults=100'); if (!r.ok) return; for (const v of ((await r.json()).voidedPurchases || []).slice(0, 12)) if (v.purchaseToken) await devolver(env, await idG(v.purchaseToken), 'google') }
+
 // Abrir o endereço do servidor no navegador mostra o que já está certo, sem mostrar segredo nenhum
 async function situacao(env) {
   const l = [], diz = (ok, t) => l.push((ok ? '✅ ' : '❌ ') + t);
@@ -203,6 +271,7 @@ async function situacao(env) {
   try { const r = env.DIDIT_CHAVE && await didit(env, 'POST', 'session/', { workflow_id: crypto.randomUUID(), vendor_data: 'teste' }), ok = r && r.status == 400; diz(ok, ok ? 'Didit ligada' : 'DIDIT_CHAVE: confira a chave da API' + (r ? ` (${r.status})` : '')) } catch { diz(0, 'A Didit não respondeu') }
   diz(/^[0-9a-f-]{36}$/i.test(fluxo(env)), /^[0-9a-f-]{36}$/i.test(fluxo(env)) ? 'Fluxo informado' : 'DIDIT_FLUXO: cole o Workflow ID'); 
   try { const r = mpT(env) && await mp(env, 'GET', '/users/me'), ok = r && r.ok && (env.TESTE || !mpT(env).startsWith('TEST-')); diz(ok, ok ? 'Mercado Pago ligado: rubis à venda no site' : 'MP_TOKEN: cole o Access Token de produção do Mercado Pago' + (r ? ` (${r.status})` : '')) } catch { diz(0, 'O Mercado Pago não respondeu') }
+  diz(await playOk(env), await playOk(env) ? 'Google Play ligada: rubis à venda no Android' : 'Google Play: falta dar acesso à conta de serviço no Play Console (só para vender rubis no Android)');
   return 'LiveCity, servidor\n\n' + l.join('\n') + '\n';
 }
 export default {
@@ -211,7 +280,8 @@ export default {
     if (req.method == 'OPTIONS') return new Response(null, { status: 204, headers: h });
     if (req.method == 'GET' && u == '/') return new Response(await situacao(env), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
     if (req.method == 'POST' && u == '/mp') try { await avisoMp(req, env); return new Response('ok') } catch (e) { console.error(e); return new Response('', { status: 500 }) } // com erro, o Mercado Pago avisa de novo
-    const fn = req.method == 'POST' && { '/iniciar': iniciar, '/conferir': conferir, '/ligar': ligar, '/desligar': desligar, '/avisar': avisar, '/teste': teste, '/rubis': pacotes, '/rubis/comprar': comprar, '/rubis/ver': verCompra }[u]; if (!fn) return new Response('', { status: 404, headers: h });
-    try { const t = await req.text(), x = t.length < 6000 ? json(t, {}) : {}; return Response.json(await fn(await pessoa(req, env), env, x, ctx, new URL(req.url).origin), { headers: h }) } catch (e) { if (!(e instanceof Falha)) console.error(e); return Response.json({ erro: e instanceof Falha ? e.message : 'servidor' }, { status: e.status || 500, headers: h }) }
+    if (req.method == 'POST' && u == '/apple') try { await avisoApple(req, env); return new Response('ok') } catch (e) { console.error(e); return new Response('', { status: 500 }) }
+    const fn = req.method == 'POST' && { '/iniciar': iniciar, '/conferir': conferir, '/ligar': ligar, '/desligar': desligar, '/avisar': avisar, '/teste': teste, '/rubis': pacotes, '/rubis/comprar': comprar, '/rubis/ver': verCompra, '/rubis/apple': compraApple, '/rubis/google': compraGoogle }[u]; if (!fn) return new Response('', { status: 404, headers: h });
+    try { const t = await req.text(), x = t.length < (u == '/rubis/apple' ? 30000 : 6000) ? json(t, {}) : {}; return Response.json(await fn(await pessoa(req, env), env, x, ctx, new URL(req.url).origin), { headers: h }) } catch (e) { if (!(e instanceof Falha)) console.error(e); return Response.json({ erro: e instanceof Falha ? e.message : 'servidor' }, { status: e.status || 500, headers: h }) }
   },
 };

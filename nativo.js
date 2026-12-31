@@ -1,5 +1,5 @@
 // O que muda quando o LiveCity roda como app de Android ou iPhone (Capacitor). No navegador, NATIVO é falso e só a parte de notificações é usada.
-import { T } from './idioma.js?v=109';
+import { T } from './idioma.js?v=110';
 const C = globalThis.Capacitor;
 export const NATIVO = !!C?.isNativePlatform?.(), IOS = NATIVO && C.getPlatform() == 'ios';
 // O Google não aceita login por janela dentro de um app: a conta é escolhida na tela do próprio celular
@@ -70,6 +70,13 @@ export const avisoLocal = (title, body, extra) => LN('schedule', { notifications
 const PF = (m, o) => C.nativePromise('Preferences', m, o); let tocouEm = 0;
 export const toqueGuardado = async fn => { if (!IOS) return; try { const v = (await PF('get', { key: 'toque' })).value; if (!v) return; await PF('remove', { key: 'toque' }); const d = JSON.parse(v); if (d.tipo && d.em > tocouEm + 1500 && Date.now() - d.em < 60000) { tocouEm = d.em; fn(d) } } catch { } }; // montagens antigas não têm este plugin
 export const aoTocar = fn => !NATIVO ? navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.toque?.tipo) fn(e.data.toque) }) : C.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationActionPerformed' }, e => { const d = e?.notification?.data; if (d?.tipo && Date.now() - tocouEm > 1500) { tocouEm = Date.now(); fn(d) } }) && C.nativeCallback('LocalNotifications', 'addListener', { eventName: 'localNotificationActionPerformed' }, e => { const d = e?.notification?.extra; if (d?.tipo) fn(d) });
+// ---- Rubis comprados no app. Montagens antigas não têm este plugin: nelas LOJA fica vazio e nada aparece. A compra só é encerrada depois que o servidor credita; até lá, a loja a devolve em comprasAbertas
+export const LOJA = NATIVO && C.PluginHeaders?.some(h => h.name == 'NativePurchases') ? IOS ? 'apple' : 'google' : '';
+const NP = (m, o = {}) => C.nativePromise('NativePurchases', m, o);
+export const produtosLoja = async ids => (await NP('getProducts', { productIdentifiers: ids, productType: 'inapp' })).products || [];
+export const comprarLoja = (id, conta) => NP('purchaseProduct', { productIdentifier: id, productType: 'inapp', quantity: 1, isConsumable: true, autoAcknowledgePurchases: false, appAccountToken: conta });
+export const comprasAbertas = async () => ((await NP('getUnfinishedTransactions')).transactions || []).filter(t => /^rubis_/.test(t.productIdentifier));
+export const encerrarCompra = t => IOS ? NP('finishTransaction', { transactionId: t.transactionId }) : NP('consumePurchase', { purchaseToken: t.purchaseToken });
 // ---- Atualização do app. O site novo é baixado em segundo plano, conferido pelo SHA-256 e entra na próxima abertura; se não abrir direito, o app volta sozinho para a versão que veio nele
 const LU = (m, o = {}) => C.nativePromise('LiveUpdate', m, o), RELEASES = 'https://github.com/rfcalderaro/livecity/releases/';
 export const appPronto = () => LU('ready').catch(() => { });

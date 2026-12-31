@@ -18,6 +18,9 @@
       "autoBlockRolledBackBundles": true,
       "autoDeleteBundles": true
     },
+    "NativePurchases": {
+      "autoFinishTransactions": false
+    },
     "FirebaseMessaging": {
       "presentationOptions": []
     }

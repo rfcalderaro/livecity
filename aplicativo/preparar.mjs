@@ -68,7 +68,7 @@ if (process.argv[2] == 'www') {
   poe(join(app, 'InfoPlist.xcstrings'), JSON.stringify({ sourceLanguage: 'pt-BR', version: '1.0', strings: Object.fromEntries(Object.entries(motivos).map(([k, [pt, en]]) => [k, { extractionState: 'manual', localizations: Object.fromEntries([['pt-BR', pt], ['en', en]].map(([l, value]) => [l, { stringUnit: { state: 'translated', value } }])) }])) }, null, 2));
   recurso('InfoPlist.xcstrings', 'text.json.xcstrings', 1);
   // só iPhone por enquanto; cada montagem tem um número maior
-  todas(pbx, 'TARGETED_DEVICE_FAMILY = "1,2"', 'TARGETED_DEVICE_FAMILY = 1'); todas(pbx, 'CURRENT_PROJECT_VERSION = 1;', `CURRENT_PROJECT_VERSION = ${process.env.GITHUB_RUN_NUMBER || 1};`);
+  todas(pbx, 'TARGETED_DEVICE_FAMILY = "1,2"', 'TARGETED_DEVICE_FAMILY = 1'); todas(pbx, 'CURRENT_PROJECT_VERSION = 1;', `CURRENT_PROJECT_VERSION = ${process.env.GITHUB_RUN_NUMBER || 1};`); todas(pbx, 'MARKETING_VERSION = 1.0;', 'MARKETING_VERSION = 1.1;'); // 1.1: rubis à venda pela Apple
   troca(pbx, 'developmentRegion = en;', 'developmentRegion = "pt-BR";'); troca(pbx, '\t\t\t\ten,\n\t\t\t\tBase,', '\t\t\t\ten,\n\t\t\t\t"pt-BR",\n\t\t\t\tBase,');
   // notificações: o iPhone entrega o endereço do aparelho ao Firebase
   troca(join(app, 'AppDelegate.swift'), 'import Capacitor\n', 'import Capacitor\nimport FirebaseMessagingPlugin\nimport UserNotifications\n');

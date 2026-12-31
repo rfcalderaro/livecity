@@ -362,7 +362,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261230h'; }
+    match /versao/{v} { allow get: if v == '20261230i'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -504,15 +504,15 @@ service cloud.firestore {
       allow update: if google() && velha().tipo == 'topa' && me() != velha().de && velha().hora > request.time && velha().denuncias.size() < 3
         && novo().diff(velha()).affectedKeys().hasOnly(['vao'])
         && (!(me() in velha().vao) && velha().vao.size() < velha().vagas && novo().vao == velha().vao.concat([me()]) || me() in velha().vao && novo().vao == velha().vao.removeAll([me()]));
-      allow delete: if google() && me() == velha().de;
+      allow delete: if google() && me() == velha().de || criador();
 
       // Foto do Drop: gravada junto com ele, não pode ser trocada, e some para os outros 2 horas depois do fim
       match /midia/{m} {
         function drop() { return /databases/$(db)/documents/placas/$(id); }
-        allow get: if google() && (get(drop()).data.de == me() || fimDrop(get(drop()).data) + duration.value(2, 'h') > request.time && get(drop()).data.denuncias.size() < 3);
+        allow get: if criador() || google() && (get(drop()).data.de == me() || fimDrop(get(drop()).data) + duration.value(2, 'h') > request.time && get(drop()).data.denuncias.size() < 3);
         allow create: if google() && m == 'foto' && !exists(drop()) && getAfter(drop()).data.de == me() && 'img' in getAfter(drop()).data
           && novo().keys().hasOnly(['d']) && novo().d is string && novo().d.size() <= 400000 && novo().d[0:23] == 'data:image/jpeg;base64,';
-        allow delete: if google() && get(drop()).data.de == me();
+        allow delete: if google() && get(drop()).data.de == me() || criador();
       }
       match /falas/{fala} {
         function placa() { return get(/databases/$(db)/documents/placas/$(id)).data; }
@@ -522,7 +522,7 @@ service cloud.firestore {
             || placa().tipo == 'topa' && placa().hora + duration.value(1, 'h') > request.time && (me() == placa().de || me() in placa().vao))
           && novo().keys().hasOnly(['de', 'nome', 'texto', 'em']) && nomeOk(novo().nome)
           && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 200 && limpo(novo().texto);
-        allow delete: if google() && (me() == resource.data.de || me() == placa().de);
+        allow delete: if google() && (me() == resource.data.de || me() == placa().de) || criador();
       }
     }
 
@@ -557,7 +557,7 @@ service cloud.firestore {
         && novo().total == 1 && novo().fechada == false && novo().denuncias == [] && existsAfter(eu())
         && getAfter(/databases/$(db)/documents/nomescom/$(chaveCom(novo().nome))).data.com == c;
       allow update: if google() && (me() != resource.data.dono && denuncia()
-        || me() == resource.data.dono && novo().diff(resource.data).affectedKeys().hasOnly(['fechada']) && novo().fechada == true
+        || (me() == resource.data.dono || criador()) && novo().diff(resource.data).affectedKeys().hasOnly(['fechada']) && novo().fechada == true
         || me() == resource.data.dono && !resource.data.fechada && novo().diff(resource.data).affectedKeys().hasOnly(['foto']) && fotoCom(novo().foto)
         || novo().diff(resource.data).affectedKeys().hasOnly(['total'])
           && (novo().total == resource.data.total + 1 && !resource.data.fechada && !exists(eu()) && existsAfter(eu())
@@ -573,7 +573,7 @@ service cloud.firestore {
         allow update: if google() && (me() != resource.data.de && denuncia()
           || membro(c) && novo().diff(resource.data).affectedKeys().hasOnly(['ult', 'n', 'ur']) && novo().ult == request.time
             && novo().n == resource.data.n + 1 && novo().ur is string && novo().ur.size() == 20 && !exists(resp(novo().ur)) && existsAfter(resp(novo().ur)));
-        allow delete: if google() && (me() == resource.data.de || donoDe(c));
+        allow delete: if google() && (me() == resource.data.de || donoDe(c)) || criador();
 
         match /respostas/{r} {
           allow read: if google();
@@ -582,7 +582,7 @@ service cloud.firestore {
             && novo().em == request.time && novo().denuncias == []
             && getAfter(/databases/$(db)/documents/comunidades/$(c)/topicos/$(t)).data.ur == r;
           allow update: if google() && me() != resource.data.de && denuncia();
-          allow delete: if google() && (me() == resource.data.de || donoDe(c));
+          allow delete: if google() && (me() == resource.data.de || donoDe(c)) || criador();
         }
       }
     }
@@ -635,6 +635,17 @@ service cloud.firestore {
     }
 
     // Suporte: a pessoa manda uma mensagem por hora; quem cuida do app lê no console do Firebase
+    // Denúncias: uma por pessoa e por conteúdo; só o criador lê
+    match /denuncias/{id} {
+      allow read, delete: if google() && me() == resource.data.por || criador();
+      allow create: if google() && novo().por == me() && id.size() <= 200 && id.matches('^' + me() + '_[A-Za-z0-9_-]+$')
+        && novo().keys().hasOnly(['por', 'nome', 'de', 'quem', 'tipo', 'cam', 'motivo', 'obs', 'txt', 'img', 'em']) && nomeOk(novo().nome) && novo().em == request.time
+        && novo().de is string && novo().de.size() <= 128 && novo().de != me() && novo().quem is string && novo().quem.size() <= 60
+        && novo().tipo in ['mural', 'comentario', 'drop', 'fala', 'topico', 'resposta', 'comunidade', 'pessoa', 'conversa', 'loja']
+        && novo().motivo in ['ofensa', 'sexo', 'ameaca', 'golpe', 'menor', 'outro']
+        && novo().cam is string && novo().cam.size() <= 300 && novo().obs is string && novo().obs.size() <= 300
+        && novo().txt is string && novo().txt.size() <= 600 && novo().img is number;
+    }
     match /suporte/{id} {
       allow read, delete: if google() && me() == resource.data.uid || criador();
       allow create: if google() && novo().uid == me() && id == me() + '_' + string(request.time.toMillis() / 3600000)
@@ -665,15 +676,15 @@ service cloud.firestore {
         || mudou().hasOnly(['curtidas']) && era().curtidas.size() < 1000
           && (!(me() in era().curtidas) && novo().curtidas == era().curtidas.concat([me()]) || me() in era().curtidas && novo().curtidas == era().curtidas.removeAll([me()]))
         || mudou().hasOnly(['n', 'ur']) && novo().n == era().n + 1 && novo().ur is string && novo().ur.size() == 20 && !exists(com(novo().ur)) && existsAfter(com(novo().ur)));
-      allow delete: if google() && me() == era().de;
+      allow delete: if google() && me() == era().de || criador();
 
       // A foto é gravada junto com a publicação e não pode ser trocada depois
       match /midia/{m} {
         function post() { return /databases/$(db)/documents/posts/$(id); }
-        allow get: if google() && le(get(post()).data);
+        allow get: if google() && le(get(post()).data) || criador();
         allow create: if google() && m == 'foto' && !exists(post()) && getAfter(post()).data.de == me() && 'img' in getAfter(post()).data
           && novo().keys().hasOnly(['d']) && novo().d is string && novo().d.size() <= 400000 && novo().d[0:23] == 'data:image/jpeg;base64,';
-        allow delete: if google() && get(post()).data.de == me();
+        allow delete: if google() && get(post()).data.de == me() || criador();
       }
       match /comentarios/{c} {
         function post() { return get(/databases/$(db)/documents/posts/$(id)).data; }
@@ -682,7 +693,7 @@ service cloud.firestore {
           && novo().keys().hasOnly(['de', 'nome', 'texto', 'em', 'denuncias']) && textoOk(novo().texto, 1, 300)
           && novo().em == request.time && novo().denuncias == [] && getAfter(/databases/$(db)/documents/posts/$(id)).data.ur == c;
         allow update: if google() && le(post()) && me() != resource.data.de && denuncia();
-        allow delete: if google() && (me() == resource.data.de || me() == post().de);
+        allow delete: if google() && (me() == resource.data.de || me() == post().de) || criador();
       }
     }
 

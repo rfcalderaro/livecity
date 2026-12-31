@@ -86,17 +86,17 @@ service cloud.firestore {
     match /lojas/{id} {
       function mudou() { return novo().diff(resource.data).affectedKeys(); }
       function lojaOk() {
-        return novo().keys().hasOnly(['nome', 'tipo', 'lat', 'lng', 'sobre', 'horario', 'zap', 'insta', 'oferta', 'ofdia', 'cupom', 'status', 'ate', 'em']) && novo().em == request.time
+        return novo().keys().hasOnly(['nome', 'tipo', 'lat', 'lng', 'sobre', 'horario', 'zap', 'insta', 'oferta', 'ofdia', 'cupom', 'shopping', 'piso', 'status', 'ate', 'em']) && novo().em == request.time
           && textoOk(novo().nome, 2, 40) && novo().tipo is string && novo().tipo.matches('^[a-z_]{2,30}$')
           && novo().lat is number && novo().lat >= -90 && novo().lat <= 90 && novo().lng is number && novo().lng >= -180 && novo().lng <= 180
-          && textoOk(novo().sobre, 0, 200) && textoOk(novo().horario, 0, 60) && textoOk(novo().oferta, 0, 80) && textoOk(novo().cupom, 0, 60) && novo().ofdia is int
+          && textoOk(novo().sobre, 0, 200) && textoOk(novo().horario, 0, 60) && textoOk(novo().oferta, 0, 80) && textoOk(novo().cupom, 0, 60) && textoOk(novo().get('shopping', ''), 0, 40) && textoOk(novo().get('piso', ''), 0, 20) && novo().ofdia is int
           && novo().zap is string && novo().zap.matches('^([0-9]{10,13})?$') && novo().insta is string && novo().insta.matches('^[A-Za-z0-9._]{0,30}$');
       }
       allow get: if google() && (me() == id || resource != null && resource.data.status == 'ativa' || criador());
       allow list: if google() && resource.data.status == 'ativa' || criador();
       allow create: if google() && me() == id && adulto() && lojaOk() && novo().status == 'pendente' && !('ate' in novo()) && existsAfter(/databases/$(db)/documents/lojasdoc/$(id));
       // Trocar nome, tipo ou lugar volta para a aprovação; ofertas, cupom e contatos mudam na hora
-      allow update: if google() && me() == id && lojaOk() && !mudou().hasAny(['ate']) && (novo().status == 'pendente' || !mudou().hasAny(['nome', 'tipo', 'lat', 'lng', 'status']));
+      allow update: if google() && me() == id && lojaOk() && !mudou().hasAny(['ate']) && (novo().status == 'pendente' || !mudou().hasAny(['nome', 'tipo', 'lat', 'lng', 'shopping', 'status']));
       allow update: if criador() && mudou().hasOnly(['status', 'ate']) && novo().status in ['ativa', 'recusada', 'pausada'] && novo().ate is timestamp;
       allow delete: if google() && me() == id;
 
@@ -362,7 +362,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261230i'; }
+    match /versao/{v} { allow get: if v == '20261231a'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.

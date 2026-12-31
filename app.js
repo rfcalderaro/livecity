@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=110';
-import * as F from './vendor/firebase.js?v=110';
+import cfg from './firebase-config.js?v=111';
+import * as F from './vendor/firebase.js?v=111';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=110';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=110';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=110';
-import { achar, existe } from './opcoes-lugar.js?v=110';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=110';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=110';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=110';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=110';
-import { cena } from './cenas.js?v=110';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=110';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=110';
-import { REDES, OK, usuario } from './redes.js?v=110';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=110';
+import { improprio, temLink } from './moderacao.js?v=111';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=111';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=111';
+import { achar, existe } from './opcoes-lugar.js?v=111';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=111';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=111';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=111';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=111';
+import { cena } from './cenas.js?v=111';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=111';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=111';
+import { REDES, OK, usuario } from './redes.js?v=111';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=111';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1397,9 +1397,9 @@ function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true;
 navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.level * 100); if (user && temNome() && batEnv != null && Math.abs(bateria - batEnv) >= 10) mandarQuieto() }; v(); b.addEventListener('levelchange', v) }, () => { });
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
 // ---- O que mudou: só a última atualização. A cada versão com novidade para as pessoas, trocar n, em e itens
-const NOTAS = { n: 109, em: Date.UTC(2026, 11, 31, 0, 40), itens: [
-  [T('Viu algo ofensivo?'), T('Toque no ! e escolha o motivo.'), () => ir('mural')],
-  [T('Cupons das lojas'), T('Pegue no mapa e mostre o QR no caixa.'), () => irCupons()],
+const NOTAS = { n: 111, em: Date.UTC(2026, 11, 31, 9, 40), itens: [
+  [T('As lojas do shopping, juntas'), T('Toque no shopping para ver a lista. Aproxime para ver cada uma.')],
+  [T('Estrela maior, mais na frente'), T('No mapa, quem tem a estrela mais alta fica por cima.'), () => ir('estrelas')],
   [T('Tem uma loja?'), T('Faça Drop com oferta e cupom. É grátis entrar.'), () => irMinhaLoja()]] };
 const vista = () => marca('lc_nota_' + user.uid, NOTAS.n);
 function notaNova() { if (!cham || (+guarda.get('lc_nota_' + user.uid) || 0) >= NOTAS.n) return false; if (Date.parse(user.metadata?.creationTime) > NOTAS.em) { vista(); return false } return true } // quem acabou de chegar não precisa do que mudou
@@ -1430,15 +1430,16 @@ const ir = t => {
   volta = null;
   aberta = null; rascF = ''; rascI = null; tela = t; certeza = null; rasc = rascR = null; erro = ''; if (t != 'pessoa') sel = null; pintar() };
 const abrir = u => { const v = ABAS[tela] ? [tela, comA, topA, postA, convA] : tela == 'pessoa' ? volta : null; if (sel != u) secP = ''; sel = u; livre = true; ir('pessoa'); volta = v; const x = pessoa(u); if (x) { mapa.setView([x.lat, x.lng], Math.max(mapa.getZoom(), x.exato ? 16 : 15), { animate: false }); desviar(40) } };
+const ALTO = 2000; // cada estrela vale mais que a altura da tela: a maior fica sempre por cima, seja pessoa ou loja
 function pino(k, q, nome, raio, classe) {
   const caixa = el('div', { className: classe }, foto(q), el('span', { textContent: nome }), ...q.st ? [el('em', { textContent: TD(q.st) })] : []);
   const icon = L.divIcon({ className: 'pino', html: caixa, iconSize: [110, 72], iconAnchor: [55, 24] }), chave = [q.cor, q.foto, q.disc, nome, classe, estrelas.get(q.uid), q.st].join();
   let m = pinos[k];
   if (!m) {
-    m = pinos[k] = L.marker([q.lat, q.lng], { icon, alt: nome, zIndexOffset: k == 'eu' ? -100 : 0 }).addTo(mapa); m.raio = L.circle([q.lat, q.lng], { interactive: false, weight: 1, opacity: .5, fillOpacity: .1 }).addTo(mapa);
+    m = pinos[k] = L.marker([q.lat, q.lng], { icon, alt: nome }).addTo(mapa); m.raio = L.circle([q.lat, q.lng], { interactive: false, weight: 1, opacity: .5, fillOpacity: .1 }).addTo(mapa);
     m.on('click', () => k == 'eu' ? ir('status') : abrir(k));
   } else if (m.chave != chave) m.setIcon(icon);
-  m.chave = chave; m.setLatLng([q.lat, q.lng]); m.raio.setLatLng([q.lat, q.lng]).setRadius(raio).setStyle({ color: q.cor });
+  m.chave = chave; m.setZIndexOffset(k == sel ? 18000 : ALTO * (user && q.uid ? estrelaDe(q.uid) : 0) - (k == 'eu' ? 100 : 0)); m.setLatLng([q.lat, q.lng]); m.raio.setLatLng([q.lat, q.lng]).setRadius(raio).setStyle({ color: q.cor });
 }
 // Fora da fase inicial, só aparece quem está a até 1 km do centro da tela, com o mapa aproximado. Amigos aparecem sempre.
 const RAIO = 1000, ZOOM = 15;
@@ -1463,11 +1464,11 @@ const BALAO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H1
 const BOLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M19 8v6M16 11h6"/></svg>';
 const marcas = {};
 function desenharPlacas() {
-  desenharLojas(); const vivas = new Map(visiveis().filter(a => !(a.loja && marcasL.has(a.de))).map(a => [a.id, a])); // o Drop da loja aparece na placa amarela dela
+  desenharLojas(); const vivas = new Map(visiveis().filter(a => !(a.loja && (marcasL.has(a.de) || noShop.has(a.de)))).map(a => [a.id, a])); // o Drop da loja aparece na placa amarela dela
   for (const [id, a] of vivas) if (marcas[id]?.txt != letreiro(a)) {
     marcas[id]?.remove();
     const e = el('div', { className: 'placa' + (a.de == user?.uid ? ' minha' : '') }); if (a.tipo != 'msg') e.innerHTML = a.tipo == 'topa' ? BOLA : BALAO; if (a.tipo == 'topa') e.classList.add('topa'); if (a.img) e.insertAdjacentHTML('beforeend', FOTO_D); e.append(el('span', { textContent: letreiro(a) }));
-    marcas[id] = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'pplaca', html: e, iconSize: [0, 0] }), alt: a.titulo, zIndexOffset: 1000 }).addTo(mapa).on('click', () => abrirPlaca(id)); marcas[id].txt = letreiro(a);
+    marcas[id] = L.marker([a.lat, a.lng], { icon: L.divIcon({ className: 'pplaca', html: e, iconSize: [0, 0] }), alt: a.titulo, zIndexOffset: 20000 }).addTo(mapa).on('click', () => abrirPlaca(id)); marcas[id].txt = letreiro(a);
   }
   for (const id in marcas) if (!vivas.has(id)) { marcas[id].remove(); delete marcas[id] }
   $('mapa').classList.toggle('distante', mapa.getZoom() < 15); erguer();
@@ -1484,8 +1485,9 @@ function erguer() {
 }
 // Quem está junto na tela vira um grupo só, em qualquer zoom; ninguém some por ficar atrás de outro
 const grupos = {}; let grupoA = [];
+const luz = k => k.startsWith('ia:') ? 0 : estrelaDe(k);
 function agrupar() {
-  const l = [...Object.entries(pinos).filter(([k]) => k != 'eu' && k != sel).map(([k, m]) => [k, m]), ...Object.entries(pinosIA).filter(([k]) => !(tela == 'ia' && iaA == k)).map(([k, m]) => ['ia:' + k, m])].sort(([a], [b]) => a.startsWith('ia:') - b.startsWith('ia:') || (a < b ? -1 : 1)), g = []; // gente de verdade na frente
+  const l = [...Object.entries(pinos).filter(([k]) => k != 'eu' && k != sel).map(([k, m]) => [k, m]), ...Object.entries(pinosIA).filter(([k]) => !(tela == 'ia' && iaA == k)).map(([k, m]) => ['ia:' + k, m])].sort(([a], [b]) => a.startsWith('ia:') - b.startsWith('ia:') || luz(b) - luz(a) || (a < b ? -1 : 1)), g = []; // gente de verdade na frente, depois a maior estrela
   for (const [k, m] of l) { const p = mapa.latLngToLayerPoint(m.getLatLng()), c = g.find(c => c.p.distanceTo(p) < 46); c ? c.q.push([k, m]) : g.push({ p, q: [[k, m]] }) }
   for (const m of [...Object.values(pinos), ...Object.values(pinosIA)]) m.getElement()?.classList.remove('junto');
   const vivos = new Set();
@@ -1499,7 +1501,7 @@ function agrupar() {
         if (z > mapa.getZoom()) { livre = true; mapa.setView(b.getCenter(), z) } else { grupoA = q.map(x => x[0]); ir('grupo') }
       });
     }
-    grupos[id].setLatLng(ll);
+    grupos[id].setLatLng(ll).setZIndexOffset(ALTO * luz(q[0][0]));
   }
   for (const id in grupos) if (!vivos.has(id)) { grupos[id].remove(); delete grupos[id] }
   abrirEspaco();
@@ -1648,9 +1650,9 @@ function ouvirCad() {
 const SEMPRE = Date.UTC(2099, 11, 31), PERTO_L = 150, NOVO_CUPOM = 7 * 864e5, tipoL = t => TIPOS_MAPA[t][0];
 function limpaLoja(d) {
   const x = d.data({ serverTimestamps: 'estimate' }), t = (k, n) => String(x[k] || '').slice(0, n); if (!Number.isFinite(x.lat) || !Number.isFinite(x.lng)) return null;
-  return { id: d.id, nome: t('nome', 40), tipo: Object.hasOwn(TIPOS_MAPA, x.tipo) ? x.tipo : 'loja', lat: x.lat, lng: x.lng, sobre: t('sobre', 200), horario: t('horario', 60), zap: so(x.zap), insta: /^[A-Za-z0-9._]{1,30}$/.test(x.insta) ? x.insta : '', oferta: t('oferta', 80), ofdia: +x.ofdia || 0, cupom: t('cupom', 60), status: x.status, ate: quando(x.ate) };
+  return { id: d.id, nome: t('nome', 40), tipo: Object.hasOwn(TIPOS_MAPA, x.tipo) ? x.tipo : 'loja', lat: x.lat, lng: x.lng, sobre: t('sobre', 200), horario: t('horario', 60), zap: so(x.zap), insta: /^[A-Za-z0-9._]{1,30}$/.test(x.insta) ? x.insta : '', oferta: t('oferta', 80), ofdia: +x.ofdia || 0, cupom: t('cupom', 60), shopping: t('shopping', 40), piso: t('piso', 20), status: x.status, ate: quando(x.ate) };
 }
-const abertaL = l => l && l.status == 'ativa' && l.ate > Date.now() && !improprio([l.nome, l.sobre, l.oferta, l.cupom].join(' ')), ofertaHoje = l => l.ofdia == hoje() ? l.oferta : '', souCriador = () => !!user && estrelaDe(user.uid) == 5;
+const abertaL = l => l && l.status == 'ativa' && l.ate > Date.now() && !improprio([l.nome, l.sobre, l.oferta, l.cupom, l.shopping, l.piso].join(' ')), ofertaHoje = l => l.ofdia == hoje() ? l.oferta : '', souCriador = () => !!user && estrelaDe(user.uid) == 5;
 // A lista fica 4 minutos no aparelho, para gastar poucas leituras do banco
 async function carregarLojas(ja) {
   if (!user || !cad?.nasc || !ja && Date.now() - lojasEm < 24e4) return; lojasEm = Date.now(); let c = null; if (!ja) try { c = JSON.parse(guarda.get('lc_lojas')) } catch { }
@@ -1660,14 +1662,45 @@ async function carregarLojas(ja) {
     guarda.set('lc_lojas', JSON.stringify({ t: Date.now(), l: [...lojas.values()], c: [...camps.values()] })); desenharLojas(); pintar() } catch (e) { console.warn(e) }
   todasEm = 0;
 }
+// Estrela da loja: é a do dono, guardada 6 horas no aparelho, para gastar poucas leituras
+let estL = null, vezL = 0;
+function estrelaL(u) {
+  if (u == user.uid || pinos[u]) return estrelaDe(u); if (!estL) try { estL = JSON.parse(guarda.get('lc_estl')) || {} } catch { estL = {} }
+  const x = estL[u]; if (x && Date.now() - x[1] < 216e5) return x[0]; estL[u] = [x?.[0] || 0, Date.now()];
+  F.getDoc(F.doc(db, 'estrelas', u)).then(d => { const t = d.data()?.t, n = ESTRELAS[t] ? t : 0, era = estL[u][0]; estL[u] = [n, Date.now()]; guarda.set('lc_estl', JSON.stringify(estL)); if (n != era) { clearTimeout(vezL); vezL = setTimeout(() => { desenharLojas(); if (tela == 'juntas') pintar() }, 200) } }, () => { delete estL[u] });
+  return estL[u][0];
+}
+const pesoL = l => estrelaL(l.id) * 4 + (dropDe(l.id) ? 2 : 0) + (ofertaHoje(l) || campsDe(l).length ? 1 : 0), porEstrela = l => l.map(x => [pesoL(x), x]).sort(([a, x], [b, y]) => b - a || (x.nome < y.nome ? -1 : 1)).map(x => x[1]);
+// Shopping: de longe é um ícone só; de perto (zoom 18), cada loja aparece no seu lugar
+const PERTO_S = 18, noShop = new Set(), marcasS = new Map(), chaveS = t => semAcento(t).replace(/[^a-z0-9]/g, '').replace(/^shopping(?=.)/, ''); let juntas = null;
+const comum = q => q.map(t => [q.filter(x => x == t).length, t]).sort(([a, x], [b, y]) => b - a || (x < y ? -1 : 1))[0][1]; // o jeito mais usado de escrever o nome
+function shoppings() {
+  const g = []; for (const l of lojas.values()) { const k = l.shopping && abertaL(l) && chaveS(l.shopping); if (!k) continue; const s = g.find(s => s.k == k && dist(s.l[0], l) < 600); s ? s.l.push(l) : g.push({ k, l: [l] }) }
+  return g.filter(s => s.l.length > 1).map(s => { const l = porEstrela(s.l), m = k => l.reduce((t, x) => t + x[k], 0) / l.length; return { id: s.k + '_' + l.map(x => x.id).sort()[0], nome: comum(l.map(x => x.shopping)), l, lat: m('lat'), lng: m('lng') } });
+}
+const shopDe = l => l.shopping && lojas.has(l.id) ? shoppings().find(s => s.l.some(x => x.id == l.id)) : null;
+const irJuntas = (nome, ids, s) => { ir('juntas'); juntas = { nome, ids, s, busca: '' }; pintar() }, irShop = s => { livre = true; irJuntas(s.nome, s.l.map(l => l.id), s) };
+const bolaL = l => { const [, cor, d] = TIPOS_MAPA[l.tipo], i = el('i'); i.style.background = cor; i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; const e = estrelaL(l.id); if (e) i.append(selinho(e)); return i };
+const chamaL = l => dropDe(l.id)?.titulo || ofertaHoje(l) || campsDe(l)[0]?.titulo || '';
+function tocarLoja(id) { // lojas no mesmo ponto: um toque mostra todas, para nenhuma ficar presa embaixo
+  const px = m => mapa.latLngToLayerPoint(m.getLatLng()), p = px(marcasL.get(id)), ids = [...marcasL].filter(([, m]) => px(m).distanceTo(p) < 18).map(([k]) => k); ids.length > 1 ? irJuntas(T('Lojas aqui'), ids) : irLoja(id);
+}
 function desenharLojas() {
-  if (!mapa) return; const z = mapa.getZoom(), b = mapa.getBounds().pad(.2), ficam = new Set();
-  if (user && cad?.nasc && z >= 13) for (const l of lojas.values()) if (abertaL(l) && b.contains([l.lat, l.lng])) {
-    ficam.add(l.id); const dr = dropDe(l.id), of = dr ? dr.titulo : z >= 15 ? ofertaHoje(l) || campsDe(l)[0]?.titulo || '' : '', chave = [l.nome, l.tipo, of, !!dr, l.lat, l.lng, z >= 15].join('|'), velha = marcasL.get(l.id); if (velha?.chave == chave) continue; velha?.remove();
-    const [t, cor, d] = TIPOS_MAPA[l.tipo], i = el('i'), e = el('div', { className: 'loja parceira' + (z >= 15 ? ' comnome' : '') }, i, el('span', { textContent: l.nome }), ...of ? [el('em', { className: dr ? 'dr' : '', textContent: of })] : []); i.style.background = cor; i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-    const m = L.marker([l.lat, l.lng], { icon: L.divIcon({ className: 'ploja', html: e, iconSize: [36, 36], iconAnchor: [18, 18] }), alt: T`${l.nome}, ${t}, loja parceira`, zIndexOffset: dr ? 900 : -300 }).addTo(mapa).on('click', () => irLoja(l.id)); m.chave = chave; marcasL.set(l.id, m);
+  if (!mapa) return; const z = mapa.getZoom(), b = mapa.getBounds().pad(.2), ficam = new Set(), ficamS = new Set(), ve = user && cad?.nasc && z >= 13; noShop.clear();
+  if (ve && z < PERTO_S) for (const s of shoppings()) {
+    for (const l of s.l) noShop.add(l.id); if (!b.contains([s.lat, s.lng])) continue; ficamS.add(s.id);
+    const n = s.l.filter(chamaL).length, chave = [s.nome, s.l.map(l => l.id + estrelaL(l.id) + l.tipo), n, s.lat, s.lng, z >= 15].join('|'), velha = marcasS.get(s.id); if (velha?.chave == chave) continue; velha?.remove();
+    const e = el('div', { className: 'loja parceira shop' + (z >= 15 ? ' comnome' : '') }, el('div', {}, ...s.l.slice(0, 3).map(bolaL)), el('span', { textContent: `${s.nome} · ${s.l.length}` }), ...n && z >= 15 ? [el('em', { textContent: conta(n, T('oferta'), T('ofertas')) })] : []);
+    const m = L.marker([s.lat, s.lng], { icon: L.divIcon({ className: 'ploja', html: e, iconSize: [72, 36], iconAnchor: [36, 18] }), alt: `${s.nome}, ${conta(s.l.length, T('loja'), T('lojas'))}`, zIndexOffset: ALTO * estrelaL(s.l[0].id) - 200 }).addTo(mapa).on('click', () => irShop(shoppings().find(x => x.id == s.id) || s)); m.chave = chave; marcasS.set(s.id, m);
   }
-  for (const [id, m] of marcasL) if (!ficam.has(id)) { m.remove(); marcasL.delete(id) }
+  if (ve) for (const l of lojas.values()) if (abertaL(l) && !noShop.has(l.id) && b.contains([l.lat, l.lng])) {
+    ficam.add(l.id); const dr = dropDe(l.id), of = dr ? dr.titulo : z >= 15 ? ofertaHoje(l) || campsDe(l)[0]?.titulo || '' : '', est = estrelaL(l.id), chave = [l.nome, l.tipo, of, !!dr, l.lat, l.lng, z >= 15, est].join('|'), velha = marcasL.get(l.id); if (velha?.chave == chave) continue; velha?.remove();
+    const e = el('div', { className: 'loja parceira' + (z >= 15 ? ' comnome' : '') }, bolaL(l), el('span', { textContent: l.nome }), ...of ? [el('em', { className: dr ? 'dr' : '', textContent: of })] : []);
+    const m = L.marker([l.lat, l.lng], { icon: L.divIcon({ className: 'ploja', html: e, iconSize: [36, 36], iconAnchor: [18, 18] }), alt: T`${l.nome}, ${tipoL(l.tipo)}, loja parceira`, zIndexOffset: ALTO * est + (dr ? 900 : -300) }).addTo(mapa).on('click', () => tocarLoja(l.id)); m.chave = chave; marcasL.set(l.id, m);
+  }
+  for (const [q, f] of [[marcasL, ficam], [marcasS, ficamS]]) for (const [id, m] of q) if (!f.has(id)) { m.remove(); q.delete(id) }
+  // Todos os ícones aparecem, um por cima do outro; nome e oferta só de quem está na frente
+  const frente = []; for (const l of porEstrela([...marcasL.keys()].map(id => lojas.get(id)).filter(Boolean))) { const m = marcasL.get(l.id), p = mapa.latLngToLayerPoint(m.getLatLng()), em = !!m.getElement()?.querySelector('em'), atras = frente.some(q => Math.abs(q.p.x - p.x) < 84 && Math.abs(q.p.y - p.y) < ((p.y < q.p.y ? q.em : em) ? 98 : 62)); m.getElement()?.classList.toggle('atras', atras); if (!atras) frente.push({ p, em }) }
 }
 const dropDe = u => visiveis().find(a => a.loja && a.de == u);
 // Uma loja só, na hora: Drop novo, link ou QR do balcão
@@ -1677,11 +1710,12 @@ const mandarLoja = l => async () => { const url = linkLoja(l.id), text = [dropDe
 function abrirVerLoja() { const id = guarda.get('lc_verloja'); if (!id || !user || !temNome() || pede() || tela || minhaL === undefined) return; guarda.set('lc_verloja', null); id == user.uid || lojas.has(id) ? irLoja(id) : atualizarLoja(id).then(() => { if (!tela) irLoja(id) }) }
 const somar = (l, k) => { if (l.id != user.uid) F.setDoc(F.doc(db, 'lojas', l.id, 'dias', String(hoje())), { [k]: F.increment(1) }, { merge: true }).catch(e => console.warn(e)) };
 function irLoja(id) {
-  ir('loja'); lojaA = id; livre = true; const l = lojas.get(id) || id == user.uid && minhaL; if (!l) { pintar(); return } pintar(); vaiG([l.lat, l.lng]);
+  ir('loja'); lojaA = id; livre = true; const l = lojas.get(id) || id == user.uid && minhaL; if (!l) { pintar(); return } pintar(); vaiG([l.lat, l.lng]); if (l.shopping && mapa.getZoom() < PERTO_S) { mapa.setView([l.lat, l.lng], PERTO_S, { animate: false }); desviar(40) }
   let v = {}; try { v = JSON.parse(guarda.get('lc_vl')) || {} } catch { } if (v.d != hoje()) v = { d: hoje(), l: [] }; if (!v.l.includes(id)) { v.l.push(id); guarda.set('lc_vl', JSON.stringify(v)); somar(l, 'v') }
   lerCamps(id); lerMeusCup();
   if (l.cupom && id != user.uid && !cupons.has(id)) F.getDoc(F.doc(db, 'cupons', id + '_' + user.uid)).then(d => { cupons.set(id, d.data() || null); pintar() }, e => console.warn(e));
 }
+const blocoShop = l => { const t = [l.shopping, l.piso].filter(Boolean).join(' · '), s = shopDe(l); return !t ? [] : s ? [opcao('lshop', t, T`Ver as ${s.l.length} lojas`, () => irShop(s), 'loja')] : [p(t)] };
 const pertoL = l => minha && dist(l, minha) <= PERTO_L;
 const pegarCupom = l => unica(async () => {
   if (!pertoL(l)) return; const c = { loja: l.id, uid: user.uid, nome: perfil.nome, lojan: l.nome, texto: l.cupom, cod: String(1000 + crypto.getRandomValues(new Uint32Array(1))[0] % 9000), usado: false };
@@ -1770,19 +1804,26 @@ function abrirMinhaLoja() { if (!guarda.get('lc_querloja') || !user || !temNome(
 function abrirVale() { const v = guarda.get('lc_vale'); if (!v || !user || !temNome() || pede() || tela || minhaL === undefined) return; guarda.set('lc_vale', null); const [id, cod] = v.split('.'); ir('validar'); minhaL?.status == 'ativa' ? conferirVale(id, cod) : (vale_ = { ruim: T('Só a loja que fez a campanha valida este cupom.') }, pintar()) }
 
 // Área do lojista
-const novaL = () => ({ nome: '', tipo: 'loja', doc: '', zap: '', insta: '', sobre: '', horario: '', cupom: '', fim: '', lat: null, lng: null });
+const novaL = () => ({ nome: '', tipo: 'loja', doc: '', zap: '', insta: '', sobre: '', horario: '', cupom: '', shopping: '', piso: '', fim: '', lat: null, lng: null });
+let temShop = false, sugS = []; const provaShop = () => { if (!temShop) F.getDoc(F.doc(db, 'versao', '20261231a')).then(() => { temShop = true; pintar() }, () => { }) }; // só pede o shopping quando as regras novas já valem
 const dropLoja = () => { rascA = { tipo: 'msg', titulo: '', texto: '', vagas: 2, hora: '', loja: true }; if (minhasCamp === null) lerCamps(user.uid); ir('alerta') };
-const editarLoja = tentar(async () => { const l = minhaL, d = l && (await F.getDoc(F.doc(db, 'lojasdoc', user.uid))).data(); ir('lojaform'); rascL = l ? { ...novaL(), ...l, doc: d?.doc || '', docEra: d?.doc || '' } : novaL(); pintar(); if (l) marcarL([l.lat, l.lng]) });
-function marcarL(c) { rascL.lat = c[0]; rascL.lng = c[1]; livre = true; pintar(); pinoG = marcaG(c); vaiG(c) }
+const editarLoja = tentar(async () => { const l = minhaL, d = l && (await F.getDoc(F.doc(db, 'lojasdoc', user.uid))).data(); ir('lojaform'); provaShop(); sugS = []; rascL = l ? { ...novaL(), ...l, doc: d?.doc || '', docEra: d?.doc || '' } : novaL(); pintar(); if (l) marcarL([l.lat, l.lng]) });
+function marcarL(c) { rascL.lat = c[0]; rascL.lng = c[1]; livre = true; pintar(); pinoG = marcaG(c); vaiG(c); acharShops(c) }
+// Shoppings perto do ponto marcado: os que outras lojas já usam e os conhecidos do mapa. Escolher da lista evita nomes diferentes para o mesmo shopping
+async function acharShops([lat, lng]) {
+  const o = { lat, lng }, v = new Map(), poe = n => { n = String(n).slice(0, 40); if (chaveS(n) && !v.has(chaveS(n))) v.set(chaveS(n), n) }, mostra = () => { sugS = [...v.values()].slice(0, 4); if (tela == 'lojaform') pintar() };
+  for (const l of lojas.values()) if (l.shopping && dist(l, o) < 500) poe(l.shopping); mostra();
+  try { for (const x of await lugaresEm(lat - .003, lng - .003, lat + .003, lng + .003)) if (/shopping|\bmall\b|galeria|outlet/i.test(x.nome) && x.nome.length <= 40 && (x.raio || /^(shopping|galeria|outlet)/i.test(x.nome))) poe(x.nome); if (rascL?.lat == lat) mostra() } catch (e) { console.warn(e) }
+}
 const acharFim = unica(async () => {
   const q = junta(rascL.fim); if (q.length < 5) { erro = T('Escreva a rua, o número e a cidade.'); return }
   const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=' + HL + '&countrycodes=br&q=' + encodeURIComponent(q), { signal: AbortSignal.timeout?.(10000) }), [a] = r.ok ? await r.json() : [];
   if (tela != 'lojaform') return; if (!a || !isFinite(a.lat) || !isFinite(a.lon)) { erro = T('Não achei esse endereço. Tente com o bairro e a cidade.'); return } marcarL([+a.lat, +a.lon]);
 });
 const enviarLoja = unica(async () => {
-  const r = rascL, nome = junta(r.nome), sobre = junta(r.sobre), horario = junta(r.horario), cupom = junta(r.cupom), doc = r.doc.toUpperCase().replace(/[^A-Z0-9]/g, ''); let zap = so(r.zap); const insta = r.insta.trim().replace(/^@/, ''); if (zap.length == 10 || zap.length == 11) zap = '55' + zap;
-  erro = nome.length < 2 ? T('Escreva o nome da loja.') : [nome, sobre, horario, cupom].map(reprova).find(Boolean) || (!(doc.length == 11 ? cpfOk(doc) : cnpjOk(doc)) ? T('Esse CNPJ ou CPF não é válido. Confira.') : zap && !/^55\d{10,11}$/.test(zap) ? T('Confira o WhatsApp, com DDD.') : insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta) ? T('Confira o Instagram: só o nome de usuário.') : r.lat == null ? T('Marque onde fica a loja.') : ''); if (erro) return;
-  const e = minhaL, muda = !e || e.status != 'ativa' || doc != r.docEra || e.nome != nome || e.tipo != r.tipo || e.lat != r.lat || e.lng != r.lng, d = { nome, tipo: r.tipo, lat: r.lat, lng: r.lng, sobre, horario, zap, insta, cupom, em: F.serverTimestamp(), ...muda ? { status: 'pendente' } : {} }, ref = F.doc(db, 'lojas', user.uid), b = F.writeBatch(db);
+  const r = rascL, nome = junta(r.nome), sobre = junta(r.sobre), horario = junta(r.horario), cupom = junta(r.cupom), shopping = junta(r.shopping), piso = junta(r.piso), doc = r.doc.toUpperCase().replace(/[^A-Z0-9]/g, ''); let zap = so(r.zap); const insta = r.insta.trim().replace(/^@/, ''); if (zap.length == 10 || zap.length == 11) zap = '55' + zap;
+  erro = nome.length < 2 ? T('Escreva o nome da loja.') : [nome, sobre, horario, cupom, shopping, piso].map(reprova).find(Boolean) || (!(doc.length == 11 ? cpfOk(doc) : cnpjOk(doc)) ? T('Esse CNPJ ou CPF não é válido. Confira.') : zap && !/^55\d{10,11}$/.test(zap) ? T('Confira o WhatsApp, com DDD.') : insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta) ? T('Confira o Instagram: só o nome de usuário.') : r.lat == null ? T('Marque onde fica a loja.') : ''); if (erro) return;
+  const e = minhaL, muda = !e || e.status != 'ativa' || doc != r.docEra || e.nome != nome || e.tipo != r.tipo || e.lat != r.lat || e.lng != r.lng || e.shopping != shopping, d = { nome, tipo: r.tipo, lat: r.lat, lng: r.lng, sobre, horario, zap, insta, cupom, ...temShop ? { shopping, piso } : {}, em: F.serverTimestamp(), ...muda ? { status: 'pendente' } : {} }, ref = F.doc(db, 'lojas', user.uid), b = F.writeBatch(db);
   e ? b.update(ref, d) : b.set(ref, { ...d, oferta: '', ofdia: 0 }); if (doc != r.docEra) b.set(F.doc(db, 'lojasdoc', user.uid), { tipo: doc.length == 11 ? 'cpf' : 'cnpj', doc, em: F.serverTimestamp() }); await b.commit(); mudouL(muda ? null : { ...e, ...d }); ir('minhaloja');
 });
 // A lista guardada no aparelho acompanha o que o próprio dono mudou
@@ -2401,8 +2442,14 @@ Object.assign(TELAS, {
   },
   loja: () => {
     const l = lojas.get(lojaA) || (lojaA == user.uid ? minhaL : null); if (!l) return [cab(T('Loja')), p(T('Esta loja saiu do mapa.'))]; const of = ofertaHoje(l), dr = dropDe(l.id), minhaA = l.id == user.uid;
-    return [cab(l.nome, tipoL(l.tipo) + T(' · Loja parceira'), minhaA ? voltar(irMinhaLoja) : null, minhaA ? null : bandeira('lden', { tipo: 'loja', chave: 'loja' + l.id, de: l.id, quem: l.nome, txt: [l.nome, l.sobre, of].filter(Boolean).join('. ') })), ...dr ? [el('div', { className: 'oferta' }, el('small', { textContent: 'Drop · ' + resta(dr) }), el('b', { textContent: dr.titulo }), ...dr.texto ? [el('span', { textContent: dr.texto })] : []), ...dr.img > 0 ? [fotoClique('fd' + dr.id, dr.id, dr.img, 'placa', 320)] : []] : [], ...of ? [el('div', { className: 'oferta' }, el('small', { textContent: T('Oferta de hoje') }), el('b', { textContent: of }))] : [], ...l.sobre ? [p(l.sobre)] : [], ...l.horario ? [p(T('Horário: ') + l.horario)] : [], ...blocoCamps(l), ...blocoCupom(l), ...aquiL(l),
+    return [cab(l.nome, tipoL(l.tipo) + T(' · Loja parceira'), minhaA ? voltar(irMinhaLoja) : null, minhaA ? null : bandeira('lden', { tipo: 'loja', chave: 'loja' + l.id, de: l.id, quem: l.nome, txt: [l.nome, l.sobre, of].filter(Boolean).join('. ') })), ...dr ? [el('div', { className: 'oferta' }, el('small', { textContent: 'Drop · ' + resta(dr) }), el('b', { textContent: dr.titulo }), ...dr.texto ? [el('span', { textContent: dr.texto })] : []), ...dr.img > 0 ? [fotoClique('fd' + dr.id, dr.id, dr.img, 'placa', 320)] : []] : [], ...of ? [el('div', { className: 'oferta' }, el('small', { textContent: T('Oferta de hoje') }), el('b', { textContent: of }))] : [], ...blocoShop(l), ...l.sobre ? [p(l.sobre)] : [], ...l.horario ? [p(T('Horário: ') + l.horario)] : [], ...blocoCamps(l), ...blocoCupom(l), ...aquiL(l),
       ...l.zap ? [el('a', { className: 'bt', href: 'https://wa.me/' + l.zap, target: '_blank', rel: 'noopener', textContent: T('Chamar no WhatsApp') })] : [], ...l.insta ? [el('a', { className: 'bt clara', href: 'https://www.instagram.com/' + l.insta, target: '_blank', rel: 'noopener', textContent: 'Instagram' })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: T('Como chegar') }), botao('lmanda', copiou == 'loja' ? T('Link copiado') : T('Compartilhar'), mandarLoja(l), 'sec'), ...dr ? [minhaA ? botao('papg', certeza == 'p' ? T('Toque de novo para apagar') : T('Apagar Drop'), confirmar('p', apagarPlaca(dr.id)), 'per') : botao('pden', T('Denunciar Drop'), () => irDenunciar({ tipo: 'drop', cam: ['placas', dr.id], chave: dr.id, x: dr, de: dr.de, quem: dr.nome, txt: [dr.titulo, dr.texto].filter(Boolean).join('. '), img: dr.img }), 'per')] : []];
+  },
+  juntas: () => {
+    const j = juntas, t = j ? porEstrela(j.ids.map(id => lojas.get(id)).filter(abertaL)) : [], q = semAcento(junta(j?.busca || '')), l = q ? t.filter(x => semAcento([x.nome, tipoL(x.tipo), x.piso, chamaL(x)].join(' ')).includes(q)) : t;
+    return [cab(j?.nome || T('Lojas'), conta(t.length, T('loja'), T('lojas'))), ...t.length > 6 ? [el('input', { id: 'jbusca', className: 'txt', type: 'search', maxLength: 40, autocomplete: 'off', placeholder: T('Nome, tipo ou piso'), value: j.busca, oninput: e => { j.busca = e.target.value; pintar() } })] : [],
+      ...l.map(x => { const of = chamaL(x); return el('button', { id: 'jl' + x.id, className: 'linha ljl', onclick: () => irLoja(x.id) }, bolaL(x), el('span', {}, el('b', { textContent: x.nome }), el('small', { textContent: x.piso || tipoL(x.tipo) }), ...of ? [el('small', { className: 'ofl', textContent: of })] : [])) }), ...l.length ? [] : [p(T('Nenhuma loja encontrada.'))],
+      ...j?.s ? [botao('jmapa', T('Ver as lojas no mapa'), () => { const s = j.s; ir(''); livre = true; mapa.setView([s.lat, s.lng], PERTO_S, { animate: false }) }, 'sec')] : []];
   },
   minhaloja: () => {
     const v = voltar(() => ir('config')), l = minhaL; if (!l) return [cab(T('Minha loja'), '', v), p(T('Coloque sua loja no mapa, com oferta do dia e cupom. É grátis para sempre.')), botao('lnova', T('Cadastrar minha loja'), editarLoja)];
@@ -2452,13 +2499,14 @@ Object.assign(TELAS, {
     const s = el('select', { id: 'ltipo', className: 'txt', onchange: e => { rascL.tipo = e.target.value } }, ...Object.entries(TIPOS_MAPA).filter(([k]) => k != 'empresa').map(([k, [t]]) => el('option', { value: k, textContent: t }))); s.value = rascL.tipo;
     return [cab(minhaL ? T('Editar loja') : T('Cadastrar loja'), T('Nome, tipo, documento e lugar passam por aprovação.'), voltar(irMinhaLoja)), c('lnome', T('Nome da loja'), 'nome', { maxLength: 40 }), el('label', {}, T('Tipo'), s), c('ldoc', T('CNPJ, ou CPF se for autônomo'), 'doc', { maxLength: 18, placeholder: T('Só a administração do app vê') }),
       h3L(T('Onde fica')), botao('laquilo', rascL.lat != null ? T('✓ Lugar marcado. Marcar onde estou') : T('Estou na loja agora'), () => { if (minha) return marcarL([minha.lat, minha.lng]); erro = T('Ligue sua localização ou digite o endereço.'); pintar() }, 'sec'), c('lfim', T('Ou digite o endereço'), 'fim', { maxLength: 150, placeholder: T('Rua, número, bairro, cidade') }), botao('lachar', T('Achar no mapa'), acharFim, 'sec'),
+      ...temShop ? [c('lshopn', T('Shopping ou galeria (opcional)'), 'shopping', { maxLength: 40, placeholder: T('Deixe vazio se for loja de rua') }), ...sugS.filter(n => n != rascL.shopping).length && !rascL.shopping ? [el('div', { className: 'sugs' }, ...sugS.map((n, i) => botao('ls' + i, n, () => { rascL.shopping = n; pintar() }, 'sec')))] : [], c('lpiso', T('Piso e número'), 'piso', { maxLength: 20, placeholder: T('Ex.: 2º piso, loja 214') })] : [],
       h3L(T('Para os clientes')), ...minhaL?.cupom ? [c('lcup', T('Cupom de check-in (opcional)'), 'cupom', { maxLength: 60, placeholder: T('Ex.: 10% no café') })] : [], c('lzap', T('WhatsApp com DDD'), 'zap', { inputMode: 'tel', maxLength: 20 }), c('linsta', 'Instagram', 'insta', { maxLength: 31, autocapitalize: 'none', placeholder: '@sualoja' }), c('lhor', T('Horário'), 'horario', { maxLength: 60, placeholder: T('Seg a sáb, 8h às 18h') }), c('lsobre', T('Sobre'), 'sobre', { maxLength: 200 }),
       botao('lenviar', minhaL ? T('Salvar') : T('Enviar para aprovação'), enviarLoja, enviando ? 'pri espera' : 'pri')];
   },
   painel: telaPainel,
   aprovar: () => {
     const v = voltar(() => ir('config')), ps = pendentes(), outras = (todasL || []).filter(l => l.status != 'pendente');
-    return [cab(T('Lojas do bairro'), todasL ? T`${ps.length} para aprovar` : T('Carregando…'), v), ...ps.flatMap(l => [h3L(l.nome), p([tipoL(l.tipo), docsL.get(l.id) && (docsL.get(l.id).length == 11 ? 'CPF ' : 'CNPJ ') + mostraDoc(docsL.get(l.id)), l.zap && 'WhatsApp ' + l.zap, l.insta && '@' + l.insta, l.cupom && T('Cupom: ') + l.cupom, l.sobre].filter(Boolean).join(' · ')),
+    return [cab(T('Lojas do bairro'), todasL ? T`${ps.length} para aprovar` : T('Carregando…'), v), ...ps.flatMap(l => [h3L(l.nome), p([tipoL(l.tipo), docsL.get(l.id) && (docsL.get(l.id).length == 11 ? 'CPF ' : 'CNPJ ') + mostraDoc(docsL.get(l.id)), l.zap && 'WhatsApp ' + l.zap, l.insta && '@' + l.insta, l.cupom && T('Cupom: ') + l.cupom, l.shopping, l.piso, l.sobre].filter(Boolean).join(' · ')),
       ...docsL.get(l.id)?.length == 14 ? [el('a', { className: 'bt clara', href: 'https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp', target: '_blank', rel: 'noopener', textContent: T('Conferir na Receita') })] : [], el('a', { className: 'bt clara', href: `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`, target: '_blank', rel: 'noopener', textContent: T('Ver o lugar') }),
       botao('ap' + l.id, l.ate > Date.now() ? T('Aprovar mudança') : T('Aprovar'), decidir(l, 'ativa', SEMPRE)), botao('re' + l.id, T('Recusar'), decidir(l, 'recusada', l.ate || Date.now()), 'per')]),
       ...outras.length ? [h3L(T('Já vistas')), ...outras.map(l => el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: l.nome }), el('small', { textContent: l.status == 'ativa' ? l.ate > Date.now() ? T('No mapa') : T('Fora do mapa') : l.status == 'pausada' ? T('Pausada') : T('Recusada') })), ...l.status == 'recusada' || l.status == 'ativa' && l.ate >= SEMPRE ? [] : [botao('ma' + l.id, l.status == 'pausada' ? T('Voltar ao mapa') : T('Sem prazo'), decidir(l, 'ativa', SEMPRE), 'sec')], ...l.status == 'ativa' ? [botao('pa' + l.id, T('Pausar'), decidir(l, 'pausada', l.ate), 'sec')] : []))] : []];

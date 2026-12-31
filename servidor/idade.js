@@ -154,6 +154,20 @@ async function teste(uid, env, x, ctx) {
 }
 const push = async (env, message, so) => fetch(`${base(env).fcm}/v1/projects/${conta(env).project_id}/messages:send`, { method: 'POST', headers: { authorization: 'Bearer ' + await entrar(env), 'content-type': 'application/json' }, body: JSON.stringify({ message, ...so ? { validate_only: true } : {} }) });
 
+// ---- Aviso da virada: um agendamento da Cloudflare (Cron, 50-55 2 1 1 *, ou seja, 23:50 a 23:55 de Brasília) manda para todos os aparelhos que ligaram notificações.
+// Vai em levas de 40 por minuto; a conta fica gravada antes de cada leva, então ninguém recebe duas vezes
+const VIRADA = [Date.UTC(2027, 0, 1, 2, 49), Date.UTC(2027, 0, 1, 3, 0)], LEVA = 40;
+const TXTV = { pt: ['Faltam 10 minutos! 🎆', 'Faça check-in onde você vai virar o ano e ganhe 5 rubis.'], en: ['10 minutes to go! 🎆', 'Check in where you are ringing in the new year and get 5 rubies.'] };
+async function aparelhos(env) {
+  const l = (await cru(env, ':runQuery', { structuredQuery: { from: [{ collectionId: 'avisos' }], limit: 1000 } })).filter(y => y.document).flatMap(y => json(abre(y.document).ap, []));
+  return [...new Map(l.filter(a => TOKEN.test(a.t || '')).map(a => [a.t, a])).values()].sort((a, b) => a.t < b.t ? -1 : 1);
+}
+async function avisoVirada(env, agora) {
+  if (agora < VIRADA[0] || agora > VIRADA[1]) return; const n = (await banco(env, 'GET', 'config/virada'))?.n || 0, l = (await aparelhos(env)).slice(n, n + LEVA); if (!l.length) return;
+  await banco(env, 'PATCH', 'config/virada', { n: n + l.length });
+  await Promise.all(l.map(a => { const [title, body] = TXTV[a.l] || TXTV.pt; return push(env, { token: a.t, notification: { title, body }, data: { tipo: 'virada', de: 'livecity' }, android: { priority: 'HIGH', ttl: '2400s', notification: { channel_id: 'avisos', tag: 'virada', icon: 'aviso', color: '#2FC26F' } }, webpush: { headers: { TTL: '2400', Urgency: 'high' } }, apns: { headers: { 'apns-expiration': String(Math.floor(agora / 1000) + 2400) }, payload: { aps: { sound: 'default', 'thread-id': 'virada' } } } }).catch(e => console.warn(e)) }));
+}
+
 // ---- Venda de rubis no site, pelo Mercado Pago (Pix ou cartão). Preço e quantidade valem só daqui; o app não escolhe quanto recebe. Valor em centavos.
 // O crédito só entra depois de perguntar ao Mercado Pago se aquele pagamento foi aprovado, e uma vez só: pagamentos/{id} é criado junto com o crédito.
 const PACOTES = { r10: [10, 998], r50: [50, 4499], r100: [100, 8999], r500: [500, 39999] };
@@ -272,9 +286,11 @@ async function situacao(env) {
   diz(/^[0-9a-f-]{36}$/i.test(fluxo(env)), /^[0-9a-f-]{36}$/i.test(fluxo(env)) ? 'Fluxo informado' : 'DIDIT_FLUXO: cole o Workflow ID'); 
   try { const r = mpT(env) && await mp(env, 'GET', '/users/me'), ok = r && r.ok && (env.TESTE || !mpT(env).startsWith('TEST-')); diz(ok, ok ? 'Mercado Pago ligado: rubis à venda no site' : 'MP_TOKEN: cole o Access Token de produção do Mercado Pago' + (r ? ` (${r.status})` : '')) } catch { diz(0, 'O Mercado Pago não respondeu') }
   diz(await playOk(env), await playOk(env) ? 'Google Play ligada: rubis à venda no Android' : 'Google Play: falta dar acesso à conta de serviço no Play Console (só para vender rubis no Android)');
+  if (Date.now() < VIRADA[1]) try { diz(1, `Aviso da virada pronto: vai para ${(await aparelhos(env)).length} aparelhos às 23:50, se o agendamento estiver ligado na Cloudflare`) } catch { diz(0, 'Aviso da virada: não consegui ler os aparelhos') }
   return 'LiveCity, servidor\n\n' + l.join('\n') + '\n';
 }
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(avisoVirada(env, ev.scheduledTime)) },
   async fetch(req, env, ctx) {
     const h = { 'access-control-allow-origin': base(env).site, 'access-control-allow-headers': 'authorization', 'access-control-allow-methods': 'POST', 'cache-control': 'no-store', vary: 'origin' }, u = new URL(req.url).pathname;
     if (req.method == 'OPTIONS') return new Response(null, { status: 204, headers: h });

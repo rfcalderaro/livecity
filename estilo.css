@@ -267,3 +267,4 @@ html,body,#app,#folha,#folha *,button,input,textarea,a,label{touch-action:manipu
 .pega{display:flex;justify-content:space-between;gap:2px;max-width:340px;padding:5px;border-radius:28px;background:var(--soft)}.pega button{flex:1;min-width:44px;height:46px;padding:0;border-radius:23px;background:none;font-size:27px;line-height:1}.pega .meu{background:var(--bg);box-shadow:0 1px 6px #0003}@media(hover:hover){.pega button:hover{transform:scale(1.15)}}
 .quemr{display:grid;gap:4px;max-height:300px;overflow-y:auto}.porr{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0;font-weight:600}.er{font-style:normal;font-size:22px;margin-left:auto}
 .placa .rp{flex:none;font-size:13px;font-weight:700;white-space:nowrap}
+.vir{padding:12px 14px;border-radius:18px;background:var(--soft)}.vir>i{font-style:normal;font-size:28px}

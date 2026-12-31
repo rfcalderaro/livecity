@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=112';
-import * as F from './vendor/firebase.js?v=112';
+import cfg from './firebase-config.js?v=113';
+import * as F from './vendor/firebase.js?v=113';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=112';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=112';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=112';
-import { achar, existe } from './opcoes-lugar.js?v=112';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=112';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=112';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=112';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=112';
-import { cena } from './cenas.js?v=112';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=112';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=112';
-import { REDES, OK, usuario } from './redes.js?v=112';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=112';
+import { improprio, temLink } from './moderacao.js?v=113';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=113';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=113';
+import { achar, existe } from './opcoes-lugar.js?v=113';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=113';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=113';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=113';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=113';
+import { cena } from './cenas.js?v=113';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=113';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=113';
+import { REDES, OK, usuario } from './redes.js?v=113';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=113';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -261,6 +261,10 @@ function limparAntigo() {
 const diaDe = ms => Math.floor((ms - 10800000) / 86400000), hoje = () => diaDe(Date.now());
 const amigos = () => [...amizades].filter(([, a]) => a.status == 'aceita').map(([u]) => u);
 const MISSOES = [['dia', T('Entrar hoje'), 1, () => true], ['disc', T('Descobrir sua cor no teste DISC'), 3, () => !!disc, 'disc'], ['amigo', T('Fazer o primeiro amigo'), 2, () => amigos().length > 0, 'gente'], ['mapa', T('Aparecer no mapa'), 1, () => modo != 'nada' && !!ultExato, 'ver'], ['redes', T('Adicionar uma rede social'), 1, () => !!redes, 'redes'], ['comunidade', T('Entrar em uma comunidade'), 1, () => !!minhasC?.length, 'comunidades'], ['visita', T('Visitar um lugar'), 1, () => meus().visitas.some(v => v.tipo != 'casa' && diaDe(v.em) == hoje()), 'lugares']];
+// Missão da virada: check-in entre 23h e 1h (Brasília), em qualquer lugar, até em casa. Some sozinha às 3h
+const VIR = Date.UTC(2027, 0, 1, 3), VIR_I = VIR - 36e5, VIR_F = VIR + 36e5, virAgora = () => Date.now() >= VIR_I && Date.now() < VIR_F;
+const virada = () => Date.now() < VIR + 3 * HORA && !!carteira && !feita('virada27'), M_VIR = ['virada27', T('Check-in na virada do ano'), 5, () => Date.now() >= VIR_I && meus().visitas.some(v => v.em >= VIR_I && v.em < VIR_F), 'lugares'];
+const linhaVir = () => { if (!virada()) return []; const pode = M_VIR[3](); return [el('div', { className: 'linha vir' }, el('i', { textContent: '🎆' }), el('span', {}, el('b', { textContent: M_VIR[1] }), el('small', { textContent: T('+5 rubis · das 23h à 1h, onde você estiver') })), ...pode ? [botao('msvir', T('Resgatar'), resgatar(M_VIR), enviando ? 'pri espera' : 'pri')] : virAgora() ? [botao('msvir', T('Fazer'), () => ir('lugares'))] : [])] };
 // Primeiros passos: três tarefas para quem chega. O botão some quando termina ou quando a pessoa dispensa
 const PRIMEIROS = [['foto', T('Pôr uma foto'), T('Ou crie um avatar'), () => !!euFoto().foto, () => ir('eu')], ['drop', T('Deixar um Drop'), T('Uma frase sua no mapa, por 1 rubi'), () => guarda.get('lc_pdrop') == user.uid || [...placas.values()].some(a => a.de == user.uid), () => novaPlaca()], ['amigo', T('Chamar um amigo'), T('Peça amizade ou mande o convite'), () => amizades.size > 0, () => ir('gente')]];
 const feitosPP = () => PRIMEIROS.filter(x => x[3]()).length, fasePP = () => !!user && !carregando && leuP && temNome() && guarda.get('lc_pp') != user.uid && feitosPP() < 3;
@@ -678,7 +682,7 @@ function telaNotifWeb() {
 const fimToque = () => { toqueN = null; guarda.set('lc_toque', null) }, tocou = d => { toqueN = { tipo: String(d.tipo), de: String(d.de || ''), em: Date.now() }; guarda.set('lc_toque', JSON.stringify(toqueN)); abrirToque() }; // guardado: se o app recarregar no meio, o toque não se perde
 if (NATIVO && !toqueN) try { toqueN = JSON.parse(guarda.get('lc_toque') || 'null') } catch { }
 function abrirToque() {
-  const t = toqueN; if (!t || !user || !temNome() || pede() || Date.now() - t.em > 60000) return; const a = amizades.get(t.de); if (t.tipo == 'cupom') { if (lojas.has(t.de)) { fimToque(); irLoja(t.de) } return } if (t.tipo == 'pedido' ? !a : t.tipo == 'membro' ? !cad?.nasc : t.tipo == 'perto' ? !pessoa(t.de) : t.tipo == 'msg' ? !falaCom(t.de) : a?.status != 'aceita' || t.tipo == 'sos' && !sosDe(t.de) || t.tipo == 'drop' && !leuP || t.tipo == 'mural' && !(todosP && meP)) return;
+  const t = toqueN; if (!t || !user || !temNome() || pede() || Date.now() - t.em > 60000) return; const a = amizades.get(t.de); if (t.tipo == 'virada') { if (!cad?.nasc) return; fimToque(); return ir(virAgora() ? 'lugares' : 'rubis') } if (t.tipo == 'cupom') { if (lojas.has(t.de)) { fimToque(); irLoja(t.de) } return } if (t.tipo == 'pedido' ? !a : t.tipo == 'membro' ? !cad?.nasc : t.tipo == 'perto' ? !pessoa(t.de) : t.tipo == 'msg' ? !falaCom(t.de) : a?.status != 'aceita' || t.tipo == 'sos' && !sosDe(t.de) || t.tipo == 'drop' && !leuP || t.tipo == 'mural' && !(todosP && meP)) return;
   fimToque(); if (t.tipo == 'membro') return void (souCriador() ? abrirPainel() : 0); const dT = t.tipo == 'drop' && dropsNovos().find(a => a.de == t.de), mT = t.tipo == 'mural' && muralNovos().find(x => x.de == t.de); if (dT) marca('lc_dropv_' + user.uid, dT.em); if (mT) marca('lc_murv_' + user.uid, quando(mT.em)); if (t.tipo == 'status') verStatus(statusNovos().filter(u => u == t.de));
   t.tipo == 'msg' ? irConv(t.de) : t.tipo == 'pedido' ? ir('avisos') : t.tipo == 'sos' ? verSos(t.de) : t.tipo == 'drop' && dropsAmigos().some(a => a.de == t.de) ? abrirPlaca(dropsAmigos().find(a => a.de == t.de).id) : t.tipo == 'mural' && muralAmigos().some(x => x.de == t.de) ? irPost(muralAmigos().find(x => x.de == t.de).id) : abrir(t.de);
 }
@@ -1325,7 +1329,7 @@ function blocoTrab(t) {
   return [el('h3', { textContent: T('Onde você trabalha?') }), el('input', { id: 'tnome', className: 'txt', maxLength: 30, autocomplete: 'off', placeholder: T('Nome do trabalho'), ariaLabel: T('Nome do trabalho'), value: rascTr.nome, oninput: e => { rascTr.nome = e.target.value; const x = $('tfrase'); if (x) x.textContent = v() } }),
     ...EN ? [] : [el('div', { className: 'partes' }, ...['na', 'no', 'em'].map(k => { const b = botao('tp' + k, k, () => { rascTr.prep = k; pintar() }, 'esc'); b.setAttribute('aria-pressed', rascTr.prep == k); return b }))], el('p', { id: 'tfrase', textContent: v() }), botao('tmostra', T('Mostrar para amigos quando eu estiver lá'), guardarTrab(true)), botao('tso', T('Guardar só para mim'), guardarTrab(false), 'sec')];
 }
-const jaFoi = l => meus().visitas.some(v => v.id == l.id && Date.now() - v.em < 4 * 3600000);
+const jaFoi = l => meus().visitas.some(v => v.id == l.id && Date.now() - v.em < 4 * 3600000 && !(virAgora() && v.em < VIR_I));
 const palpite = () => {
   if (!user || !minha || minha.prec > 100) return null; const l = proximos(30 + Math.min(minha.prec, 30));
   return l.find(x => x.tipo == 'casa') || l.find(x => !jaFoi(x)); // em casa não sugere os vizinhos
@@ -1334,7 +1338,7 @@ const marcar = nome => {
   const m = meus(), aqui = { lat: minha.lat, lng: minha.lng }, fixo = { Casa: 'casa', Trabalho: 'trabalho' }[nome]; let l;
   if (fixo) { m[fixo] = aqui; l = { id: fixo, tipo: fixo, nome: FIXOS.find(f => f[0] == fixo)[1] } }
   else if (!(l = m.marcados.find(x => x.nome == nome && dist(x, minha) < 60))) { l = { id: 'm' + Date.now(), tipo: Object.keys(TIPOS_LUGAR).find(k => TIPOS_LUGAR[k] == nome) || nome, nome, ...aqui }; m.marcados = [l, ...m.marcados].slice(0, 100) }
-  if (fixo != 'casa') visitar(l)(); guardarLug(); feito(l.nome, fixo == 'casa');
+  const soCasa = fixo == 'casa' && !virAgora(); if (!soCasa) visitar(l)(); guardarLug(); feito(l.nome, soCasa);
 };
 let feitoL = null, ultV = null; const feito = (nome, casa) => { feitoL = { nome, casa }; ir('feito') };
 const visitar = l => () => { ultV = l; const m = meus(); if (!jaFoi(l)) m.visitas = [{ id: l.id, tipo: l.tipo, nome: l.nome, em: Date.now(), k: reprova(l.nome) ? '' : chaveL(l) }, ...m.visitas].slice(0, 300); contarLugar(l); guardarLug(); contarVisita(l).catch(e => console.warn(e)); contarFoi(l).then(() => pintar()).catch(e => console.warn(e)); if (!['casa', 'trabalho'].includes(l.tipo) && !reprova(l.nome)) anotar(`Fez check-in: ${l.nome}`); pintar() };
@@ -1430,7 +1434,8 @@ function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true;
 navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.level * 100); if (user && temNome() && batEnv != null && Math.abs(bateria - batEnv) >= 10) mandarQuieto() }; v(); b.addEventListener('levelchange', v) }, () => { });
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
 // ---- O que mudou: só a última atualização. A cada versão com novidade para as pessoas, trocar n, em e itens
-const NOTAS = { n: 112, em: Date.UTC(2026, 11, 31, 15, 0), itens: [
+const NOTAS = { n: 113, em: Date.UTC(2026, 11, 31, 15, 40), itens: [
+  [T('Missão da virada 🎆'), T('Faça check-in das 23h à 1h e ganhe 5 rubis.'), () => irRubis()],
   [T('Reaja com emoji'), T('No Drop e no mural. O número mostra quanta gente reagiu.')],
   [T('Responda a qualquer Drop'), T('Toque no Drop e escreva.')]] };
 const vista = () => marca('lc_nota_' + user.uid, NOTAS.n);
@@ -2083,13 +2088,13 @@ const TELAS = {
     if (l.length) it.push(el('h3', { textContent: T('Perto de você') }), ...l.map((x, i) => el('div', { className: 'linha opcao' }, Object.assign(icone(ICONES[x.tipo] ? x.tipo : 'mapa'), { className: 'ico' }), el('span', {}, el('b', { textContent: TD(x.nome) }), el('small', { textContent: maiusc(`${nomeTipo(x.tipo) == TD(x.nome) ? '' : nomeTipo(x.tipo) + ', '}${x.d < 10 ? T('aqui') : T`a ${mostraDist(x.d)}`}`) })), jaFoi(x) ? ja() : botao('l' + i, 'Check-in', () => { visitar(x)(); feito(x.nome) }, i ? 'sec' : 'pri'))));
     else if (m.ligado) it.push(p(buscando ? T('Procurando lugares por perto…') : Date.now() < semBusca ? T('A busca de lugares falhou. Tentamos de novo em 1 minuto.') : T('Nenhum mercado, academia ou shopping conhecido por perto.')));
     const cartao = (id, ic, t, sub, fn, on) => { const b = el('button', { id, className: 'quadro', onclick: fn }, icone(ic), el('b', { textContent: t }), ...sub ? [el('small', { textContent: sub })] : []); if (on) b.setAttribute('aria-pressed', 'true'); return b };
-    const fixo = (k, op) => { const aqui = m[k] && dist(m[k], minha) < 60, x = { id: k, tipo: k, nome: FIXOS.find(f => f[0] == k)[1] }; return cartao('l' + k, k, TD(op), certeza == k ? m[k] ? T('Mudar para cá?') : T('É aqui? Toque de novo') : aqui ? k == 'trabalho' && !jaFoi(x) ? T('Fazer check-in') : T('Você está aqui') : m[k] ? '' : T('Definir'), aqui ? () => { if (k == 'trabalho') { visitar(x)(); feito(x.nome) } } : confirmar(k, () => marcar(op)), aqui) };
+    const fixo = (k, op) => { const aqui = m[k] && dist(m[k], minha) < 60, x = { id: k, tipo: k, nome: FIXOS.find(f => f[0] == k)[1] }; return cartao('l' + k, k, TD(op), certeza == k ? m[k] ? T('Mudar para cá?') : T('É aqui? Toque de novo') : aqui ? k == 'trabalho' && !jaFoi(x) ? T('Fazer check-in') : k == 'casa' && virAgora() && !jaFoi(x) ? T('Fazer check-in') : T('Você está aqui') : m[k] ? '' : T('Definir'), aqui ? () => { if (k == 'trabalho' || virAgora()) { visitar(x)(); feito(x.nome) } } : confirmar(k, () => marcar(op)), aqui) };
     it.push(...l.length ? [el('h3', { textContent: T('Ou escolha') })] : [], el('div', { className: 'quadros' }, fixo('casa', 'Casa'), fixo('trabalho', 'Trabalho'), ...[['mercado', 'Mercado'], ['academia', 'Academia'], ['comida', 'Restaurante ou bar']].map(([k, o]) => cartao('lt' + k, k, k == 'comida' ? T('Restaurante') : TD(o), '', () => marcar(o))), cartao('lmarca', 'soma', T('Outro lugar'), '', () => { ir('marcar'); buscaLug = ''; pintar() })));
     it.push(el('div', { className: 'bloco grade' }, ...m.ligado ? [] : [opcao('lliga', T('Achar lugares perto de mim'), T('Envia só a sua região, nunca o ponto exato'), ligarLug, 'lupa')],
       opcao('lrank', T('Mais visitados'), T('Pelos check-ins de verdade'), () => { ir('ranking'); volta = ['lugares', comA, topA, postA, convA] }, 'trofeu'), opcao('lquem', T('Quem vê'), meuC().para == 'nada' ? T('Só você') : maiusc(QUEM[meuC().para]), () => { ir('movimentos'); volta = ['lugares', comA, topA, postA, convA] }, 'olho'), opcao('lmeus', T('Meus lugares'), '', () => { ir('meuslug'); volta = ['lugares', comA, topA, postA, convA] }, 'relogio')));
     return it;
   },
-  feito: () => { const c = feitoL?.casa; return [cab(''), el('div', { className: 'festa' }, broche('#12a150', 'M5 12.500l4.500 4.500L19 7.500', 1), h(c ? T('Casa marcada') : T('Check-in feito')), p(c ? T('Quando você estiver aqui, o LiveCity reconhece.') : TD(feitoL?.nome || '')), p(c ? T('Só você vê este ponto.') : meuC().para == 'nada' ? ultV && feitoL?.nome == ultV.nome && meuFoi?.includes(chaveL(ultV)) ? T('Seus amigos veem que você já foi.') : T('Só você vê.') : T`Aparece para ${QUEM[meuC().para]}.`)), ...c ? [] : [explorador(), ...ultV && feitoL?.nome == ultV.nome ? blocoTopo(ultV) : []], ...!c && ultV && feitoL?.nome == ultV.nome && chaveL(ultV) && !reprova(ultV.nome) ? ranqueia() ? [botao('frank', T('Ver os mais visitados'), () => ir('ranking'), 'sec')] : guarda.get('lc_rank') ? [] : [botao('fconta', T('Contar nos mais visitados do bairro'), () => { ligarRank(true); contarVisita(ultV).catch(e => console.warn(e)) }, 'sec'), p(T('Só o número de visitas aparece, nunca quem foi.'))] : [],
+  feito: () => { const c = feitoL?.casa; return [cab(''), el('div', { className: 'festa' }, broche('#12a150', 'M5 12.500l4.500 4.500L19 7.500', 1), h(c ? T('Casa marcada') : T('Check-in feito')), p(c ? T('Quando você estiver aqui, o LiveCity reconhece.') : TD(feitoL?.nome || '')), p(c ? T('Só você vê este ponto.') : meuC().para == 'nada' ? ultV && feitoL?.nome == ultV.nome && meuFoi?.includes(chaveL(ultV)) ? T('Seus amigos veem que você já foi.') : T('Só você vê.') : T`Aparece para ${QUEM[meuC().para]}.`)), ...virada() && M_VIR[3]() ? linhaVir() : [], ...c ? [] : [explorador(), ...ultV && feitoL?.nome == ultV.nome ? blocoTopo(ultV) : []], ...!c && ultV && feitoL?.nome == ultV.nome && chaveL(ultV) && !reprova(ultV.nome) ? ranqueia() ? [botao('frank', T('Ver os mais visitados'), () => ir('ranking'), 'sec')] : guarda.get('lc_rank') ? [] : [botao('fconta', T('Contar nos mais visitados do bairro'), () => { ligarRank(true); contarVisita(ultV).catch(e => console.warn(e)) }, 'sec'), p(T('Só o número de visitas aparece, nunca quem foi.'))] : [],
     ...feitoL?.nome == 'Seu trabalho' && !meus().trabalho?.nome ? [botao('ftrab', T('Dar um nome ao trabalho'), () => ir('meuslug'), 'sec')] : [], botao('fok', T('Voltar ao mapa'), () => ir(''))] },
   meuslug: () => {
     const m = meus(), it = [cab(T('Meus lugares'), T('Guardados só neste aparelho')), explorador()];
@@ -2334,7 +2339,7 @@ const TELAS = {
   chamado: () => { const u = chamadoOk || chamado(); return !u ? [cab(T('Presente de amigo')), p(erro ? '' : T('Esse presente não está mais disponível.')), botao('chok', T('Ver o mapa'), () => ir(''))] : chamadoOk ? [cab(T('Você ganhou 5 rubis!')), el('div', { className: 'palco' }, foto(quemE(u), 'g')), p(T`${nomeDe(u)} também ganha 5. Agora peça amizade para se verem no mapa.`), botao('chok', T`Ver ${nomeDe(u)}`, () => { guarda.set('lc_amigo', null); abrir(u) }), botao('chconv', T('Chamar meus amigos'), () => ir('chame'), 'sec')]
     : [cab(T`${nomeDe(u)} chamou você!`), el('div', { className: 'palco' }, foto(quemE(u), 'g')), p(T`Vocês dois ganham 5 rubis. ${nomeDe(u)} vai ver que você entrou.`), botao('chpega', T('Pegar 5 rubis'), pegarChamado, enviando ? 'pri espera' : 'pri'), botao('chnao', T('Agora não'), () => ir(''), 'sec')] },
   criador: () => [cab(T('Virar criador')), el('div', { className: 'palco' }, foto(euFoto(), 'g')), p(T`A estrela preta fica com esta conta, ${perfil.nome}, para sempre. Só existe uma.`), botao('vircria', T('Sou o criador do LiveCity'), virarCriador, enviando ? 'pri espera' : 'pri')],
-  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? T('rubi') : T('rubis')}`, '', el('i', { className: 'gema' })), ...!carteira ? [p(T('Carregando seus rubis…'))] : [...lojinha(), el('div', { className: 'bloco grade' }, ...temCem() ? [opcao('rcem', T('Presente'), T('Estrela azul e 10 rubis'), () => { cemMeu = 0; ir('cem') }, 'presente')] : [], ...cham ? [opcao('rconv', chamP().length ? T('Pegar rubis') : T('Convidar'), T('5 rubis para você e 5 para quem entrar'), () => ir('chame'), 'achar')] : [], ...carteira.fqd ? [opcao('rfaisca', T('Faísca'), T('1 rubi a cada 3 dias seguidos no app'), () => ir('faisca'), 'chama')] : [], opcao('restr', T('Estrelas'), estrelaDe(user.uid) ? T('A sua: ') + ESTRELAS[estrelaDe(user.uid)][1].toLowerCase() : T('Azul, verde, amarela e roxa'), () => ir('estrelas'), 'estrela')), explorador(), ...MISSOES.filter(m => DIARIA[m[0]] || !feita(m[0])).map(m => {
+  rubis: () => [cab(`${carteira?.saldo ?? 0} ${carteira?.saldo == 1 ? T('rubi') : T('rubis')}`, '', el('i', { className: 'gema' })), ...!carteira ? [p(T('Carregando seus rubis…'))] : [...lojinha(), el('div', { className: 'bloco grade' }, ...temCem() ? [opcao('rcem', T('Presente'), T('Estrela azul e 10 rubis'), () => { cemMeu = 0; ir('cem') }, 'presente')] : [], ...cham ? [opcao('rconv', chamP().length ? T('Pegar rubis') : T('Convidar'), T('5 rubis para você e 5 para quem entrar'), () => ir('chame'), 'achar')] : [], ...carteira.fqd ? [opcao('rfaisca', T('Faísca'), T('1 rubi a cada 3 dias seguidos no app'), () => ir('faisca'), 'chama')] : [], opcao('restr', T('Estrelas'), estrelaDe(user.uid) ? T('A sua: ') + ESTRELAS[estrelaDe(user.uid)][1].toLowerCase() : T('Azul, verde, amarela e roxa'), () => ir('estrelas'), 'estrela')), ...linhaVir(), explorador(), ...MISSOES.filter(m => DIARIA[m[0]] || !feita(m[0])).map(m => {
     const [op, t, v, ok, onde] = m, f = feita(op), pode = !f && ok();
     return el('div', { className: 'linha' }, el('span', {}, el('b', { textContent: t }), el('small', { textContent: `+${v} ${v == 1 ? T('rubi') : T('rubis')}` })), f ? el('small', { textContent: DIARIA[op] ? T('Volte amanhã') : T('Feito') }) : pode ? botao('ms' + op, T('Resgatar'), resgatar(m), enviando ? 'pri espera' : 'pri') : botao('ms' + op, T('Fazer'), () => ir(onde), 'sec'));
   })]],
@@ -2627,7 +2632,7 @@ function pintar() {
   const pp = !$('acoes').hidden && f.hidden && fasePP(); $('bpri').hidden = !pp; if (pp) $('bpri').lastElementChild.textContent = `${feitosPP()}/3`;
   const vb = !pp && !$('acoes').hidden && f.hidden && meuB === null && guarda.get('lc_bvisto') != user?.uid; $('bbai').hidden = !vb;
   $('bdisc').hidden = pp || vb || $('acoes').hidden || !f.hidden || !discLido || !!disc; // o teste DISC é opcional: o botão some quando a pessoa termina
-  const premio = !!carteira && (chamP().length > 0 || MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += T(', tem prêmio para resgatar');
+  const premio = !!carteira && (virada() || chamP().length > 0 || MISSOES.some(([op, , , ok]) => !feita(op) && ok()) || novosLug() >= META && (carteira.diac || 0) < hoje()); $('brubi').classList.toggle('premio', premio); if (premio) $('brubi').ariaLabel += T(', tem prêmio para resgatar');
   if (querApagar && user && !carregando) { querApagar = false; return ir('conta') }
   acharMe(); abrirConvite(); abrirChamado(); abrirAmigo(); abrirBairro(); abrirDrop(); abrirVale(); abrirMinhaLoja(); abrirVerLoja(); abrirCompra(); abrirToque(); if (tela != 'validar' && camS) pararCam(); if (user && !carregando && pediuN != user.uid && temNome() && ligadaN()) { pediuN = user.uid; ligarNotif() }
   if (!tela && !carregando && user && temNome() && !viuC) { viuC = true; try { if (sessionStorage.getItem('lc_criador')) return ir('criador') } catch { } }

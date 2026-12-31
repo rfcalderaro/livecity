@@ -2154,4 +2154,8 @@ export default {
   'No Drop e no mural. O número mostra quanta gente reagiu.': 'On Drops and the feed. The number shows how many people reacted.',
   'Responda a qualquer Drop': 'Reply to any Drop',
   'Toque no Drop e escreva.': 'Tap the Drop and write.',
+  'Check-in na virada do ano': "New Year's check-in",
+  '+5 rubis · das 23h à 1h, onde você estiver': '+5 rubies · 11 pm to 1 am (Brasília), wherever you are',
+  'Missão da virada 🎆': "New Year's mission 🎆",
+  'Faça check-in das 23h à 1h e ganhe 5 rubis.': 'Check in from 11 pm to 1 am (Brasília) and get 5 rubies.',
 };

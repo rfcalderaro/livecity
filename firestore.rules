@@ -362,7 +362,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261231b'; }
+    match /versao/{v} { allow get: if v in ['20261231a', '20261231b', '20261231c']; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -464,6 +464,8 @@ service cloud.firestore {
         || novo().op == 'cem' && missao('cem', 10) && getAfter(/databases/$(db)/documents/promo/cem).data.n == contaCem() + 1
         || novo().op == 'chamado' && missao('chamado', 5) && !exists(pCh(me())) && existsAfter(pCh(me()))
         || novo().op == 'chamou' && chamou()
+        // Virada de 2026 para 2027: check-in entre 23h e 1h, resgate até as 3h (Brasília)
+        || novo().op == 'virada27' && missao('virada27', 5) && request.time >= timestamp.date(2027, 1, 1) + duration.value(2, 'h') && request.time < timestamp.date(2027, 1, 1) + duration.value(6, 'h')
         || novo().op == 'redes' && missao('redes', 1) && existe('redes')
         || novo().op == 'mapa' && missao('mapa', 1) && existe('exato')
         || novo().op == 'visita' && diav(novo()) == hoje() && hoje() > diav(era()) && novo().saldo == era().saldo + 1 && novo().feitas == era().feitas && novo().dia == era().dia

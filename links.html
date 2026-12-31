@@ -15,6 +15,7 @@ main{width:100%;max-width:440px;display:grid;gap:14px;text-align:center}
 .logo{width:92px;height:92px;margin:0 auto;border-radius:24px}h1{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1}.sub{color:#c3c7cd;margin-bottom:10px}
 a.b{display:flex;align-items:center;gap:16px;min-height:76px;padding:12px 20px;border-radius:20px;background:#26282c;color:#fff;text-decoration:none;text-align:left}a.b.pri{background:#fff;color:#101113}
 a.b svg{flex:none;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}a.b b{display:block;font-size:19px;line-height:1.25}a.b small{display:block;font-size:15px;opacity:.75}
+p.b{display:flex;align-items:center;gap:16px;min-height:76px;padding:12px 20px;border-radius:20px;border:1px solid #33363b;text-align:left}p.b svg{flex:none;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}p.b b{display:block;font-size:19px;line-height:1.25}p.b small{display:block;font-size:15px;opacity:.75}#qr{display:grid;justify-items:center;gap:8px;font-size:15px;color:#c3c7cd}#qr svg{width:180px;height:180px;border-radius:16px;background:#fff}
 a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 .cem{display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;border-radius:16px;border:1px solid #33363b;font-weight:600;text-align:left}.cem svg{flex:none;width:28px;height:28px}
 .nota{font-size:15px;color:#a3a7ae}.pe{margin-top:10px;font-size:15px}.pe a{color:#c3c7cd;padding:8px}
@@ -39,6 +40,8 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 <p class="cem" id="cem" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9Z" fill="#4a8bff"/></svg><span id="cemt"></span></p>
 <a class="b pri" id="apk" href="https://rfcalderaro.github.io/livecity/android.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg><span><b data-en="Install on Android">Instalar no Android</b><small data-en="From the Play Store, in 2 steps">Pela Play Store, em 2 passos</small></span></a>
 <a class="b" id="web" href="https://rfcalderaro.github.io/livecity/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b data-en="Open in browser">Abrir no navegador</b><small data-en="iPhone and computer">iPhone e computador</small></span></a>
+<p class="b" id="ios" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.500h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2ZM10.500 18.200h3"/></svg><span><b>iPhone</b><small data-en="Coming soon to the App Store">Em breve na App Store</small></span></p>
+<div id="qr" hidden><svg role="img" aria-label="QR code"></svg><small data-en="Point your phone camera here">Aponte a câmera do celular</small></div>
 <p class="nota" data-en="Free, for people over 18. You choose who sees you.">Grátis, para maiores de 18. Você escolhe quem vê você.</p>
 <p class="pe"><a href="privacidade.html" data-en="Privacy" data-h="privacy.html">Privacidade</a><a href="termos.html" data-en="Terms" data-h="terms.html">Termos</a></p>
 </main>
@@ -51,6 +54,15 @@ fetch('https://firestore.googleapis.com/v1/projects/livecity-e6625/databases/(de
   if (!d) return; var n = 100 - (d.fields ? +d.fields.n.integerValue : 0); if (n < 1) return;
   $('cemt').textContent = en ? 'The first 100 get a blue star and 10 rubies. ' + n + ' left.' : 'Os 100 primeiros ganham estrela azul e 10 rubis. Restam ' + n + '.'; $('cem').hidden = false;
 }).catch(function () { });
+// Quem veio do botão "Baixar o app" da web já está na web: some o botão do navegador e, no computador, aparece o QR code
+if (/[?&]app\b/.test(location.search)) {
+  $('web').hidden = true; $('ios').hidden = false;
+  if (matchMedia('(any-pointer:fine)').matches && innerWidth > 700) import('./vendor/qrcode.js').then(function (m) {
+    var q = m.qrcode(0, 'M'); q.addData('https://rfcalderaro.github.io/livecity/links.html'); q.make();
+    var n = q.getModuleCount(), d = '', s = $('qr').firstElementChild; for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+    s.setAttribute('viewBox', '-3 -3 ' + (n + 6) + ' ' + (n + 6)); s.innerHTML = '<path d="' + d + '"/>'; $('qr').hidden = false;
+  }).catch(function () { });
+}
 </script>
 </body>
 </html>

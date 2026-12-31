@@ -362,7 +362,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261231a'; }
+    match /versao/{v} { allow get: if v == '20261231b'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -479,6 +479,21 @@ service cloud.firestore {
 
     // Plaquinhas: 6 horas (12 para loja), ou mais com mais rubis, até 48. Criar exige gastar os rubis na mesma gravação.
     function precoDrop(d) { return d.tipo == 'topa' ? (d.hora > request.time + duration.value(24, 'h') ? 2 : 1) : 'dur' in d ? d.dur / 6 - ('loja' in d ? 1 : 0) : 1; }
+    // Reações: um documento por pessoa (só o emoji) e a soma de cada emoji no próprio Drop ou publicação.
+    // A soma só muda junto com a reação de quem está mexendo, de um em um.
+    function soma(d, k) { return d.get('rc', {}).get(k, 0); }
+    function passo(r, k) { return (existsAfter(r) && getAfter(r).data.e == k ? 1 : 0) - (exists(r) && get(r).data.e == k ? 1 : 0); }
+    function reagiu(r) {
+      let a = novo(); let d = resource.data;
+      return a.diff(d).affectedKeys().hasOnly(['rc']) && a.rc is map && a.rc.keys().hasOnly(['c', 'f', 'r', 'u', 'p', 't'])
+        && soma(a, 'c') == soma(d, 'c') + passo(r, 'c') && soma(a, 'f') == soma(d, 'f') + passo(r, 'f') && soma(a, 'r') == soma(d, 'r') + passo(r, 'r')
+        && soma(a, 'u') == soma(d, 'u') + passo(r, 'u') && soma(a, 'p') == soma(d, 'p') + passo(r, 'p') && soma(a, 't') == soma(d, 't') + passo(r, 't');
+    }
+    function reacaoOk(u, pai) {
+      return me() == u && adulto() && novo().keys().hasOnly(['e', 'em']) && novo().e in ['c', 'f', 'r', 'u', 'p', 't'] && novo().em == request.time && somou(pai);
+    }
+    function somou(pai) { return getAfter(pai).data.get('rc', {}) != get(pai).data.get('rc', {}); }
+    function vivoD(d) { return d.denuncias.size() < 3 && (d.tipo == 'topa' ? d.hora + duration.value(1, 'h') : fimDrop(d)) > request.time; }
     function fimDrop(d) { return d.tipo == 'topa' ? d.hora : d.em + duration.value(d.get('dur', 'loja' in d ? 12 : 6), 'h'); }
     match /placas/{id} {
       function paga() { return getAfter(/databases/$(db)/documents/carteiras/$(me())).data; }
@@ -504,7 +519,18 @@ service cloud.firestore {
       allow update: if google() && velha().tipo == 'topa' && me() != velha().de && velha().hora > request.time && velha().denuncias.size() < 3
         && novo().diff(velha()).affectedKeys().hasOnly(['vao'])
         && (!(me() in velha().vao) && velha().vao.size() < velha().vagas && novo().vao == velha().vao.concat([me()]) || me() in velha().vao && novo().vao == velha().vao.removeAll([me()]));
+      // Reagir e responder: só mexem nas somas, junto com a reação ou a resposta gravada
+      allow update: if google() && vivoD(velha()) && (reagiu(/databases/$(db)/documents/placas/$(id)/reacoes/$(me()))
+        || novo().diff(velha()).affectedKeys().hasOnly(['n', 'ur']) && novo().n == velha().get('n', 0) + 1 && novo().ur is string && novo().ur.size() == 20
+          && !exists(/databases/$(db)/documents/placas/$(id)/falas/$(novo().ur)) && existsAfter(/databases/$(db)/documents/placas/$(id)/falas/$(novo().ur)));
       allow delete: if google() && me() == velha().de || criador();
+
+      match /reacoes/{uid} {
+        function drop() { return /databases/$(db)/documents/placas/$(id); }
+        allow read: if google();
+        allow create, update: if google() && vivoD(get(drop()).data) && reacaoOk(uid, drop());
+        allow delete: if google() && me() == uid && (!exists(drop()) || somou(drop())) || criador();
+      }
 
       // Foto do Drop: gravada junto com ele, não pode ser trocada, e some para os outros 2 horas depois do fim
       match /midia/{m} {
@@ -518,7 +544,7 @@ service cloud.firestore {
         function placa() { return get(/databases/$(db)/documents/placas/$(id)).data; }
         allow read: if google();
         allow create: if google() && novo().de == me() && novo().em == request.time
-          && placa().denuncias.size() < 3 && (placa().tipo == 'chat' && fimDrop(placa()) > request.time
+          && placa().denuncias.size() < 3 && (placa().tipo in ['chat', 'msg'] && fimDrop(placa()) > request.time
             || placa().tipo == 'topa' && placa().hora + duration.value(1, 'h') > request.time && (me() == placa().de || me() in placa().vao))
           && novo().keys().hasOnly(['de', 'nome', 'texto', 'em']) && nomeOk(novo().nome)
           && novo().texto is string && novo().texto.size() >= 1 && novo().texto.size() <= 200 && limpo(novo().texto);
@@ -675,8 +701,16 @@ service cloud.firestore {
         || me() == era().de && mudou().hasOnly(['pt']) && !('pt' in novo())
         || mudou().hasOnly(['curtidas']) && era().curtidas.size() < 1000
           && (!(me() in era().curtidas) && novo().curtidas == era().curtidas.concat([me()]) || me() in era().curtidas && novo().curtidas == era().curtidas.removeAll([me()]))
-        || mudou().hasOnly(['n', 'ur']) && novo().n == era().n + 1 && novo().ur is string && novo().ur.size() == 20 && !exists(com(novo().ur)) && existsAfter(com(novo().ur)));
+        || mudou().hasOnly(['n', 'ur']) && novo().n == era().n + 1 && novo().ur is string && novo().ur.size() == 20 && !exists(com(novo().ur)) && existsAfter(com(novo().ur))
+        || reagiu(/databases/$(db)/documents/posts/$(id)/reacoes/$(me())));
       allow delete: if google() && me() == era().de || criador();
+
+      match /reacoes/{uid} {
+        function post() { return /databases/$(db)/documents/posts/$(id); }
+        allow read: if google() && le(get(post()).data);
+        allow create, update: if google() && le(get(post()).data) && reacaoOk(uid, post());
+        allow delete: if google() && me() == uid && (!exists(post()) || somou(post())) || criador();
+      }
 
       // A foto é gravada junto com a publicação e não pode ser trocada depois
       match /midia/{m} {

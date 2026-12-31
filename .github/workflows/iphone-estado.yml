@@ -1,0 +1,12 @@
+# Só leitura: mostra se a Apple já aprovou o app. Rodar à mão.
+name: iPhone, estado da análise
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  estado:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node ferramentas/apple-estado.mjs
+        env: { APPLE_CHAVE: "${{ secrets.APPLE_CHAVE }}", APPLE_CHAVE_ID: "${{ secrets.APPLE_CHAVE_ID }}", APPLE_EMISSOR: "${{ secrets.APPLE_EMISSOR }}" }

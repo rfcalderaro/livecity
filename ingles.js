@@ -695,7 +695,6 @@ export default {
   'Você tem {0}.': 'You have {0}.',
   'rubi': 'ruby',
   'rubis': 'rubies',
-  'Estrela preta. Só existe uma': 'Black star. There\'s only one',
   'Estrela {0}, {1} rubis': '{0} star, {1} rubies',
   'Sua': 'Yours',
   'Faltam {0}': '{0} to go',

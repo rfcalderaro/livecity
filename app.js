@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=106';
-import * as F from './vendor/firebase.js?v=106';
+import cfg from './firebase-config.js?v=107';
+import * as F from './vendor/firebase.js?v=107';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=106';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=106';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=106';
-import { achar, existe } from './opcoes-lugar.js?v=106';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=106';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=106';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=106';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=106';
-import { cena } from './cenas.js?v=106';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=106';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=106';
-import { REDES, OK, usuario } from './redes.js?v=106';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=106';
+import { improprio, temLink } from './moderacao.js?v=107';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=107';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=107';
+import { achar, existe } from './opcoes-lugar.js?v=107';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=107';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=107';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=107';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=107';
+import { cena } from './cenas.js?v=107';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=107';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=107';
+import { REDES, OK, usuario } from './redes.js?v=107';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=107';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -2191,8 +2191,8 @@ const TELAS = {
     return it;
   },
   estrelas: () => {
-    const eu = estrelaDe(user.uid), s = carteira?.saldo ?? 0, it = [cab(T('Estrelas'), eu ? T`A sua é a ${ESTRELAS[eu][0].toLowerCase()}, ${ESTRELAS[eu][1].toLowerCase()}.` : T`Você tem ${conta(s, T('rubi'), T('rubis'))}.`, null)];
-    for (const n of eu == 5 ? [5, 4, 3, 2, 1] : [1, 2, 3, 4, 5]) { const [cor, nome, v] = ESTRELAS[n], falta = v - s - (ESTRELAS[eu]?.[2] || 0); it.push(el('div', { className: 'linha nivel' }, selinho(n), el('span', {}, el('b', { textContent: nome }), el('small', { textContent: n == 5 ? T('Estrela preta. Só existe uma') : T`Estrela ${cor.toLowerCase()}, ${v.toLocaleString(LOC)} rubis` })), ...n == eu ? [el('small', { textContent: T('Sua') })] : n == 5 || n < eu ? [] : falta > 0 ? [el('small', { textContent: T`Faltam ${falta.toLocaleString(LOC)}` })] : [botao('es' + n, certeza == 'es' + n ? T`Pagar ${custoE(n)}?` : T('Quero'), confirmar('es' + n, comprarE(n)), enviando ? 'pri espera' : 'pri')])) }
+    const eu = estrelaDe(user.uid), s = carteira?.saldo ?? 0, it = [cab(T('Estrelas'), eu == 5 ? '' : eu ? T`A sua é a ${ESTRELAS[eu][0].toLowerCase()}, ${ESTRELAS[eu][1].toLowerCase()}.` : T`Você tem ${conta(s, T('rubi'), T('rubis'))}.`, null)];
+    for (const n of [1, 2, 3, 4]) { const [cor, nome, v] = ESTRELAS[n], falta = v - s - (ESTRELAS[eu]?.[2] || 0); it.push(el('div', { className: 'linha nivel' }, selinho(n), el('span', {}, el('b', { textContent: nome }), el('small', { textContent: T`Estrela ${cor.toLowerCase()}, ${v.toLocaleString(LOC)} rubis` })), ...n == eu ? [el('small', { textContent: T('Sua') })] : n < eu ? [] : falta > 0 ? [el('small', { textContent: T`Faltam ${falta.toLocaleString(LOC)}` })] : [botao('es' + n, certeza == 'es' + n ? T`Pagar ${custoE(n)}?` : T('Quero'), confirmar('es' + n, comprarE(n)), enviando ? 'pri espera' : 'pri')])) }
     if (eu < 5) it.push(p(T('A estrela aparece na sua foto para todos. Os rubis são gastos, e para subir de nível você paga só a diferença.')), p(T('Míticos são celebridades: enquanto estiverem em "Todos", qualquer pessoa vê onde estão, de qualquer distância.')), botao('esrub', T('Ganhar rubis'), () => ir('rubis'), 'sec')); return it;
   },
   cem: () => cemMeu ? [cab(T('Presente recebido!')), el('div', { className: 'palco' }, foto(euFoto(), 'g')), p(T`Você é o número ${cemMeu} dos 100 primeiros. A estrela azul já aparece na sua foto, e você ganhou 10 rubis.`), botao('cemok', T('Ver o mapa'), () => ir('')), ...podeTestar() ? [botao('cemtes', T('Ajudar no teste da Play Store'), () => ir('tester'), 'sec')] : []]

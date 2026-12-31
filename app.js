@@ -1,22 +1,22 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=107';
-import * as F from './vendor/firebase.js?v=107';
+import cfg from './firebase-config.js?v=108';
+import * as F from './vendor/firebase.js?v=108';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=107';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=107';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=107';
-import { achar, existe } from './opcoes-lugar.js?v=107';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=107';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=107';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=107';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=107';
-import { cena } from './cenas.js?v=107';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=107';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=107';
-import { REDES, OK, usuario } from './redes.js?v=107';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=107';
+import { improprio, temLink } from './moderacao.js?v=108';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=108';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=108';
+import { achar, existe } from './opcoes-lugar.js?v=108';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=108';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=108';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=108';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=108';
+import { cena } from './cenas.js?v=108';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp } from './nativo.js?v=108';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=108';
+import { REDES, OK, usuario } from './redes.js?v=108';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=108';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -91,7 +91,7 @@ const euPessoa = () => ({ nome: perfil.nome || T('Você'), cor: perfil.cor, foto
 const imagem = u => !u ? '' : u.startsWith(AV) ? desenho(u) : u; // avatar é desenhado aqui; foto do Google vem da internet
 function foto(q, cls = '') { const im = imagem(q.foto), f = el('div', { className: 'foto ' + cls, textContent: im ? '' : (q.nome || '?').trim().charAt(0).toUpperCase() }); f.style.backgroundColor = q.cor || CORES[3]; if (im) f.style.backgroundImage = `url("${im}")`; if (TIPOS[q.disc]) { f.style.setProperty('--disc', TIPOS[q.disc].cor); f.classList.add('disc') } const s = q.uid || q.de, e = s && user ? estrelaDe(s) : 0; if (e) f.append(selinho(e)); return f }
 // ---- Estrelas: níveis pagos com rubis; a preta é única, do criador
-const ESTRELAS = [null, [T('Azul'), T('Comum'), 100, '#1769ff'], [T('Verde'), T('Raro'), 500, '#12a150'], [T('Amarela'), T('Lendário'), 1000, '#f5b72e'], [T('Roxa'), T('Mítico'), 3000, '#8b3ff0'], [T('Preta'), T('Criador'), 0, '#101113']], estrelas = new Map();
+const ESTRELAS = [null, [T('Azul'), T('Comum'), 110, '#1769ff'], [T('Verde'), T('Raro'), 280, '#12a150'], [T('Amarela'), T('Lendário'), 600, '#f5b72e'], [T('Roxa'), T('Mítico'), 1200, '#8b3ff0'], [T('Preta'), T('Criador'), 0, '#101113']], estrelas = new Map();
 const selinho = n => { const i = el('i', { className: 'est', title: T`Estrela ${ESTRELAS[n][0].toLowerCase()}, ${ESTRELAS[n][1].toLowerCase()}` }); i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9Z" fill="${ESTRELAS[n][3]}" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"/></svg>`; return i };
 const estrelaEm = new Map();
 function estrelaDe(u) { // relê a cada 15 minutos por pessoa
@@ -284,7 +284,8 @@ async function pedirRubis(rota, dados = {}) { const r = await fetch(AVISOS + '/r
 const irRubis = () => { ir('rubis'); if (NATIVO || !AVISOS || !cad?.nasc) return; compraR = true; pintar(); if (!pacotesR) pedirRubis('').then(x => { pacotesR = (x.pacotes || []).filter(p => p.n > 0 && p.v > 0); pintar() }).catch(e => console.warn(e)) };
 const precoR = v => 'R$ ' + (v / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
 const comprarR = p => unica(async () => { let c; try { c = await pedirRubis('/comprar', { p: p.id }) } catch (e) { console.warn(e); erro = T('Não deu para abrir o pagamento. Tente de novo.'); return } if (!/^https:\/\/[\w.-]*mercadopago\.com(\.br)?\//.test(c.url)) return; guarda.set('lc_compra', c.id); location.href = c.url });
-const lojinha = () => !compraR || !pacotesR?.length ? [] : [h3L(T('Comprar rubis')), el('div', { className: 'pacotes' }, ...pacotesR.map(p => el('button', { id: 'pk' + p.id, className: 'pacote', disabled: enviando, onclick: comprarR(p) }, el('i', { className: 'gema' }), el('b', { textContent: p.n }), el('span', { textContent: precoR(p.v) })))), p(T('Pix ou cartão, pelo Mercado Pago. Você pode desistir em até 7 dias.'), 'dica'), h3L(T('Ganhar de graça'))];
+const menosR = p => Math.round(100 - p.v / p.n / (pacotesR[0].v / pacotesR[0].n) * 100); // desconto real sobre o preço do menor pacote
+const lojinha = () => !compraR || !pacotesR?.length ? [] : [h3L(T('Comprar rubis')), el('div', { className: 'pacotes' }, ...pacotesR.map(p => el('button', { id: 'pk' + p.id, className: 'pacote', disabled: enviando, onclick: comprarR(p) }, el('i', { className: 'gema' }), el('b', { textContent: p.n }), el('span', { textContent: precoR(p.v) }), ...menosR(p) > 4 ? [el('em', { textContent: `-${menosR(p)}%` })] : []))), p(T('Pix ou cartão, pelo Mercado Pago. Você pode desistir em até 7 dias.'), 'dica'), h3L(T('Ganhar de graça'))];
 let vendoC = false; const verCompra = async () => { const id = guarda.get('lc_compra'); if (!id || vendoC || !user) return; vendoC = true; try { const x = await pedirRubis('/ver', { id }); compraA = x; if (x.r != 'esperando') guarda.set('lc_compra', null) } catch (e) { console.warn(e); compraA = { r: 'erro' }; if (/404/.test(e.message)) guarda.set('lc_compra', null) } finally { vendoC = false; pintar() } };
 // Ao voltar do pagamento, mostra o resultado; se a pessoa fechou a página, confere sozinho na próxima vez que abrir
 let viuCpr = false; function abrirCompra() { if (viuCpr || NATIVO || !AVISOS || !guarda.get('lc_compra') || !user || !temNome() || pede() || tela) return; viuCpr = true; const abre = voltouC; if (abre) { voltouC = false; ir('compra') } verCompra().then(() => { if (!abre && !tela && compraA?.r == 'paga') ir('compra') }) }

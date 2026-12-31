@@ -362,7 +362,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v == '20261230g'; }
+    match /versao/{v} { allow get: if v == '20261230h'; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -375,7 +375,7 @@ service cloud.firestore {
     }
 
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
-    function precoE(n) { return n == 1 ? 100 : n == 2 ? 500 : n == 3 ? 1000 : n == 4 ? 3000 : 0; }
+    function precoE(n) { return n == 1 ? 110 : n == 2 ? 280 : n == 3 ? 600 : n == 4 ? 1200 : 0; }
     function estrela() { return exists(/databases/$(db)/documents/estrelas/$(me())) ? get(/databases/$(db)/documents/estrelas/$(me())).data.t : 0; }
     match /estrelas/{uid} {
       function carteira(d) { return d.data.saldo; }

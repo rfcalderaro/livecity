@@ -1,23 +1,23 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=116';
-import * as F from './vendor/firebase.js?v=116';
+import cfg from './firebase-config.js?v=117';
+import * as F from './vendor/firebase.js?v=117';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=116';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=116';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=116';
-import { achar, existe } from './opcoes-lugar.js?v=116';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=116';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=116';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=116';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=116';
-import { cena } from './cenas.js?v=116';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=116';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=116';
-import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=116';
-import { REDES, OK, usuario } from './redes.js?v=116';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=116';
+import { improprio, temLink } from './moderacao.js?v=117';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=117';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=117';
+import { achar, existe } from './opcoes-lugar.js?v=117';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=117';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=117';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=117';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=117';
+import { cena } from './cenas.js?v=117';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=117';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=117';
+import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=117';
+import { REDES, OK, usuario } from './redes.js?v=117';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=117';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -2344,11 +2344,11 @@ const TELAS = {
   config: () => {
     const deC = fn => () => { fn(); volta = ['config', comA, topA, postA, convA] }; // fechar volta para cá
     const sec = (t, ...l) => l.length ? [el('h3', { textContent: t }), el('div', { className: 'bloco grade' }, ...l)] : [], bl = [...amizades].filter(([, a]) => a.status == 'bloqueada' && a.por == user.uid);
-    const it = [cab(T('Configurações')), ...souCriador() ? sec(T('Criador'), opcao('opainel', T('Painel do criador'), densC.length ? T`Denúncias: ${noventa(densC.length)}` : gentes() ? T`Pessoas novas: ${noventa(gentes())}` : T('Quem entrou, uso por dia e mensagens'), abrirPainel, 'certo')).map(e => { const n = gentes() + densC.length; if (n) e.querySelector?.('#opainel span')?.after(el('i', { className: 'cont', textContent: noventa(n) })); return e }) : [],
+    const it = [cab(T('Configurações')), ...souCriador() ? sec(T('Criador'), opcao('opainel', T('Painel do criador'), densC.length ? T`Denúncias: ${noventa(densC.length)}` : gentes() ? T`Pessoas novas: ${noventa(gentes())}` : T('Quem entrou, uso por dia e mensagens'), abrirPainel, 'certo'), ...minhaL !== undefined ? [opcao('oaprovar', T('Lojas do bairro'), todasL ? T`${pendentes().length} para aprovar` : T('Aprovar e pausar'), irAprovar, 'loja')] : []).map(e => { for (const [q, n] of [['#opainel span', gentes() + densC.length], ['#oaprovar span', pendentes().length]]) if (n) e.querySelector?.(q)?.after(el('i', { className: 'cont', textContent: noventa(n) })); return e }) : [],
       ...sec(T('Privacidade'), opcao('over', T('Quem me vê'), { nada: T('Invisível'), amigos: T('Só amigos'), todos: T('Todos') }[modo], deC(() => ir('ver')), 'olho'), ...nomePub === undefined ? [] : [el('label', { className: 'chave opcao' }, Object.assign(icone('lupa'), { className: 'ico' }), el('span', {}, el('b', { textContent: T('Me achar pelo nome') }), el('small', { textContent: T('Mostra só nome e foto') })), el('input', { type: 'checkbox', id: 'obusca', checked: !nomePub?.off, onchange: e => mudarBusca(e.target.checked)() }))], opcao('omov', T('Movimentos'), meuC().para == 'nada' ? T('Ninguém vê') : T`Para ${QUEM[meuC().para]}`, deC(() => ir('movimentos')), 'passos')),
       ...sec(T('Segurança'), opcao('osos', 'SOS', T('Pedir ajuda à família'), deC(() => irSos()), 'escudo'), opcao('ochegar', T('Cheguei'), indo() ? T('Você está a caminho') : T('A família sabe quando você chega em casa'), deC(() => ir('chegar')), 'casa'), opcao('oachar', T('Achar celular'), apLigado() ? T('Ligado neste aparelho') : T('Desligado neste aparelho'), deC(irAchar), 'celular'),
         ...bl.map(([u]) => el('div', { className: 'linha opcao' }, Object.assign(icone('bloqueio'), { className: 'ico' }), el('span', {}, el('b', { textContent: nomeDe(u) }), el('small', { textContent: T('Pessoa bloqueada') })), botao('de' + u, T('Desbloquear'), apagar(u), 'sec')))),
-      ...sec(T('Loja'), opcao('ocupons', T('Cupons'), T('Descontos das lojas e os seus'), irCupons, 'loja'), ...minhaL === undefined ? [] : [opcao('oloja', T('Minha loja'), minhaL ? minhaL.nome : T('Coloque seu comércio no mapa'), deC(irMinhaLoja), 'loja')], ...souCriador() && minhaL !== undefined ? [opcao('oaprovar', T('Lojas do bairro'), todasL ? T`${pendentes().length} para aprovar` : T('Aprovar e pausar'), irAprovar, 'certo')] : []),
+      ...sec(T('Loja'), opcao('ocupons', T('Cupons'), T('Descontos das lojas e os seus'), irCupons, 'loja'), ...minhaL === undefined ? [] : [opcao('oloja', T('Minha loja'), minhaL ? minhaL.nome : T('Coloque seu comércio no mapa'), deC(irMinhaLoja), 'loja')]),
       ...sec(T('Aplicativo'), opcao('otema', T('Aparência'), { claro: T('Claro'), escuro: T('Escuro') }[guarda.get('lc_tema')] || T('Automático'), () => ir('tema'), 'tema'), ...AVISOS ? [opcao('onotif', T('Notificações'), NATIVO ? permN === false ? T('Desligadas no celular') : '' : ligadaN() && !telaNotifWeb() ? T('Ligadas neste aparelho') : T('Desligadas neste aparelho'), () => { ir('notif'); if (NATIVO) ligarNotif(true) }, 'sino')] : [], ...NATIVO ? [opcao('oversao', T('Atualizar o app'), vendoV ? T('Procurando…') : versao?.tipo == 'pronta' ? T('Versão nova pronta. Toque para usar') : versao?.tipo == 'apk' ? T('Versão nova. Toque para baixar') : versao?.tipo == 'atual' ? T`Versão ${versao.v}, a mais recente` : versao?.tipo == 'erro' ? T('Não deu para procurar agora') : '', atualizar, 'baixar')] : [], opcao('oidioma', T('Idioma'), EN ? 'English' : 'Português', () => ir('idioma'), 'idioma'),
         ...!MORADORES.length ? [] : [el('label', { className: 'chave opcao' }, Object.assign(icone('ia'), { className: 'ico' }), el('span', { textContent: T('Mostrar moradores de IA') }), el('input', { type: 'checkbox', id: 'oia', checked: iaLigada(), onchange: e => { guarda.set('lc_ia', e.target.checked ? null : 'nao'); moverIA(); pintar() } }))]),
       ...sec(T('Ajuda'), opcao('oajuda', T('Ajuda'), T('Tutorial, perguntas e contato'), () => ir('ajuda'), 'ajuda'), opcao('onotas', T('O que mudou'), T('Na última atualização'), () => ir('notas'), 'baixar'), ...podeTestar() ? [opcao('otester', T('Testar na Play Store'), T('Ajude o app a entrar na loja'), () => ir('tester'), 'baixar')] : [], opcao('opriv', T('Privacidade'), '', () => { location.href = EN ? 'privacy.html' : 'privacidade.html' }, 'cadeado'), opcao('oterm', T('Termos de uso'), '', () => { location.href = EN ? 'terms.html' : 'termos.html' }, 'papel'))];
@@ -2692,7 +2692,7 @@ function pintar() {
   const aba = temNome() && ABAS[tela] || ''; f.classList.toggle('cheia', !!aba); f.classList.toggle('vitrine', vitrine()); porExemplos(); f.classList.toggle('conversa', tela == 'conversa'); $('abas').hidden = !user || !temNome() || falta; if ($('app').classList.toggle('combarra', !$('abas').hidden) != comBarra) { comBarra = !comBarra; mapa.invalidateSize({ animate: false }) }
   for (const b of $('abas').children) b.setAttribute('aria-current', b.dataset.t == (aba || 'mapa') ? 'page' : 'false');
   if (user) for (const [id, q] of [['namig', pedidos().length + propostas().length], ['nmural', novidades().length], ['nconv', naoLidas()]]) { $(id).hidden = !q; $(id).textContent = q > 9 ? '9+' : q }
-  $('topo').hidden = !user || !temNome() || falta; ouvirGente(); const ng = gentes() + (user ? densC.length : 0); $('bconf').classList.toggle('tem', pendentes().length > 0 || ng > 0); $('bconf').dataset.n = ng ? noventa(ng) : ''; $('bconf').ariaLabel = T('Configurações') + (ng ? ', ' + conta(noventa(ng), T('novo'), T('novos')) : ''); const n = user ? pedidos().length + propostas().length + novidades().length + dropsNovos().length + statusNovos().length + muralNovos().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');
+  $('topo').hidden = !user || !temNome() || falta; ouvirGente(); const ng = gentes() + (user ? densC.length + pendentes().length : 0); $('bconf').classList.toggle('tem', ng > 0); $('bconf').dataset.n = ng ? noventa(ng) : ''; $('bconf').ariaLabel = T('Configurações') + (ng ? ', ' + conta(noventa(ng), T('novo'), T('novos')) : ''); const n = user ? pedidos().length + propostas().length + novidades().length + dropsNovos().length + statusNovos().length + muralNovos().length + pendentes().length : 0; $('aviso').hidden = !n; $('aviso').textContent = n > 9 ? '9+' : n; $('bsino').ariaLabel = n ? T`Avisos, ${conta(n, T('novo'), T('novos'))}` : T('Avisos');
   const nf = user ? fogo() : 0, eu = foto(user ? euFoto() : euPessoa()).outerHTML + (nf ? `<b class="fogo">${CHAMA}${nf}</b>` : ''); if ($('beu').dataset.h != eu) { $('beu').innerHTML = eu; $('beu').dataset.h = eu }
   $('bver').className = modo == 'nada' ? 'inv' : 'vis'; $('bver').lastElementChild.textContent = { nada: T('Invisível'), amigos: filtra() ? T('Personalizado') : T('Só amigos'), todos: soArea() ? T('Todos, 1 km') : T('Todos') }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = T('Escondido aqui') } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = T('Só amigos aqui'); else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? T('Todos até ') : T('Amigos até ')) + horaCurta(g.ate) }
   $('bcentro').className = watch != null ? 'on' : ''; const tapa = !f.hidden && !pc(); $('bcentro').hidden = tapa; $('acoes').hidden = tapa || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;

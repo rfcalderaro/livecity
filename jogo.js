@@ -1,8 +1,8 @@
 // "Onde fica?": um lugar por dia, igual para todos, com foto e 3 chances de tocar no mapa. Funciona sem conta.
 // Cada dia é um arquivo (jogo/1.json e jogo/1.jpg, feitos com dados da Wikipédia e do Wikidata), para o de amanhã não vir junto.
 import * as L from './vendor/leaflet.js';
-import { T } from './idioma.js?v=116';
-import { NATIVO } from './nativo.js?v=116';
+import { T } from './idioma.js?v=117';
+import { NATIVO } from './nativo.js?v=117';
 const DIA0 = 20819, TOTAL = 365, CHANCES = 3, CERTO = 5, MOSCA = 1, LINK = 'https://rfcalderaro.github.io/livecity/#jogo'; // dia 1: 01/01/2027; km
 const BASE = NATIVO ? 'https://rfcalderaro.github.io/livecity/' : ''; // no app, os lugares vêm do site, para não pesar na atualização
 const REG = { N: T('Norte'), NE: T('Nordeste'), CO: T('Centro-Oeste'), SE: T('Sudeste'), S: T('Sul') };

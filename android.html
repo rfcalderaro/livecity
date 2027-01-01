@@ -20,7 +20,7 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 .nota{font-size:15px;color:#a3a7ae}.pe{margin-top:10px;font-size:15px}.pe a{color:#c3c7cd;padding:8px}
 [hidden]{display:none!important}
 .n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1b6dff;color:#fff;font-style:normal;font-weight:800}
-</style>
+.ok{width:100%;text-align:left;display:grid;gap:10px;padding:16px 18px;border-radius:18px;background:#1b1d21}.ok h2{font-size:17px;margin:0}.ok p{display:flex;gap:10px;margin:0;font-size:15px;line-height:1.35;color:#c9ced6}.ok i{font-style:normal;font-weight:800;color:#2fc26f}</style>
 <script>
 // Celular com "Site para computador" ligado: a página abre com uns 980 px de largura e fica miúda no meio; aqui ela volta a preencher a tela
 (function () {
@@ -37,17 +37,23 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 <main>
 <img class="logo" src="icone-192.png" alt="">
 <div><h1 data-en="Be one of the first on Android">Seja dos primeiros no Android</h1><p class="sub" data-en="Use the same Google account as your phone">Use a mesma conta Google do celular</p></div>
-<a class="b pri" id="grupo" href="https://groups.google.com/g/livecity-testadores"><i class="n">1</i><span><b data-en="Join the group">Entrar no grupo</b><small data-en="Tap Join group, then come back here">Toque em Participar do grupo e volte aqui</small></span></a>
+<a class="b pri" id="grupo" href="https://groups.google.com/g/livecity-testadores"><i class="n">1</i><span><b data-en="Unlock my access">Liberar meu acesso</b><small data-en="On the Google page, tap Join group and come back">Na página do Google, toque em Participar do grupo e volte</small></span></a>
 <a class="b pri" id="loja" href="https://play.google.com/apps/testing/br.livecity.app"><i class="n">2</i><span><b data-en="Install from the Play Store">Instalar pela Play Store</b><small data-en="Accept the test, then install">Aceite o teste e instale</small></span></a>
-<p class="nota" data-en="Only a few people are missing for LiveCity to open to everyone on the Play Store. Keep it installed for 14 days and you help it get there.">Faltam poucas pessoas para o LiveCity abrir para todos na Play Store. Fique 14 dias com ele instalado e você ajuda a chegar lá.</p>
+<section class="ok"><h2 data-en="Why do I need this?">Por que preciso disso?</h2>
+<p><i>✓</i><span data-en="Google asks new creators to run this test before an app opens to everyone.">O Google pede este teste a criadores novos, antes de o app abrir para todos.</span></p>
+<p><i>✓</i><span data-en="Your email is only used to unlock the install. Other people in the group can't see it.">Seu e-mail só libera a instalação. Os outros do grupo não veem.</span></p>
+<p><i>✓</i><span data-en="It's free. LiveCity never asks for your password.">É grátis. O LiveCity nunca pede a sua senha.</span></p>
+<p><i>✓</i><span data-en="Keep it installed for 14 days and you help it launch.">Ficando 14 dias com ele, você ajuda no lançamento.</span></p></section>
+<a class="b" id="antes" href="https://rfcalderaro.github.io/livecity/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b data-en="See it first">Quero ver antes</b><small data-en="Opens in the browser, no install">Abre no navegador, sem instalar</small></span></a>
 <p class="nota" data-en="Already have LiveCity? Uninstall it first. Your account stays saved.">Já tem o LiveCity? Desinstale antes. Sua conta continua salva.</p>
 <p class="pe"><a id="apk" href="https://github.com/rfcalderaro/livecity/releases/latest/download/LiveCity.apk" data-en="Didn't work? Download directly (APK)">Não deu certo? Baixe direto (APK)</a></p>
+<p class="pe"><a href="https://www.instagram.com/live.cityapp/">@live.cityapp</a><a href="privacidade.html" data-en="Privacy" data-h="privacy.html">Privacidade</a></p>
 </main>
 <script>
 var en = !/^pt/i.test(navigator.language || 'pt'), ua = navigator.userAgent, android = /Android/i.test(ua), dentro = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Threads|Barcelona|; wv\)/i.test(ua), $ = function (i) { return document.getElementById(i) };
 if (en) { document.documentElement.lang = 'en'; document.querySelectorAll('[data-en]').forEach(function (e) { e.textContent = e.dataset.en; if (e.dataset.h) e.href = e.dataset.h }) }
 // Dentro do Instagram no Android, os botões já abrem no navegador do celular, onde o login e o download funcionam
-if (android && dentro) ['grupo', 'loja', 'apk'].forEach(function (i) { $(i).href = $(i).href.replace('https://', 'intent://') + '#Intent;scheme=https;end' });
+if (android && dentro) ['grupo', 'loja', 'antes', 'apk'].forEach(function (i) { $(i).href = $(i).href.replace('https://', 'intent://') + '#Intent;scheme=https;end' });
 // Quem abriu o grupo volta e vê o passo 1 marcado
 function feito() { try { if (!localStorage.getItem('lc_grupo')) return } catch (e) { return } $('grupo').querySelector('.n').textContent = '✓'; $('grupo').classList.remove('pri') }
 $('grupo').addEventListener('click', function () { try { localStorage.setItem('lc_grupo', '1') } catch (e) { } setTimeout(feito, 600) }); feito();

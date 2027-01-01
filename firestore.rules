@@ -382,7 +382,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v in ['20261231a', '20261231b', '20261231c', '20270101a']; }
+    match /versao/{v} { allow get: if v in ['20261231a', '20261231b', '20261231c', '20270101a', '20270101b']; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -481,10 +481,10 @@ service cloud.firestore {
         // Faísca: dias seguidos no app. A cada 3 dias seguidos, 1 rubi
         || novo().op == 'faisca' && novo().fqd == hoje() && hoje() > era().get('fqd', 0) && novo().fq == (era().get('fqd', 0) == hoje() - 1 ? era().get('fq', 0) + 1 : 1)
           && novo().saldo == era().saldo + (novo().fq % 3 == 0 ? 1 : 0) && novo().feitas == era().feitas && novo().dia == era().dia
-        // Jogo do dia: a cada 3 dias seguidos a menos de 100 m, 1 rubi
+        // Jogo do dia: a cada 3 dias seguidos a menos de 1 km, 1 rubi
         || novo().op == 'mosca' && novo().mqd == hoje() && hoje() > era().get('mqd', 0) && novo().mq == (era().get('mqd', 0) == hoje() - 1 ? era().get('mq', 0) + 1 : 1)
           && novo().saldo == era().saldo + (novo().mq % 3 == 0 ? 1 : 0) && novo().feitas == era().feitas && novo().dia == era().dia
-          && getAfter(/databases/$(db)/documents/jogo/$(me() + '_' + string(hoje()))).data.km <= 0.1
+          && getAfter(/databases/$(db)/documents/jogo/$(me() + '_' + string(hoje()))).data.km <= 1
         || novo().op == 'disc' && missao('disc', 3) && existe('disc')
         || novo().op == 'cem' && missao('cem', 10) && getAfter(/databases/$(db)/documents/promo/cem).data.n == contaCem() + 1
         || novo().op == 'chamado' && missao('chamado', 5) && !exists(pCh(me())) && existsAfter(pCh(me()))

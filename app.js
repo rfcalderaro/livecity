@@ -1,23 +1,23 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=115';
-import * as F from './vendor/firebase.js?v=115';
+import cfg from './firebase-config.js?v=116';
+import * as F from './vendor/firebase.js?v=116';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=115';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=115';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=115';
-import { achar, existe } from './opcoes-lugar.js?v=115';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=115';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=115';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=115';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=115';
-import { cena } from './cenas.js?v=115';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=115';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=115';
-import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=115';
-import { REDES, OK, usuario } from './redes.js?v=115';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=115';
+import { improprio, temLink } from './moderacao.js?v=116';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=116';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=116';
+import { achar, existe } from './opcoes-lugar.js?v=116';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=116';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=116';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=116';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=116';
+import { cena } from './cenas.js?v=116';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=116';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=116';
+import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=116';
+import { REDES, OK, usuario } from './redes.js?v=116';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=116';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -1297,9 +1297,9 @@ function contarLugar(l) {
   if (mao && m.unicos.some(u => u[3] && dist({ lat: u[1], lng: u[2] }, minha) < 60)) return;
   m.unicos.push([l.id, ...c, mao ? 1 : 0]);
 }
-// ---- "Onde fica?": o jogo do dia fica em jogo.js. Aqui vão o resultado de quem tem conta, os placares e o rubi (3 dias seguidos a menos de 100 m)
-let temJogo = false, provouJ = '', jogoEnv = '', placarJ = null, placarEm = 0, abaJ = 'amigos';
-const provaJogo = () => F.getDoc(F.doc(db, 'versao', '20270101a')).then(() => { temJogo = true; enviarJogo() }, () => { }), semanaJ = d => Math.floor((d + 3) / 7); // semana de segunda a domingo
+// ---- "Onde fica?": o jogo do dia fica em jogo.js. Aqui vão o resultado de quem tem conta, os placares e o rubi (3 dias seguidos a menos de 1 km)
+let temJogo = false, mosca1 = false, provouJ = '', jogoEnv = '', placarJ = null, placarEm = 0, abaJ = 'amigos';
+const provaJogo = () => F.getDoc(F.doc(db, 'versao', '20270101a')).then(async () => { mosca1 = await F.getDoc(F.doc(db, 'versao', '20270101b')).then(() => true, () => false); temJogo = true; enviarJogo() }, () => { }), semanaJ = d => Math.floor((d + 3) / 7); // semana de segunda a domingo
 const moscas = () => carteira?.mqd >= hoje() - 1 ? carteira.mq || 0 : 0;
 async function enviarJogo() {
   const j = jogoHoje(), u = user?.uid; if (!temJogo || !j || !u || !cad?.nasc || !temNome() || !carteira || meuB === undefined || enviando || jogoEnv == u + j.dia || guarda.get('lc_jogoe') == u + j.dia) return; jogoEnv = u + j.dia; // uma tentativa por vez
@@ -1308,7 +1308,7 @@ async function enviarJogo() {
     if ((await F.getDoc(F.doc(db, 'jogo', u + '_' + j.dia))).exists()) { guarda.set('lc_jogoe', u + j.dia); return } // já jogou em outro aparelho: vale o primeiro
     w.set(F.doc(db, 'jogo', u + '_' + j.dia), { uid: u, dia: j.dia, pts: j.pts, km: j.km, t: j.t, b, em: F.serverTimestamp() });
     if (rb) (await F.getDoc(rb)).exists() ? w.update(rb, { n: F.increment(1), s: F.increment(j.pts) }) : w.set(rb, { b, sem, n: 1, s: j.pts });
-    if (j.mosca && (carteira.mqd || 0) < j.dia) { const n = carteira.mqd == j.dia - 1 ? carteira.mq + 1 : 1; c = { ...carteira, saldo: carteira.saldo + (n % 3 ? 0 : 1), mq: n, mqd: j.dia, op: 'mosca', ref: '' }; w.set(F.doc(db, 'carteiras', u), c) }
+    if (j.mosca && (mosca1 || j.km <= .1) && (carteira.mqd || 0) < j.dia) { const n = carteira.mqd == j.dia - 1 ? carteira.mq + 1 : 1; c = { ...carteira, saldo: carteira.saldo + (n % 3 ? 0 : 1), mq: n, mqd: j.dia, op: 'mosca', ref: '' }; w.set(F.doc(db, 'carteiras', u), c) }
     await w.commit(); if (user?.uid != u) return; if (c) carteira = c; guarda.set('lc_jogoe', u + j.dia); lerPlacarJ(true);
   } catch (e) { console.warn(e); if (e.code != 'permission-denied') setTimeout(() => { jogoEnv = '' }, 20000) } finally { enviando = false; pintar(); redesenhaJogo() }
 }
@@ -1323,7 +1323,7 @@ function placarDoJogo() {
   if (!user) return [botao('jentra', T('Entrar e disputar com amigos'), sairJogo(() => pintar()), 'sec')]; if (!temJogo) return []; lerPlacarJ();
   const pl = placarJ?.dia == hoje() ? placarJ : null, aba = (k, t) => { const b = botao('ja' + k, t, () => { abaJ = k; redesenhaJogo() }, 'esc'); b.setAttribute('aria-pressed', abaJ == k); return b }, n = moscas(), hj = jogoHoje()?.mosca;
   const lin = (i, a, t, v, meu) => el('div', { className: 'jlin' + (meu ? ' eu' : '') }, el('i', { textContent: i + 1 }), ...a, el('span', { textContent: t }), el('b', { textContent: v }));
-  return [...n ? [p(hj && n % 3 == 0 ? T('🎯 3 dias seguidos na mosca: você ganhou 1 rubi!') : T`🎯 ${n % 3} de 3 dias seguidos na mosca para ganhar 1 rubi`)] : [p(T('🎯 3 dias seguidos a menos de 100 m valem 1 rubi'), 'dica')], el('div', { className: 'dois', role: 'group' }, aba('amigos', T('Amigos')), aba('bairros', T('Bairros'))),
+  return [...n ? [p(hj && n % 3 == 0 ? T('🎯 3 dias seguidos na mosca: você ganhou 1 rubi!') : T`🎯 ${n % 3} de 3 dias seguidos na mosca para ganhar 1 rubi`)] : [p(T('🎯 3 dias seguidos a menos de 1 km valem 1 rubi'), 'dica')], el('div', { className: 'dois', role: 'group' }, aba('amigos', T('Amigos')), aba('bairros', T('Bairros'))),
     ...!pl ? [p(T('Carregando…'))] : abaJ == 'amigos' ? [...pl.am.map((x, i) => lin(i, [foto(x.uid == user.uid ? euFoto() : quemE(x.uid))], x.uid == user.uid ? T('Você') : nomeDe(x.uid), x.pts, x.uid == user.uid)), ...pl.am.length < 2 ? [p(T('Nenhum amigo jogou hoje ainda.'))] : []]
       : [...pl.bs.map((x, i) => lin(i, [], x.nome + ' · ' + x.cid, x.s, x.b == meuB?.b)), ...pl.bs.length ? [] : [p(T('Nenhum bairro pontuou nesta semana.'))], ...meuB === null ? [botao('jbai', T('Escolher meu bairro'), sairJogo(irBairros), 'sec')] : [p(T('Pontos somados de segunda a domingo.'), 'dica')]]];
 }

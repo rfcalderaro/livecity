@@ -2209,7 +2209,7 @@ export default {
   'Entrar e disputar com amigos': 'Sign in and play with friends',
   '🎯 3 dias seguidos na mosca: você ganhou 1 rubi!': '🎯 3 bullseye days in a row: you got 1 ruby!',
   '🎯 {0} de 3 dias seguidos na mosca para ganhar 1 rubi': '🎯 {0} of 3 bullseye days in a row to get 1 ruby',
-  '🎯 3 dias seguidos a menos de 100 m valem 1 rubi': '🎯 3 days in a row within 100 m earn 1 ruby',
+  '🎯 3 dias seguidos a menos de 1 km valem 1 rubi': '🎯 3 days in a row within 1 km earn 1 ruby',
   'Nenhum amigo jogou hoje ainda.': 'No friends have played today yet.',
   'Nenhum bairro pontuou nesta semana.': 'No neighborhood has scored this week.',
   'Escolher meu bairro': 'Choose my neighborhood',

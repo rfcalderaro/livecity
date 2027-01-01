@@ -1,24 +1,24 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=118';
-import * as F from './vendor/firebase.js?v=118';
+import cfg from './firebase-config.js?v=119';
+import * as F from './vendor/firebase.js?v=119';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=118';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=118';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=118';
-import { achar, existe } from './opcoes-lugar.js?v=118';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=118';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=118';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=118';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=118';
-import { cena } from './cenas.js?v=118';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=118';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=118';
-import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=118';
-import { buscarFilmes, juntarFilme, separarFilme, nomeFilme, tituloFilme, lerSpotify, nomeSpotify } from './filmes.js?v=118';
-import { REDES, OK, usuario } from './redes.js?v=118';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=118';
+import { improprio, temLink } from './moderacao.js?v=119';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=119';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=119';
+import { achar, existe } from './opcoes-lugar.js?v=119';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=119';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=119';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=119';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=119';
+import { cena } from './cenas.js?v=119';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=119';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=119';
+import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=119';
+import { buscarFilmes, buscarMusicas, linkMusica, juntarFilme, separarFilme, nomeFilme, tituloFilme, lerSpotify, nomeSpotify } from './filmes.js?v=119';
+import { REDES, OK, usuario } from './redes.js?v=119';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=119';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -370,16 +370,19 @@ const reprova = t => improprio(t) ? T('Esse texto tem palavra que não é permit
 const semLugar = () => !minha ? T('Ligue a localização para deixar um Drop.') : minha.prec > 300 ? T('Sua localização está pouco precisa agora. Tente pelo celular ou perto de uma janela.') : '';
 // "Estou assistindo": a pessoa procura o filme ou a série e toca no resultado
 let filmesT = 0, achadosF = [], procF = '';
-const procurarFilme = t => { clearTimeout(filmesT); rascA.qf = t; t = nomeFilme(t); if (t.length < 2) { achadosF = []; procF = ''; return pintar() } procF = 'indo'; pintar(); filmesT = setTimeout(async () => { try { const l = await buscarFilmes(t); if (nomeFilme(rascA?.qf || '') != t) return; achadosF = l; procF = l.length ? '' : 'nada' } catch (e) { if (nomeFilme(rascA?.qf || '') != t) return; console.warn(e); achadosF = []; procF = 'nada' } pintar() }, 450) };
+const procurarFilme = t => { clearTimeout(filmesT); rascA.qf = t; t = nomeFilme(t); if (t.length < 2) { achadosF = []; procF = ''; return pintar() } procF = 'indo'; pintar(); filmesT = setTimeout(async () => { try { const l = await (rascA?.ver == 'ouvir' ? buscarMusicas : buscarFilmes)(t); if (nomeFilme(rascA?.qf || '') != t) return; achadosF = l; procF = l.length ? '' : 'nada' } catch (e) { if (nomeFilme(rascA?.qf || '') != t) return; console.warn(e); achadosF = []; procF = 'nada' } pintar() }, 450) };
 const pegaFilme = f => () => { rascA.filme = f; achadosF = []; procF = ''; pintar() };
-const linhaFilme = (f, id, ...fim) => el(id ? 'button' : 'div', { ...id ? { id, onclick: pegaFilme(f) } : {}, className: 'linha filme' }, icone(f.serie ? 'tv' : 'claquete'), el('span', {}, el('b', { textContent: f.n }), el('small', { textContent: [f.serie ? T('Série') : '', f.a].filter(Boolean).join(' · ') })), ...fim);
+const linhaFilme = (f, id, ...fim) => el(id ? 'button' : 'div', { ...id ? { id, onclick: pegaFilme(f) } : {}, className: 'linha filme' }, icone(f.som ? 'nota' : f.serie ? 'tv' : 'claquete'), el('span', {}, el('b', { textContent: f.n }), el('small', { textContent: [f.serie ? T('Série') : '', f.a, f.art].filter(Boolean).join(' · ') })), ...fim);
 const escolheFilme = () => { if (rascA.filme) return [linhaFilme(rascA.filme, '', redondo(SVG_X, 'afx', T('Trocar'), () => { rascA.filme = null; rascA.qf = ''; pintar() }))]; const t = nomeFilme(rascA.qf || ''); return [el('input', { id: 'afilme', className: 'txt', type: 'search', maxLength: 80, autocomplete: 'off', placeholder: T('Qual filme ou série?'), ariaLabel: T('Qual filme ou série?'), value: rascA.qf || '', oninput: e => procurarFilme(e.target.value) }), ...achadosF.map((f, i) => linhaFilme(f, 'af' + i)), ...procF == 'indo' && !achadosF.length ? [p(T('Procurando…'))] : [], ...procF == 'nada' ? [p(T('Não achei. Você pode usar o nome que escreveu.')), botao('afusar', T`Usar “${t}”`, () => { const r = reprova(t); if (r) { erro = r; return pintar() } pegaFilme({ n: t, a: '', id: '' })() }, 'sec')] : []] };
-// "Estou ouvindo": a pessoa cola o link do Spotify. O tocador é o do próprio Spotify
-const tocador = sp => el('iframe', { className: 'spotify', src: 'https://open.spotify.com/embed/' + sp, title: 'Spotify', loading: 'lazy', allow: 'encrypted-media; clipboard-write; fullscreen', referrerPolicy: 'no-referrer' });
-const colouMusica = t => { rascA.lk = t; const sp = lerSpotify(t); if (!sp) return pintar(); rascA.lk = ''; const f = rascA.filme = { n: '', sp }; pintar(); nomeSpotify(sp).then(n => { if (rascA?.filme == f && !f.n && n) { f.n = n; const c = $('amus'); if (c) c.value = n } }) };
-const escolheMusica = () => rascA.filme ? [tocador(rascA.filme.sp), el('input', { id: 'amus', className: 'txt', maxLength: 80, autocomplete: 'off', placeholder: T('Nome da música ou playlist'), ariaLabel: T('Nome da música ou playlist'), value: rascA.filme.n, oninput: e => { rascA.filme.n = e.target.value } }), botao('amx', T('Trocar'), () => { rascA.filme = null; pintar() }, 'sec')] : [el('input', { id: 'alink', className: 'txt', type: 'url', maxLength: 300, autocomplete: 'off', placeholder: T('Cole o link do Spotify'), ariaLabel: T('Cole o link do Spotify'), value: rascA.lk || '', oninput: e => colouMusica(e.target.value) }), ...junta(rascA.lk || '').length > 8 ? [p(T('Use o link que o Spotify copia em Compartilhar.'), 'ruim')] : [], p(T('No Spotify, toque em Compartilhar e em Copiar link. Com uma playlist, as músicas vão trocando.'), 'dica')];
+// "Estou ouvindo": uma música só. A pessoa escreve o nome e escolhe, ou cola o link que o Spotify copia
+const trocaMusica = () => { rascA.filme = null; rascA.qf = ''; pintar() };
+const colouMusica = t => { const sp = lerSpotify(t); if (!/spotify[.:]/.test(t)) return procurarFilme(t); clearTimeout(filmesT); rascA.qf = t; achadosF = []; procF = ''; if (!sp.startsWith('track/')) { procF = 'link'; return pintar() } const f = rascA.filme = { som: true, n: '', art: '', sp, colado: true }; pintar(); nomeSpotify(sp).then(n => { if (rascA?.filme == f && !f.n && n) { f.n = n; const c = $('amus'); if (c) c.value = n } }) };
+const escolheMusica = () => {
+  const f = rascA.filme, t = nomeFilme(rascA.qf || ''); if (f?.colado) return [el('input', { id: 'amus', className: 'txt', maxLength: 80, autocomplete: 'off', placeholder: T('Nome da música'), ariaLabel: T('Nome da música'), value: f.n, oninput: e => { f.n = e.target.value } }), botao('amx', T('Trocar'), trocaMusica, 'sec')]; if (f) return [linhaFilme(f, '', redondo(SVG_X, 'afx', T('Trocar'), trocaMusica))];
+  return [el('input', { id: 'amusica', className: 'txt', type: 'search', maxLength: 300, autocomplete: 'off', placeholder: T('Qual música?'), ariaLabel: T('Qual música?'), value: rascA.qf || '', oninput: e => colouMusica(e.target.value) }), ...procF == 'link' ? [p(T('Use o link de uma música só.'), 'ruim')] : t.length < 2 ? [] : [...achadosF.map((x, i) => linhaFilme(x, 'af' + i)), ...procF == 'indo' && !achadosF.length ? [p(T('Procurando…'))] : [], ...procF == 'indo' ? [] : [botao('afusar', T`Usar “${t}”`, () => { const r = reprova(t); if (r) { erro = r; return pintar() } pegaFilme({ som: true, n: t, art: '', sp: '' })() }, 'sec')]]];
+};
 const publicarPlaca = tentar(async () => {
-  if (enviando) return; if (rascA.vendo) { erro = T('Conferindo a foto…'); return } const { tipo, foto: f } = rascA, vendoF = rascA.tipo == 'msg' && !daLoja() && rascA.ver; if (vendoF && rascA.filme?.sp) { rascA.filme.n = nomeFilme(rascA.filme.n); if (rascA.filme.n.length < 2) { erro = T('Escreva o nome da música.'); return } erro = reprova(rascA.filme.n); if (erro) return } if (vendoF && !rascA.filme) { erro = rascA.ver == 'ouvir' ? T('Cole o link do Spotify.') : T('Escolha o filme ou a série.'); return } const titulo = vendoF ? tituloFilme(rascA.filme) : rascA.titulo.trim().replace(/\s+/g, ' '), dito = rascA.texto.trim().replace(/\s+/g, ' ').slice(0, vendoF ? 90 : 200), texto = vendoF ? juntarFilme(dito, rascA.filme) : dito;
+  if (enviando) return; if (rascA.vendo) { erro = T('Conferindo a foto…'); return } const { tipo, foto: f } = rascA, vendoF = rascA.tipo == 'msg' && !daLoja() && rascA.ver; if (vendoF && rascA.filme?.som) { rascA.filme.n = nomeFilme(rascA.filme.n); if (rascA.filme.n.length < 2) { erro = T('Escreva o nome da música.'); return } erro = reprova(rascA.filme.n); if (erro) return } if (vendoF && !rascA.filme) { erro = rascA.ver == 'ouvir' ? T('Escolha a música.') : T('Escolha o filme ou a série.'); return } const titulo = vendoF ? tituloFilme(rascA.filme) : rascA.titulo.trim().replace(/\s+/g, ' '), dito = rascA.texto.trim().replace(/\s+/g, ' ').slice(0, vendoF ? 90 : 200), texto = vendoF ? juntarFilme(dito, rascA.filme) : dito;
   erro = titulo.length < 2 ? T('Escreva a frase do Drop.') : reprova(titulo) || reprova(texto) || (daLoja() ? '' : semLugar()); const h = tipo == 'topa' && quandoR(), preco = custo(); if (h === 0) erro ||= T('Escolha o horário.'); if (carteira.saldo < preco) erro ||= T('Faltam rubis.'); const dl = daLoja() && minhaL, cp = dl && rascA.cp && montarCp(rascA.cp); if (cp?.ruim) erro ||= cp.ruim; if (erro) return;
   enviando = true; const r = F.doc(F.collection(db, 'placas')), b = F.writeBatch(db);
   try {
@@ -1703,7 +1706,7 @@ function curtem(k) {
 }
 function telaAssunto(k) {
   const [ic, nome, ints, tipos, re, mapaQ] = ASSUNTOS[k], tem = (...t) => re.test(semAcento(t.join(' '))), d = x => minha ? dist(x, minha) : 0, perto = l => l.filter(x => d(x) < 5e4).sort((a, b) => d(a) - d(b)).slice(0, 15);
-  const g = curtem(k), drops = perto(visiveis().filter(a => tem(a.titulo, a.texto, a.filme ? a.filme.sp ? 'musica' : 'filme' : ''))), ls = perto([...lojas.values()].filter(l => abertaL(l) && (tipos.includes(l.tipo) || tem(l.nome, l.sobre, ofertaHoje(l))))), cs = (coms || []).filter(c => !c.fechada && !some(c) && tem(c.nome, c.sobre)).slice(0, 15);
+  const g = curtem(k), drops = perto(visiveis().filter(a => tem(a.titulo, a.texto, a.filme ? a.filme.som ? 'musica' : 'filme' : ''))), ls = perto([...lojas.values()].filter(l => abertaL(l) && (tipos.includes(l.tipo) || tem(l.nome, l.sobre, ofertaHoje(l))))), cs = (coms || []).filter(c => !c.fechada && !some(c) && tem(c.nome, c.sobre)).slice(0, 15);
   const sec = (t, l) => l.length ? [el('h3', { textContent: t }), ...l] : [], curto_ = sobre?.int.some(i => ints.includes(i));
   return [cab(ic + ' ' + nome, '', voltar(() => { assuntoB = ''; ir('busca') })),
     ...sec(T('Acontecendo agora'), drops.map(a => el('button', { id: 'as' + a.id, className: 'linha', onclick: daBusca(() => abrirPlaca(a.id)) }, foto(a), el('span', {}, el('b', { textContent: a.titulo }), el('small', { textContent: a.nome + ' · ' + resta(a) }))))),
@@ -2433,7 +2436,7 @@ const TELAS = {
     if (!minha && !lj) return [...it, p(T('O Drop sai do lugar onde você está. Para isso, ligue a localização.')), ...watch == null ? [botao('algps', T('Ligar localização'), () => { gps(); pintar() })] : [p(T('Procurando sua localização…'))]];
     const campo = (id, k, max, dicaCampo) => el('input', { id, className: 'txt', maxLength: max, autocomplete: 'off', placeholder: dicaCampo, ariaLabel: dicaCampo, value: rascA[k], oninput: e => { rascA[k] = e.target.value } });
     const tit = campo('atit', 'titulo', 30, lj ? T('Oferta. Ex.: Pizza por R$ 39') : rascA.tipo == 'topa' ? T('O que vai ser? Ex.: Futebol na praça') : T('Frase curta, até 30 letras'));
-    return [...it, ...lj ? [] : [el('div', { className: 'quadros', role: 'group' }, ...[['msg', T('Mensagem'), 'conversa'], ['topa', T('Chamar gente'), 'bola'], ['chat', T('Grupo'), 'grupo'], ['ver', T('Assistindo'), 'claquete'], ['ouvir', T('Ouvindo'), 'nota']].map(([v, t, ic]) => { const b = el('button', { id: 't' + v, className: 'quadro', onclick: () => { const q = ['ver', 'ouvir'].includes(v) ? v : ''; if (q != (rascA.ver || '')) rascA.filme = null; rascA.ver = q; erro = ''; if (v == 'topa' && !rascA.hora) return criarTopa(); rascA.tipo = q ? 'msg' : v; pintar() } }, icone(ic), el('b', { textContent: t })); b.setAttribute('aria-pressed', rascA.ver ? v == rascA.ver : rascA.tipo == v); return b }))], ...rascA.ver && !lj ? rascA.ver == 'ouvir' ? escolheMusica() : escolheFilme() : [tit], ...rascA.ver && !lj && !rascA.filme ? [] : [
+    return [...it, ...lj ? [] : [el('div', { className: 'quadros', role: 'group' }, ...[['msg', T('Mensagem'), 'conversa'], ['topa', T('Chamar gente'), 'bola'], ['chat', T('Grupo'), 'grupo'], ['ver', T('Assistindo'), 'claquete'], ['ouvir', T('Ouvindo'), 'nota']].map(([v, t, ic]) => { const b = el('button', { id: 't' + v, className: 'quadro', onclick: () => { const q = ['ver', 'ouvir'].includes(v) ? v : ''; if (q != (rascA.ver || '')) { rascA.filme = null; rascA.qf = ''; achadosF = []; procF = '' } rascA.ver = q; erro = ''; if (v == 'topa' && !rascA.hora) return criarTopa(); rascA.tipo = q ? 'msg' : v; pintar() } }, icone(ic), el('b', { textContent: t })); b.setAttribute('aria-pressed', rascA.ver ? v == rascA.ver : rascA.tipo == v); return b }))], ...rascA.ver && !lj ? rascA.ver == 'ouvir' ? escolheMusica() : escolheFilme() : [tit], ...rascA.ver && !lj && !rascA.filme ? [] : [
       ...rascA.tipo != 'topa' ? [] : [el('label', {}, T('Que horas?'), el('input', { id: 'ahora', className: 'txt', type: 'time', value: rascA.hora, onchange: e => { rascA.hora = e.target.value; pintar() } })), ...proximaHora(rascA.hora) ? [chips([[false, T('Hoje')], [true, T('Amanhã')]], !ehHoje(quandoR()), v => () => { rascA.amanha = v; pintar() }, 'adia')] : [], ...custo() > 1 ? [p(T('Amanhã custa 2 rubis se faltarem mais de 24 horas.'))] : [],
         el('div', { className: 'conta' }, el('b', { textContent: rascA.vagas == 1 ? T('Falta 1 pessoa') : T`Faltam ${rascA.vagas} pessoas` }), botao('amenos', '−', () => { rascA.vagas = Math.max(1, rascA.vagas - 1); pintar() }, 'sec'), botao('amais', '+', () => { rascA.vagas = Math.min(20, rascA.vagas + 1); pintar() }, 'sec'))],
       campo('atxt', 'texto', rascA.ver && !lj ? 90 : 200, rascA.ver && !lj ? T('O que está achando? (opcional)') : rascA.tipo == 'topa' ? T('Detalhes (opcional)') : rascA.tipo == 'chat' ? T('Sobre o que é a conversa? (opcional)') : T('Detalhes (opcional)')), ...rascA.vendo ? [p(T('Conferindo a foto…'))] : rascA.foto ? [el('div', { className: 'previa' }, quadro(rascA.foto.url, rascA.foto.r, T('Sua foto')), redondo(SVG_X, 'aftira', T('Tirar a foto'), () => { rascA.foto = null; pintar() }))] : [el('label', { className: 'bt clara escolhe' }, camera(), T('Foto'), el('input', { id: 'afoto', type: 'file', accept: 'image/*', ariaLabel: T('Escolher foto'), onchange: e => { rascA.inteira = true; escolherFoto(e.target.files[0], rascA) } }))], ...lj ? cupomNoDrop() : [p(T('Todos veem o ponto exato. Em casa, mostra onde você mora.'))], ...rascA.tipo == 'topa' ? [] : [el('h3', { textContent: T('Quanto tempo no mapa?') }), chips(TEMPOS.filter(h => h >= tempoMin()).map(h => [h, h + ' h']), tempoR(), h => () => { rascA.dur = h; pintar() }, 'adur')],
@@ -2442,7 +2445,7 @@ const TELAS = {
   placa: () => {
     const a = placas.get(aberta); if (!vale(a)) return [cab(T('Este Drop já saiu do mapa'))];
     const meu = a.de == user.uid, denD = () => bandeira('pden', { tipo: 'drop', cam: ['placas', a.id], chave: a.id, x: a, de: a.de, quem: a.nome, txt: [a.titulo, a.texto].filter(Boolean).join('. '), img: a.img, depois: () => ir('') }), it = [cab(a.titulo, a.tipo == 'topa' ? T`${new Date(a.hora).getDate() == new Date().getDate() ? T('Hoje') : T('Amanhã')}, às ${horaTopa(a.hora)}. ${faltam_(a) ? T`${faltam_(a) == 1 ? T('Falta') : T('Faltam')} ${faltam_(a)} de ${a.vagas}` : T('Turma fechada')}` : resta(a), a.loja && lojas.has(a.de) ? voltar(() => irLoja(a.de)) : null, meu ? null : denD()), ...a.loja ? [] : [el('div', { className: 'linha' }, foto(a), el('span', {}, el('b', { textContent: meu ? T('Você') : a.nome })), ...!meu ? [botao('pver', T('Ver perfil'), () => abrir(a.de), 'sec')] : [])]];
-    if (a.filme?.sp) it.push(tocador(a.filme.sp)); else if (a.filme) it.push(linhaFilme(a.filme, '', ...a.filme.id ? [el('a', { id: 'pimdb', className: 'bt clara', href: `https://www.imdb.com/title/${a.filme.id}/`, target: '_blank', rel: 'noopener', textContent: T('Ver no IMDb') })] : [])); if (a.texto) it.push(el('p', { className: 'dito', textContent: a.texto })); if (a.img > 0) it.push(fotoClique('fd' + a.id, a.id, a.img, 'placa', 320)); it.push(...barraDrop(a));
+    if (a.filme) it.push(linhaFilme(a.filme, '', ...a.filme.som ? [el('a', { id: 'pspot', className: 'bt clara', href: linkMusica(a.filme), target: '_blank', rel: 'noopener', textContent: T('Abrir no Spotify') })] : a.filme.id ? [el('a', { id: 'pimdb', className: 'bt clara', href: `https://www.imdb.com/title/${a.filme.id}/`, target: '_blank', rel: 'noopener', textContent: T('Ver no IMDb') })] : [])); if (a.texto) it.push(el('p', { className: 'dito', textContent: a.texto })); if (a.img > 0) it.push(fotoClique('fd' + a.id, a.id, a.img, 'placa', 320)); it.push(...barraDrop(a));
     const dentro = meu || a.vao.includes(user.uid);
     if (a.tipo == 'topa') {
       for (const u of a.vao) if (u != user.uid) verPerfil(u);
@@ -2640,12 +2643,10 @@ function recado(r, dono, cam) {
 let anterior = '';
 // Troca o conteúdo sem tirar do lugar o campo em que a pessoa está digitando (no iPhone isso fecharia o teclado)
 function trocar(f, it) {
-  const id = document.activeElement?.id, a = id && [...f.children].find(e => e.contains(document.activeElement)), n = a && it.find(e => e.id == id || e.querySelector('#' + CSS.escape(id))), fica = new Map();
-  // O tocador do Spotify também não sai do lugar, senão a música para a cada novidade na tela
-  const som = [...f.children].find(e => e.className == 'spotify'), somN = som && it.find(e => e.className == 'spotify' && e.src == som.src); if (somN) fica.set(somN, som);
-  if (a && n && document.activeElement.matches('input,textarea') && a.outerHTML == n.outerHTML) { fica.set(n, a); const campo = document.activeElement, novo = n.id == id ? n : n.querySelector('#' + CSS.escape(id)); if (campo.value != novo.value) campo.value = novo.value }
-  if (!fica.size) f.replaceChildren(...it); else { const v = new Set(fica.values()); for (const e of [...f.children]) if (!v.has(e)) e.remove(); let c = f.firstChild; for (const e of it) fica.has(e) ? c = fica.get(e).nextSibling : f.insertBefore(e, c) }
-  if (!fica.has(n) && id && $(id)) $(id).focus({ preventScroll: true });
+  const id = document.activeElement?.id, a = id && [...f.children].find(e => e.contains(document.activeElement)), n = a && it.find(e => e.id == id || e.querySelector('#' + CSS.escape(id)));
+  if (!a || !n || !document.activeElement.matches('input,textarea') || a.outerHTML != n.outerHTML) { f.replaceChildren(...it); if (id && $(id)) $(id).focus({ preventScroll: true }); return }
+  const campo = document.activeElement, novo = n.id == id ? n : n.querySelector('#' + CSS.escape(id)); if (campo.value != novo.value) campo.value = novo.value;
+  for (const e of [...f.children]) if (e != a) e.remove(); const i = it.indexOf(n); a.before(...it.slice(0, i)); a.after(...it.slice(i + 1));
 }
 let comBarra = false;
 // Voltar arrastando, como no iPhone: a tela acompanha o dedo, com a anterior aparecendo por baixo. "antes" guarda uma cópia das telas de onde a pessoa veio

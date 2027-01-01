@@ -268,3 +268,4 @@ html,body,#app,#folha,#folha *,button,input,textarea,a,label{touch-action:manipu
 .quemr{display:grid;gap:4px;max-height:300px;overflow-y:auto}.porr{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0;font-weight:600}.er{font-style:normal;font-size:22px;margin-left:auto}
 .placa .rp{flex:none;font-size:13px;font-weight:700;white-space:nowrap}
 .vir{padding:12px 14px;border-radius:18px;background:var(--soft)}.vir>i{font-style:normal;font-size:28px}
+.grade>button.opcao .ico.emo{display:grid;place-items:center;height:36px;font-size:30px;line-height:1;font-style:normal}.assuntos>button.opcao{min-height:96px}

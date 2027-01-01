@@ -36,10 +36,10 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 <body>
 <main>
 <img class="logo" src="icone-192.png" alt="">
-<div><h1 data-en="Install on Android">Instalar no Android</h1><p class="sub" data-en="Use the same Google account as your phone">Use a mesma conta Google do celular</p></div>
+<div><h1 data-en="Be one of the first on Android">Seja dos primeiros no Android</h1><p class="sub" data-en="Use the same Google account as your phone">Use a mesma conta Google do celular</p></div>
 <a class="b pri" id="grupo" href="https://groups.google.com/g/livecity-testadores"><i class="n">1</i><span><b data-en="Join the group">Entrar no grupo</b><small data-en="Tap Join group, then come back here">Toque em Participar do grupo e volte aqui</small></span></a>
 <a class="b pri" id="loja" href="https://play.google.com/apps/testing/br.livecity.app"><i class="n">2</i><span><b data-en="Install from the Play Store">Instalar pela Play Store</b><small data-en="Accept the test, then install">Aceite o teste e instale</small></span></a>
-<p class="nota" data-en="LiveCity is new and still in testing. Keeping it installed for 14 days helps it launch for everyone.">O LiveCity é novo e está em teste. Ficar 14 dias com ele instalado ajuda o app a abrir para todos.</p>
+<p class="nota" data-en="Only a few people are missing for LiveCity to open to everyone on the Play Store. Keep it installed for 14 days and you help it get there.">Faltam poucas pessoas para o LiveCity abrir para todos na Play Store. Fique 14 dias com ele instalado e você ajuda a chegar lá.</p>
 <p class="nota" data-en="Already have LiveCity? Uninstall it first. Your account stays saved.">Já tem o LiveCity? Desinstale antes. Sua conta continua salva.</p>
 <p class="pe"><a id="apk" href="https://github.com/rfcalderaro/livecity/releases/latest/download/LiveCity.apk" data-en="Didn't work? Download directly (APK)">Não deu certo? Baixe direto (APK)</a></p>
 </main>
@@ -48,6 +48,9 @@ var en = !/^pt/i.test(navigator.language || 'pt'), ua = navigator.userAgent, and
 if (en) { document.documentElement.lang = 'en'; document.querySelectorAll('[data-en]').forEach(function (e) { e.textContent = e.dataset.en; if (e.dataset.h) e.href = e.dataset.h }) }
 // Dentro do Instagram no Android, os botões já abrem no navegador do celular, onde o login e o download funcionam
 if (android && dentro) ['grupo', 'loja', 'apk'].forEach(function (i) { $(i).href = $(i).href.replace('https://', 'intent://') + '#Intent;scheme=https;end' });
+// Quem abriu o grupo volta e vê o passo 1 marcado
+function feito() { try { if (!localStorage.getItem('lc_grupo')) return } catch (e) { return } $('grupo').querySelector('.n').textContent = '✓'; $('grupo').classList.remove('pri') }
+$('grupo').addEventListener('click', function () { try { localStorage.setItem('lc_grupo', '1') } catch (e) { } setTimeout(feito, 600) }); feito();
 </script>
 </body>
 </html>

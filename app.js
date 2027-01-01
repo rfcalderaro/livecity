@@ -1,22 +1,23 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=114';
-import * as F from './vendor/firebase.js?v=114';
+import cfg from './firebase-config.js?v=115';
+import * as F from './vendor/firebase.js?v=115';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=114';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=114';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=114';
-import { achar, existe } from './opcoes-lugar.js?v=114';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=114';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=114';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=114';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=114';
-import { cena } from './cenas.js?v=114';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=114';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=114';
-import { REDES, OK, usuario } from './redes.js?v=114';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=114';
+import { improprio, temLink } from './moderacao.js?v=115';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=115';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=115';
+import { achar, existe } from './opcoes-lugar.js?v=115';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=115';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=115';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=115';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=115';
+import { cena } from './cenas.js?v=115';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=115';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=115';
+import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=115';
+import { REDES, OK, usuario } from './redes.js?v=115';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=115';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -61,6 +62,7 @@ if (/[?&]loja\b/.test(location.search) || location.hash == '#loja') guarda.set('
 let querApagar = location.hash == '#conta'; // veio de apagar-conta.html
 const compraV = /[?&]compra=([0-9a-f]{32})\b/.exec(location.search)?.[1]; if (compraV) { guarda.set('lc_compra', compraV); history.replaceState(null, '', location.pathname + location.hash) } // voltou do Mercado Pago
 let voltouC = !!compraV; const verL = /^#ver=([\w-]{5,128})$/.exec(location.hash)?.[1]; if (verL) guarda.set('lc_verloja', verL); // página de uma loja, pelo link ou pelo QR do balcão
+let querJogo = location.hash == '#jogo'; // desafio de um amigo
 if (location.hash) history.replaceState(null, '', location.pathname);
 let perfil = { nome: '', cor: CORES[3], foto: true };
 try { perfil = { ...perfil, ...JSON.parse(guarda.get('lc_perfil') || '{}') } } catch { }
@@ -838,9 +840,9 @@ const apagarConta = tentar(async () => {
   for (const d of await lista('posts', 'de', '==')) { if (d.data().img) await tira(F.doc(d.ref, 'midia', 'foto')); await tira(d.ref) }
   for (const d of await lista('participa', 'uid', '==')) { const c = d.data().com; if (c.startsWith(u + '_')) await F.updateDoc(D('comunidades', c), { fechada: true }); const b = F.writeBatch(db); b.update(D('comunidades', c), { total: F.increment(-1) }); b.delete(d.ref); await b.commit() }
   for (const d of await lista('amizades', 'membros', 'array-contains')) if (d.data().status != 'bloqueada' || d.data().por == u) await tira(d.ref);
-  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); for (const c of ['sobre', 'vistos']) await tira(D(c, u)).catch(() => { }); await tira(D('nomes', u)).catch(() => { }); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); await tira(D('foi', u)).catch(() => { }); await apagarVisitas().catch(e => console.warn(e)); await tira(D('quemve', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
+  for (const c of ['publico', 'exato', 'redes']) await tira(D(c, u)); for (const c of ['sobre', 'vistos']) await tira(D(c, u)).catch(() => { }); await tira(D('nomes', u)).catch(() => { }); await apagarLoja(u).catch(e => console.warn(e)); await tira(D('passos', u)).catch(() => { }); await tira(D('foi', u)).catch(() => { }); await apagarVisitas().catch(e => console.warn(e)); await tira(D('quemve', u)).catch(() => { }); for (const c of ['prefeitos', 'visitas', 'jogo']) for (const d of await lista(c, 'uid', '==').catch(() => [])) await tira(d.ref); for (const d of await lista('aparelhos', 'uid', '==').catch(() => [])) await tira(d.ref);
   await F.setDoc(D('perfis', u), { saindo: true }); await sairB(u).catch(e => console.warn(e)); for (const d of await lista('acessos', 'uid', '==').catch(() => [])) await tira(d.ref).catch(() => { }); await tira(D('estrelas', u)).catch(() => { }); await tira(D('carteiras', u)); await tira(D('chamou', u)).catch(() => { }); for (const d of await lista('chamou', 'por', '==').catch(() => [])) await tira(d.ref).catch(() => { }); await tira(D('disc', u)); for (const k of ['cupons', 'resgates']) for (const d of await lista(k, 'uid', '==').catch(() => [])) await tira(d.ref); for (const c of ['cadastro', 'verificado', 'verificacoes']) await tira(D(c, u)).catch(() => { }); await tira(D('perfis', u));
-  for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_ida_' + u, 'lc_quemida_' + u, 'lc_rea_' + u, 'lc_rank', 'lc_dropv_' + u, 'lc_stv_' + u, 'lc_murv_' + u, 'lc_nota_' + u, 'lc_boas', 'lc_boasv', 'lc_bvisto', 'lc_bairro', 'lc_chamou', 'lc_pp', 'lc_pdrop', 'lc_novo', 'lc_membro', 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_filtro', 'lc_ult', 'lc_comeco', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
+  for (const k of ['lc_cad', 'lc_ver', 'lc_vl', 'lc_lojas', 'lc_perfil', 'lc_pos', 'lc_prova', 'lc_disc_visto', 'lc_mapa', 'lc_lugares_' + u, 'lc_vistos_' + u, 'lc_ncom_' + u, 'lc_nomescom_' + u, 'lc_iaamigos_' + u, 'lc_passos_' + u, 'lc_ida_' + u, 'lc_quemida_' + u, 'lc_rea_' + u, 'lc_rank', 'lc_dropv_' + u, 'lc_jogo', 'lc_jogoe', 'lc_stv_' + u, 'lc_murv_' + u, 'lc_nota_' + u, 'lc_boas', 'lc_boasv', 'lc_bvisto', 'lc_bairro', 'lc_chamou', 'lc_pp', 'lc_pdrop', 'lc_novo', 'lc_membro', 'lc_pref', 'lc_achar', 'lc_todos', 'lc_area', 'lc_filtro', 'lc_ult', 'lc_comeco', 'lc_cupom_on', 'lc_cupom_v', 'lc_nevoa', 'lc_agora_' + u, 'lc_desc_' + u, 'lc_med_' + u, 'lc_seq_' + u, 'lc_movv_' + u, 'lc_notif_dep', 'lc_cuid_dep', 'lc_notif_web']) guarda.set(k, null);
   perfil = { nome: '', cor: CORES[3], foto: true }; await F.deleteUser(user);
   } finally { apagando = false }
 });
@@ -1234,7 +1236,7 @@ const telaDentro = () => [h(T('Abra no navegador')), p(T('O Google não deixa en
 let exemplos = [], tocouEx = false, saiuV = false, vendoB = '';
 const vitrine = () => !user && !carregando && tela == 'entrar' && !voltouS && !saiuV;
 const telaVitrine = () => [h(T('Veja quem está por perto')), p(vendoB == 'nao' ? T('Não consegui ver sua localização. Você pode mexer no mapa com o dedo.') : tocouEx ? T('Este é só um exemplo. Entre para ver as pessoas de verdade.') : T('Mexa no mapa à vontade. Ninguém vê você até entrar.')), ...faixaCem(),
-  el('div', { className: IOS && APPLE ? 'uma' : 'duas' }, ...botaoApple(), DENTRO ? botao('ventra2', T('Entrar'), () => { saiuV = true; pintar() }) : botao('ventrar', T('Entrar com Google'), entrar), ...NATIVO || vendoB ? [] : [botao('vbairro', T('Ver meu bairro'), verBairro, 'sec')]), ...linkApp(), textos(T('Ao entrar, você aceita os '))];
+  el('div', { className: IOS && APPLE ? 'uma' : 'duas' }, ...botaoApple(), DENTRO ? botao('ventra2', T('Entrar'), () => { saiuV = true; pintar() }) : botao('ventrar', T('Entrar com Google'), entrar), ...NATIVO || vendoB ? [] : [botao('vbairro', T('Ver meu bairro'), verBairro, 'sec')]), botao('vjogo', T('🌎 Jogar Onde fica?'), jogar, 'sec'), ...linkApp(), textos(T('Ao entrar, você aceita os '))];
 // Uma leitura só, que não é guardada nem enviada ao LiveCity
 const verBairro = () => { vendoB = 'sim'; pintar(); navigator.geolocation ? navigator.geolocation.getCurrentPosition(o => { if (user) return; mapa.setView([o.coords.latitude, o.coords.longitude], 16, { animate: false }); porExemplos(true) }, () => { vendoB = 'nao'; pintar() }, { timeout: 15000, maximumAge: 60000 }) : (vendoB = 'nao', pintar()) };
 function porExemplos(denovo) {
@@ -1295,6 +1297,37 @@ function contarLugar(l) {
   if (mao && m.unicos.some(u => u[3] && dist({ lat: u[1], lng: u[2] }, minha) < 60)) return;
   m.unicos.push([l.id, ...c, mao ? 1 : 0]);
 }
+// ---- "Onde fica?": o jogo do dia fica em jogo.js. Aqui vão o resultado de quem tem conta, os placares e o rubi (3 dias seguidos a menos de 100 m)
+let temJogo = false, provouJ = '', jogoEnv = '', placarJ = null, placarEm = 0, abaJ = 'amigos';
+const provaJogo = () => F.getDoc(F.doc(db, 'versao', '20270101a')).then(() => { temJogo = true; enviarJogo() }, () => { }), semanaJ = d => Math.floor((d + 3) / 7); // semana de segunda a domingo
+const moscas = () => carteira?.mqd >= hoje() - 1 ? carteira.mq || 0 : 0;
+async function enviarJogo() {
+  const j = jogoHoje(), u = user?.uid; if (!temJogo || !j || !u || !cad?.nasc || !temNome() || !carteira || meuB === undefined || enviando || jogoEnv == u + j.dia || guarda.get('lc_jogoe') == u + j.dia) return; jogoEnv = u + j.dia; // uma tentativa por vez
+  const b = meuB?.b || '', w = F.writeBatch(db), sem = semanaJ(j.dia), rb = b && F.doc(db, 'jogob', sem + '_' + b); let c = null; enviando = true;
+  try {
+    if ((await F.getDoc(F.doc(db, 'jogo', u + '_' + j.dia))).exists()) { guarda.set('lc_jogoe', u + j.dia); return } // já jogou em outro aparelho: vale o primeiro
+    w.set(F.doc(db, 'jogo', u + '_' + j.dia), { uid: u, dia: j.dia, pts: j.pts, km: j.km, t: j.t, b, em: F.serverTimestamp() });
+    if (rb) (await F.getDoc(rb)).exists() ? w.update(rb, { n: F.increment(1), s: F.increment(j.pts) }) : w.set(rb, { b, sem, n: 1, s: j.pts });
+    if (j.mosca && (carteira.mqd || 0) < j.dia) { const n = carteira.mqd == j.dia - 1 ? carteira.mq + 1 : 1; c = { ...carteira, saldo: carteira.saldo + (n % 3 ? 0 : 1), mq: n, mqd: j.dia, op: 'mosca', ref: '' }; w.set(F.doc(db, 'carteiras', u), c) }
+    await w.commit(); if (user?.uid != u) return; if (c) carteira = c; guarda.set('lc_jogoe', u + j.dia); lerPlacarJ(true);
+  } catch (e) { console.warn(e); if (e.code != 'permission-denied') setTimeout(() => { jogoEnv = '' }, 20000) } finally { enviando = false; pintar(); redesenhaJogo() }
+}
+async function lerPlacarJ(ja) {
+  if (!temJogo || !user || !ja && Date.now() - placarEm < 6e4) return; placarEm = Date.now(); const d = hoje(), u = user.uid;
+  const am = (await Promise.all([u, ...amigos().slice(0, 40)].map(x => F.getDoc(F.doc(db, 'jogo', x + '_' + d)).then(y => y.data(), () => null)))).filter(Boolean).sort((a, b) => b.pts - a.pts || a.km - b.km);
+  let bs = []; try { bs = (await F.getDocs(F.query(F.collection(db, 'jogob'), F.where('sem', '==', semanaJ(d)), F.limit(200)))).docs.map(x => x.data()).sort((a, b) => b.s - a.s).slice(0, 10); bs = (await Promise.all(bs.map(async x => { const f = bairros?.find(y => y.id == x.b) || await F.getDoc(F.doc(db, 'bairros', x.b)).then(y => y.exists() ? fichaB(y) : null); return f && !improprio(f.nome + ' ' + f.cid) ? { ...x, nome: f.nome, cid: f.cid } : null }))).filter(Boolean) } catch (e) { console.warn(e) }
+  if (user?.uid == u) { placarJ = { dia: d, am, bs }; redesenhaJogo() }
+}
+const sairJogo = fn => () => { document.getElementById('jx')?.click(); fn() };
+function placarDoJogo() {
+  if (!user) return [botao('jentra', T('Entrar e disputar com amigos'), sairJogo(() => pintar()), 'sec')]; if (!temJogo) return []; lerPlacarJ();
+  const pl = placarJ?.dia == hoje() ? placarJ : null, aba = (k, t) => { const b = botao('ja' + k, t, () => { abaJ = k; redesenhaJogo() }, 'esc'); b.setAttribute('aria-pressed', abaJ == k); return b }, n = moscas(), hj = jogoHoje()?.mosca;
+  const lin = (i, a, t, v, meu) => el('div', { className: 'jlin' + (meu ? ' eu' : '') }, el('i', { textContent: i + 1 }), ...a, el('span', { textContent: t }), el('b', { textContent: v }));
+  return [...n ? [p(hj && n % 3 == 0 ? T('🎯 3 dias seguidos na mosca: você ganhou 1 rubi!') : T`🎯 ${n % 3} de 3 dias seguidos na mosca para ganhar 1 rubi`)] : [p(T('🎯 3 dias seguidos a menos de 100 m valem 1 rubi'), 'dica')], el('div', { className: 'dois', role: 'group' }, aba('amigos', T('Amigos')), aba('bairros', T('Bairros'))),
+    ...!pl ? [p(T('Carregando…'))] : abaJ == 'amigos' ? [...pl.am.map((x, i) => lin(i, [foto(x.uid == user.uid ? euFoto() : quemE(x.uid))], x.uid == user.uid ? T('Você') : nomeDe(x.uid), x.pts, x.uid == user.uid)), ...pl.am.length < 2 ? [p(T('Nenhum amigo jogou hoje ainda.'))] : []]
+      : [...pl.bs.map((x, i) => lin(i, [], x.nome + ' · ' + x.cid, x.s, x.b == meuB?.b)), ...pl.bs.length ? [] : [p(T('Nenhum bairro pontuou nesta semana.'))], ...meuB === null ? [botao('jbai', T('Escolher meu bairro'), sairJogo(irBairros), 'sec')] : [p(T('Pontos somados de segunda a domingo.'), 'dica')]]];
+}
+const jogar = () => { cartaoM = null; abrirJogo({ placar: placarDoJogo, aoAcabar: () => { jogoEnv = ''; enviarJogo(); pintar() }, aoFechar: pintar }) };
 // Faísca: dias seguidos abrindo o app. A cada 3 dias seguidos, 1 rubi. Fica na carteira, então vale em qualquer aparelho
 let faiscaN = 0, faiscaDia = 0; // o último dia em que este aparelho tentou
 const fogo = () => carteira?.fqd >= hoje() - 1 ? carteira.fq || 0 : 0, faltaF = n => 3 - n % 3;
@@ -1434,7 +1467,8 @@ function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true;
 navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.level * 100); if (user && temNome() && batEnv != null && Math.abs(bateria - batEnv) >= 10) mandarQuieto() }; v(); b.addEventListener('levelchange', v) }, () => { });
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
 // ---- O que mudou: só a última atualização. A cada versão com novidade para as pessoas, trocar n, em e itens
-const NOTAS = { n: 114, em: Date.UTC(2027, 0, 1, 18, 0), itens: [
+const NOTAS = { n: 115, em: Date.UTC(2027, 0, 1, 21, 0), itens: [
+  [T('Onde fica? 🌎'), T('Todo dia, a foto de um lugar do Brasil. Ache no mapa em 3 chances.'), () => jogar()],
   [T('Busca por assunto 🔎'), T('Esportes, festas, cinema… Veja quem curte e o que está rolando.'), () => { buscaG = assuntoB = ''; ir('busca') }]] };
 const vista = () => marca('lc_nota_' + user.uid, NOTAS.n);
 function notaNova() { if (!cham || (+guarda.get('lc_nota_' + user.uid) || 0) >= NOTAS.n) return false; if (Date.parse(user.metadata?.creationTime) > NOTAS.em) { vista(); return false } return true } // quem acabou de chegar não precisa do que mudou
@@ -2017,7 +2051,7 @@ const TELAS = {
       botao('dpub', T('Publicar dica'), publicarDica, enviando ? 'pri espera' : 'pri'), p(T('Todos veem a dica no lugar, com seu nome. Ela some em 24 horas.'), 'dica')];
   },
   lugar: () => [cab(lugarG.nome, lugarG.ponto ? TIPOS_MAPA[lugarG.ponto.tipo][0] : ''), ...lugarG.ponto ? [...blocoTopo(lugarG.ponto), ...temFoi(lugarG.ponto) ? blocoFoi(lugarG.ponto) : []] : [], el('iframe', { className: 'google', src: linkGoogle(lugarG.q, true, lugarG.ll, lugarG.ponto ? 17 : 15), title: 'Google Maps: ' + lugarG.nome, loading: 'eager', allow: '', referrerPolicy: 'no-referrer-when-downgrade' }), el('a', { className: 'bt', href: linkGoogle(lugarG.q, false, lugarG.ll), target: '_blank', rel: 'noopener', textContent: lugarG.ponto ? T('Fotos, horários e avaliações') : T('Abrir no Google Maps') }), ...lugarG.ponto ? [aquiG(lugarG.ponto), ...temFoi(lugarG.ponto) ? [] : blocoFoi(lugarG.ponto), ...blocoDicas(lugarG.ponto), ...blocoPref(lugarG.ponto)] : [botao('gnova', T('Buscar outro'), () => ir('busca'), 'sec')]],
-  entrar: () => vitrine() ? telaVitrine() : DENTRO ? telaDentro() : voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Na entrada você escolhe quem pode ver você.')), ...faixaCem(), botao('ventrar', T('Entrar com Google'), entrar), ...linkApp(), textos(T('Ao entrar, você aceita os '))],
+  entrar: () => vitrine() ? telaVitrine() : DENTRO ? telaDentro() : voltouS ? [h(T('Pronto')), p(T('Agora volte para o LiveCity no seu celular. O resultado aparece lá.')), botao('ventrar', T('Entrar por aqui'), entrar, 'sec')] : [h(T('Veja quem está por perto')), p(T('Entre para ver pessoas no mapa e fazer amigos com um toque. Na entrada você escolhe quem pode ver você.')), ...faixaCem(), botao('ventrar', T('Entrar com Google'), entrar), botao('vjogo', T('🌎 Jogar Onde fica?'), jogar, 'sec'), ...linkApp(), textos(T('Ao entrar, você aceita os '))],
   // no iPhone, a explicação leva sempre à pergunta do sistema: a Apple não aceita botão de adiar aqui
   gpsaviso: () => [IOS ? el('div', { className: 'cab' }, h(T('Sua localização no LiveCity'))) : cab(T('Sua localização no LiveCity')), p(T('O LiveCity usa sua localização para mostrar você às pessoas que você escolheu, avisar a família no SOS e achar seu celular, mesmo com o app fechado ou sem uso.')), p(IOS ? T('O iPhone mostra quando ela está em uso. Você desliga quando quiser, escolhendo Invisível.') : T('Um aviso fixo do celular mostra quando ela está ligada. Você desliga quando quiser, escolhendo Invisível.')), botao('gpsim', T('Continuar'), () => { guarda.set('lc_gpsok', '1'); gps(); ir('') }), ...IOS ? [] : [botao('gpnao', T('Agora não'), async () => { await mudar('nada')(); ir('') }, 'sec')]],
   semgps: () => {
@@ -2644,6 +2678,7 @@ function pintar() {
   if (cad?.nasc && souCriador() && Date.now() - todasEm > 6e5) { todasEm = Date.now(); lerTodas().catch(e => console.warn(e)) } // pedidos de loja novos
   const falta = pede(); if (falta && tela != 'conta' && !(falta == 'selfie' && tela == 'suporte')) tela = falta; else if (!falta && ['cadastro', 'selfie'].includes(tela)) tela = temNome() ? '' : 'eu'; if (falta == 'selfie' && ver === null && !conferiu) { conferiu = true; conferirSelfie() }
   if (user && provouR != user.uid && temNome()) { provouR = user.uid; provaRea() }
+  if (user && temNome() && !temJogo && provouJ != user.uid) { provouJ = user.uid; provaJogo() }
   ouvirFalas(user && tela == 'placa' && (q => q && (q.tipo == 'chat' || q.tipo == 'msg' && temRea || q.tipo == 'topa' && (q.de == user.uid || q.vao.includes(user.uid))))(placas.get(aberta)) ? aberta : null);
   verRedes(user && tela == 'pessoa' ? sel : null); ouvirTelas(); ouvirDigita();
   const pronto = !carregando, f = $('folha'), it = pronto && TELAS[tela] ? TELAS[tela]() : [];
@@ -2662,6 +2697,7 @@ function pintar() {
   $('bver').className = modo == 'nada' ? 'inv' : 'vis'; $('bver').lastElementChild.textContent = { nada: T('Invisível'), amigos: filtra() ? T('Personalizado') : T('Só amigos'), todos: soArea() ? T('Todos, 1 km') : T('Todos') }[modo]; if (user && temNome() && modo != 'nada') { const so = escondido(), g = meuA(); if (so == 2) { $('bver').className = ''; $('bver').lastElementChild.textContent = T('Escondido aqui') } else if (so && modo == 'todos') $('bver').lastElementChild.textContent = T('Só amigos aqui'); else if (g.ate) $('bver').lastElementChild.textContent = (modo == 'todos' ? T('Todos até ') : T('Amigos até ')) + horaCurta(g.ate) }
   $('bcentro').className = watch != null ? 'on' : ''; const tapa = !f.hidden && !pc(); $('bcentro').hidden = tapa; $('acoes').hidden = tapa || $('topo').hidden; $('brubi').lastElementChild.textContent = carteira?.saldo ?? 0; $('brubi').ariaLabel = T`Rubis: ${carteira?.saldo ?? 0}`;
   if (!['lugar', 'socorro', 'achar', 'lojaform'].includes(tela) && pinoG) { pinoG.remove(); pinoG = null } $('bmaps').hidden = $('acoes').hidden; $('bapp').hidden = NATIVO || $('acoes').hidden; $('bbusca').hidden = $('acoes').hidden || !f.hidden;
+  $('bjogo').hidden = $('bbusca').hidden; $('bjogo').classList.toggle('novo', !jogoHoje()); if (querJogo && !carregando) { querJogo = false; jogar() } enviarJogo();
   const pal = palpite(), lg = $('blugar'); lg.hidden = $('acoes').hidden; lg.classList.toggle('liga', !minha); if (!lg.hidden) lg.lastElementChild.textContent = indo() ? T('A caminho. Já chegou?') : !minha ? semGps == 'sinal' ? T('Sem sinal de localização') : watch != null ? T('Procurando você…') : T('Ligar localização') : pal ? pal.tipo == 'casa' ? T('Em casa') : pal.tipo == 'trabalho' ? T('Chegou ao trabalho?') : T`Você está em ${pal.nome}?` : 'Check-in';
   const pp = !$('acoes').hidden && f.hidden && fasePP(); $('bpri').hidden = !pp; if (pp) $('bpri').lastElementChild.textContent = `${feitosPP()}/3`;
   const vb = !pp && !$('acoes').hidden && f.hidden && meuB === null && guarda.get('lc_bvisto') != user?.uid; $('bbai').hidden = !vb;
@@ -2687,7 +2723,7 @@ addEventListener('keydown', e => { if (e.key == 'Escape' && user && temNome() &&
 mapa.on('dragstart', () => { livre = true });
 mapa.on('click', () => { if (user && temNome() && tela && tela != 'alerta') ir('') });
 for (const b of $('abas').children) b.title = b.ariaLabel = b.querySelector('span').textContent; for (const k of ['bsino', 'bconf', 'bmaps', 'bcentro', 'bver']) $(k).title = $(k).getAttribute('aria-label') || '';
-$('bapp').href = PAG_APP; $('bapp').lastElementChild.textContent = T('Baixar o app'); $('bbai').onclick = irBairros; $('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = assuntoB = ''; ir('busca'); if (!matchMedia('(pointer:coarse)').matches) $('gbusca').focus() }; $('brubi').onclick = irRubis; $('bdisc').onclick = () => ir('disc'); $('bpri').onclick = () => ir('primeiros'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { if (indo()) return ir('chegar'); if (!minha) { if (semGps) return ir('semgps'); if (watch == null) { gps(); pintar() } return } ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
+$('bjogo').onclick = jogar; $('bjogo').ariaLabel = T('Onde fica? O jogo do dia'); $('bjogo').title = T('Onde fica? O jogo do dia'); $('bapp').href = PAG_APP; $('bapp').lastElementChild.textContent = T('Baixar o app'); $('bbai').onclick = irBairros; $('beu').onclick = () => ir('eu'); $('bver').onclick = () => ir('ver'); $('bconf').onclick = () => ir('config'); $('bsino').onclick = () => ir('avisos'); $('bsos').onclick = irSos; mapa.on('moveend zoomend resize', desenharNevoa); mapa.on('moveend', desenharFotos); mapa.on('moveend', desenharLojas); mapa.on('zoomstart', () => { if (nevoa) nevoa.style.display = 'none' }); $('bmaps').onclick = alternarMaps; mapa.on('moveend', () => { if (!modoMaps) return; clearTimeout(esperaM); esperaM = setTimeout(verMaps, 300) }); $('bbusca').onclick = () => { buscaG = assuntoB = ''; ir('busca'); if (!matchMedia('(pointer:coarse)').matches) $('gbusca').focus() }; $('brubi').onclick = irRubis; $('bdisc').onclick = () => ir('disc'); $('bpri').onclick = () => ir('primeiros'); $('balerta').onclick = novaPlaca; for (const b of $('abas').children) b.onclick = () => { ir(b.dataset.t == 'mapa' ? '' : b.dataset.t); $('folha').scrollTop = 0 }; $('blugar').onclick = () => { if (indo()) return ir('chegar'); if (!minha) { if (semGps) return ir('semgps'); if (watch == null) { gps(); pintar() } return } ir('lugares'); procurar().then(pintar) }; mapa.on('zoomend', () => desenharPlacas()); let mexendo = false; mapa.on('moveend', () => { if (mexendo) return; mexendo = true; try { desenhar(); moverIA() } finally { mexendo = false } });
 $('bcentro').onclick = () => { if (watch == null) { erro = ''; livre = false; enquadrado = ''; gps(); pintar() } else if (minha) livre = true, mapa.setView([minha.lat, minha.lng], 17) };
 const fechaAbertura = () => setTimeout(() => $('abre').classList.add('foi'), Math.max(0, 1550 - performance.now())); // dá tempo de ver o logo, sem atrasar quem demorou a carregar
 setInterval(moverIA, 1000);

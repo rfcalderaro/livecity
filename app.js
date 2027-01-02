@@ -1,24 +1,24 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=119';
-import * as F from './vendor/firebase.js?v=119';
+import cfg from './firebase-config.js?v=120';
+import * as F from './vendor/firebase.js?v=120';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=119';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=119';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=119';
-import { achar, existe } from './opcoes-lugar.js?v=119';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=119';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=119';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=119';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=119';
-import { cena } from './cenas.js?v=119';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=119';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=119';
-import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=119';
-import { buscarFilmes, buscarMusicas, linkMusica, juntarFilme, separarFilme, nomeFilme, tituloFilme, lerSpotify, nomeSpotify } from './filmes.js?v=119';
-import { REDES, OK, usuario } from './redes.js?v=119';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=119';
+import { improprio, temLink } from './moderacao.js?v=120';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=120';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=120';
+import { achar, existe } from './opcoes-lugar.js?v=120';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=120';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=120';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=120';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=120';
+import { cena } from './cenas.js?v=120';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, temGota, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=120';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=120';
+import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=120';
+import { buscarFilmes, buscarMusicas, linkMusica, juntarFilme, separarFilme, nomeFilme, tituloFilme, lerSpotify, nomeSpotify } from './filmes.js?v=120';
+import { REDES, OK, usuario } from './redes.js?v=120';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=120';
 
 traduzPagina();
 const $ = i => document.getElementById(i);
@@ -657,15 +657,15 @@ const ligadaN = () => NATIVO || !!user && guarda.get('lc_notif_web') == user.uid
 async function falarServidor(rota, dados, corpo) {
   if (!AVISOS || !user) return 0; const t = await user.getIdToken(), url = AVISOS + rota;
   const r = NATIVO ? await pedidoHttp(url, t, dados) : await fetch(url, { method: 'POST', headers: { authorization: 'Bearer ' + t }, body: JSON.stringify(dados), keepalive: true });
-  if (!corpo) return r.status; let c = {}; try { c = NATIVO ? typeof r.data == 'string' ? JSON.parse(r.data) : r.data : await r.json() } catch { } return [r.status, c?.erro || ''];
+  if (!corpo) return r.status; let c = {}; try { c = NATIVO ? typeof r.data == 'string' ? JSON.parse(r.data) : r.data : await r.json() } catch { } return [r.status, c?.erro || '', c];
 }
 const avisar = (tipo, para) => falarServidor('/avisar', { tipo, ...para ? { para } : {} }).catch(e => console.warn(e));
 const querN = () => { try { return JSON.parse(guarda.get('lc_notif_' + user.uid)) || {} } catch { return {} } };
 async function ligarNotif(pedir) {
   if (!AVISOS || !user || !temNome() || ligandoN || semAvisos() || !pedir && !ligadaN()) return; ligandoN = true; falhaN = ''; const u = user.uid; let q;
   try {
-    permN = await podeAvisar(pedir); if (!permN || user?.uid != u) return; tokenN = await aparelhoAvisos(cfg); q = JSON.stringify(querN()); const k = [u, tokenN, LINGUA, q, new Date().toDateString()].join();
-    if (guarda.get('lc_notif_ok') != k) { if (!tokenN) throw Error('sem token'); const r = await falarServidor('/ligar', { token: tokenN, lingua: LINGUA, quer: JSON.parse(q) }); if (r != 200) throw Error('servidor ' + r); guarda.set('lc_notif_ok', k) }
+    permN = await podeAvisar(pedir); if (!permN || user?.uid != u) return; tokenN = await aparelhoAvisos(cfg, guarda.get('lc_som') == '1'); q = JSON.stringify(querN()); const k = [u, tokenN, LINGUA, q, temGota(), new Date().toDateString()].join();
+    if (guarda.get('lc_notif_ok') != k) { if (!tokenN) throw Error('sem token'); const [r, , c] = await falarServidor('/ligar', { token: tokenN, lingua: LINGUA, quer: JSON.parse(q), ...temGota() ? { som: true } : {} }, true); if (r != 200) throw Error('servidor ' + r); guarda.set('lc_notif_ok', k); if (c?.som && temGota() && guarda.get('lc_som') != '1') { guarda.set('lc_som', '1'); await aparelhoAvisos(cfg, true) } }
     if (!NATIVO) guarda.set('lc_notif_web', u);
   } catch (e) { console.warn(e); falhaN = String(e?.code || e?.message || e || '?').slice(0, 90) } finally { ligandoN = false; pintar(); if (q && user?.uid == u && JSON.stringify(querN()) != q) ligarNotif() } // mudou uma chave no meio do envio
 }
@@ -2745,7 +2745,10 @@ setInterval(() => { if (user && !document.hidden) { publicar(); procurar(); carr
 if (guarda.get('lc_gps')) gps();
 pintar();
 if (NATIVO) { appPronto(); verCelular(); setTimeout(verVersao, 4000) }
-try { aoTocar(tocou); toqueGuardado(tocou); if (IOS) document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => toqueGuardado(tocou), 400) }); if (NATIVO) aoChegar(d => d.tipo == 'msg' && arquivada(d.de) || !document.hidden && (d.tipo == 'msg' && tela == 'conversa' && convA == d.de || ['drop', 'status', 'mural'].includes(d.tipo) && !tela)) } catch (e) { console.warn(e) }
+// Na web, o navegador não deixa escolher o som do aviso: com o LiveCity aberto, quem toca a gota é a página
+const vendoJa = d => d.tipo == 'msg' && arquivada(d.de) || !document.hidden && (d.tipo == 'msg' && tela == 'conversa' && convA == d.de || ['drop', 'status', 'mural'].includes(d.tipo) && !tela);
+let gotaA; if (!NATIVO) navigator.serviceWorker?.addEventListener('message', async e => { const d = e.data?.gota; if (!d) return; let ok = vendoJa(d); if (!ok) try { gotaA ??= new Audio('gota.mp3'); gotaA.currentTime = 0; await gotaA.play(); ok = true } catch { } e.ports[0]?.postMessage(ok) });
+try { aoTocar(tocou); toqueGuardado(tocou); if (IOS) document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => toqueGuardado(tocou), 400) }); if (NATIVO) aoChegar(vendoJa) } catch (e) { console.warn(e) }
 if (cfg) {
   const app = F.initializeApp(cfg); auth = IOS ? F.initializeAuth(app, { persistence: F.indexedDBLocalPersistence }) : F.getAuth(app); // no iPhone o getAuth fica esperando uma janela que não existe dentro do app
   db = F.getFirestore(app);

@@ -83,9 +83,11 @@ const AMIGOS = ['drop', 'status', 'mural']; // vão para todos os amigos
 const TIPOS = ['msg', 'pedido', 'casa', 'drop', 'perto', 'membro', 'status', 'mural'], MAX_AP = 5, MAX_ENVIOS = 35; // o plano grátis da Cloudflare aceita 50 chamadas por pedido
 async function ligar(uid, env, x) {
   if (!TOKEN.test(x.token || '')) throw new Falha(400, 'token'); const [d] = await docs(env, 'avisos/' + uid);
-  const q = Object.fromEntries(TIPOS.map(k => [k, k == 'perto' ? x.quer?.[k] === true : x.quer?.[k] !== false])), ap = [{ t: x.token, l: x.lingua == 'en' ? 'en' : 'pt', q }, ...json(d?.ap, []).filter(a => a.t != x.token)].slice(0, MAX_AP); // cada aparelho tem as suas escolhas
-  await banco(env, 'PATCH', 'avisos/' + uid, { ap: JSON.stringify(ap), q: JSON.stringify(q), ult: d?.ult || '{}' }); return { r: 'ok' };
+  const q = Object.fromEntries(TIPOS.map(k => [k, k == 'perto' ? x.quer?.[k] === true : x.quer?.[k] !== false])), ap = [{ t: x.token, l: x.lingua == 'en' ? 'en' : 'pt', q, ...x.som === true ? { s: 1 } : {} }, ...json(d?.ap, []).filter(a => a.t != x.token)].slice(0, MAX_AP); // cada aparelho tem as suas escolhas
+  await banco(env, 'PATCH', 'avisos/' + uid, { ap: JSON.stringify(ap), q: JSON.stringify(q), ult: d?.ult || '{}' }); return { r: 'ok', som: true };
 }
+// Som da gota. No Android vale para quem tem a montagem com o som (s); no iPhone, sem o arquivo no app, toca o som normal
+const canalDe = (a, c) => a.s && c != 'quieto' ? c == 'sos' ? 'gota_sos' : 'gota' : c, somDe = sos => ({ sound: sos ? 'gota_sos.wav' : 'gota.wav' });
 async function desligar(uid, env, x) {
   const [d] = await docs(env, 'avisos/' + uid); if (!d) return { r: 'ok' }; const ap = x.tudo === true ? [] : json(d.ap, []).filter(a => a.t != x.token);
   if (ap.length) await banco(env, 'PATCH', 'avisos/' + uid, { ...d, ap: JSON.stringify(ap) }); else await banco(env, 'DELETE', 'avisos/' + uid); return { r: 'ok' };
@@ -137,7 +139,7 @@ async function avisar(uid, env, x) {
   const envios = deles.flatMap((d, i) => d && !mudos.has(para[i]) && (!perto || cabem.has(para[i])) ? json(d.ap, []).filter(a => x.tipo == 'sos' || (perto ? a.q?.perto === true : (a.q || json(d.q, {}))[x.tipo] !== false)).map(a => ({ ...a, u: para[i], d })) : []).slice(0, perto ? 18 : MAX_ENVIOS), mortos = []; let r = 0;
   if (perto) for (const u of cabem) { const d = deles[para.indexOf(u)]; d.ult = JSON.stringify({ ...json(d.ult, {}), vizinho: agora }); await banco(env, 'PATCH', 'avisos/' + u, { ap: d.ap, q: d.q || '{}', ult: d.ult }).catch(() => { }) }
   await Promise.all(envios.map(async a => {
-    const t = TXT[a.l] || TXT.pt, ls = falas.map(m => fala(m, a.l == 'en')), q = await push(env, { token: a.t, notification: x.tipo == 'sos' ? { title: t.sos[0] + nome, body: t.sos[1] } : { title: perto ? 'LiveCity' : nome, body: x.tipo == 'mural' && !frase ? a.l == 'en' ? 'Posted a photo on the wall' : 'Publicou uma foto no mural' : ls.length ? ls.join('\n') : t[x.tipo] + frase }, data: { tipo: x.tipo, de: uid }, android: { priority: quieto ? 'NORMAL' : 'HIGH', ttl: ['casa', 'drop', 'perto'].includes(x.tipo) ? '3600s' : '86400s', notification: { channel_id: canal, tag: x.tipo + uid, icon: 'aviso', color: '#2FC26F' } }, webpush: { headers: { TTL: ['casa', 'drop', 'perto'].includes(x.tipo) ? '3600' : '86400', Urgency: quieto ? 'normal' : 'high' } }, apns: { payload: { aps: { ...quieto ? {} : { sound: 'default' }, 'thread-id': x.tipo + uid, ...ls.length ? { alert: { title: nome, body: ls.at(-1) } } : {} } } } }).catch(() => null);
+    const t = TXT[a.l] || TXT.pt, ls = falas.map(m => fala(m, a.l == 'en')), q = await push(env, { token: a.t, notification: x.tipo == 'sos' ? { title: t.sos[0] + nome, body: t.sos[1] } : { title: perto ? 'LiveCity' : nome, body: x.tipo == 'mural' && !frase ? a.l == 'en' ? 'Posted a photo on the wall' : 'Publicou uma foto no mural' : ls.length ? ls.join('\n') : t[x.tipo] + frase }, data: { tipo: x.tipo, de: uid }, android: { priority: quieto ? 'NORMAL' : 'HIGH', ttl: ['casa', 'drop', 'perto'].includes(x.tipo) ? '3600s' : '86400s', notification: { channel_id: canalDe(a, canal), tag: x.tipo + uid, icon: 'aviso', color: '#2FC26F' } }, webpush: { headers: { TTL: ['casa', 'drop', 'perto'].includes(x.tipo) ? '3600' : '86400', Urgency: quieto ? 'normal' : 'high' } }, apns: { payload: { aps: { ...quieto ? {} : somDe(x.tipo == 'sos'), 'thread-id': x.tipo + uid, ...ls.length ? { alert: { title: nome, body: ls.at(-1) } } : {} } } } }).catch(() => null);
     if (q?.ok) r++; else if (q?.status == 404) mortos.push(a); // aparelho que desinstalou o app
   }));
   for (const u of [...new Set(mortos.map(a => a.u))].slice(0, 3)) { const a = mortos.find(a => a.u == u); await banco(env, 'PATCH', 'avisos/' + u, { ap: JSON.stringify(json(a.d.ap, []).filter(y => !mortos.some(m => m.t == y.t))), q: a.d.q || '{}', ult: a.d.ult || '{}' }).catch(() => { }) }
@@ -147,7 +149,7 @@ async function avisar(uid, env, x) {
 async function teste(uid, env, x, ctx) {
   const [d] = await docs(env, 'avisos/' + uid), a = json(d?.ap, []).find(a => a.t == x.token), ult = json(d?.ult, {}), agora = Date.now(); if (!a) throw new Falha(409, 'sem registro');
   if (agora - (ult.teste || 0) < 15e3) throw new Falha(429, 'espere');
-  const m = { token: a.t, notification: { title: 'LiveCity', body: a.l == 'en' ? 'Notifications are working' : 'As notificações estão funcionando' }, data: { tipo: 'teste', de: uid }, android: { priority: 'HIGH', ttl: '600s', notification: { channel_id: 'avisos', tag: 'teste', icon: 'aviso', color: '#2FC26F' } }, webpush: { headers: { TTL: '600', Urgency: 'high' } } };
+  const m = { token: a.t, notification: { title: 'LiveCity', body: a.l == 'en' ? 'Notifications are working' : 'As notificações estão funcionando' }, data: { tipo: 'teste', de: uid }, android: { priority: 'HIGH', ttl: '600s', notification: { channel_id: canalDe(a, 'avisos'), tag: 'teste', icon: 'aviso', color: '#2FC26F' } }, webpush: { headers: { TTL: '600', Urgency: 'high' } }, apns: { payload: { aps: somDe() } } };
   const r = await push(env, m, true); if (!r.ok) { const e = (await r.json().catch(() => null))?.error; throw new Falha(424, `google ${r.status} ${e?.details?.find(y => y.errorCode)?.errorCode || e?.status || ''}`.trim()) }
   await banco(env, 'PATCH', 'avisos/' + uid, { ...d, ult: JSON.stringify({ ...ult, teste: agora }) });
   ctx?.waitUntil(new Promise(ok => setTimeout(ok, 8000)).then(() => push(env, m)).catch(() => { })); return { r: 'ok' };
@@ -165,7 +167,7 @@ async function aparelhos(env) {
 async function avisoVirada(env, agora) {
   if (agora < VIRADA[0] || agora > VIRADA[1]) return; const n = (await banco(env, 'GET', 'config/virada'))?.n || 0, l = (await aparelhos(env)).slice(n, n + LEVA); if (!l.length) return;
   await banco(env, 'PATCH', 'config/virada', { n: n + l.length });
-  await Promise.all(l.map(a => { const [title, body] = TXTV[a.l] || TXTV.pt; return push(env, { token: a.t, notification: { title, body }, data: { tipo: 'virada', de: 'livecity' }, android: { priority: 'HIGH', ttl: '2400s', notification: { channel_id: 'avisos', tag: 'virada', icon: 'aviso', color: '#2FC26F' } }, webpush: { headers: { TTL: '2400', Urgency: 'high' } }, apns: { headers: { 'apns-expiration': String(Math.floor(agora / 1000) + 2400) }, payload: { aps: { sound: 'default', 'thread-id': 'virada' } } } }).catch(e => console.warn(e)) }));
+  await Promise.all(l.map(a => { const [title, body] = TXTV[a.l] || TXTV.pt; return push(env, { token: a.t, notification: { title, body }, data: { tipo: 'virada', de: 'livecity' }, android: { priority: 'HIGH', ttl: '2400s', notification: { channel_id: canalDe(a, 'avisos'), tag: 'virada', icon: 'aviso', color: '#2FC26F' } }, webpush: { headers: { TTL: '2400', Urgency: 'high' } }, apns: { headers: { 'apns-expiration': String(Math.floor(agora / 1000) + 2400) }, payload: { aps: { ...somDe(), 'thread-id': 'virada' } } } }).catch(e => console.warn(e)) }));
 }
 
 // ---- Venda de rubis no site, pelo Mercado Pago (Pix ou cartão). Preço e quantidade valem só daqui; o app não escolhe quanto recebe. Valor em centavos.
@@ -281,6 +283,7 @@ async function situacao(env) {
   try { await banco(env, 'GET', 'config/idade'); diz(1, 'Firebase ligado') } catch (e) { diz(0, 'FIREBASE_CONTA: cole o arquivo .json inteiro') }
   // Um aparelho que não existe, só para validar: com a permissão certa, o Google reclama do aparelho (400 ou 404); sem ela, recusa (401 ou 403)
   try { const r = await push(env, { token: 'teste' }, true); diz([400, 404].includes(r.status), 'Notificações' + ([400, 404].includes(r.status) ? ' ligadas' : `: o Firebase recusou (${r.status})`)) } catch { diz(0, 'Notificações: sem acesso ao Firebase') }
+  diz(1, 'Som da gota nos avisos');
   // Um fluxo que não existe: com a chave certa, a Didit reclama do fluxo (400); com a errada, recusa a chave (401 ou 403). Nada é criado.
   try { const r = env.DIDIT_CHAVE && await didit(env, 'POST', 'session/', { workflow_id: crypto.randomUUID(), vendor_data: 'teste' }), ok = r && r.status == 400; diz(ok, ok ? 'Didit ligada' : 'DIDIT_CHAVE: confira a chave da API' + (r ? ` (${r.status})` : '')) } catch { diz(0, 'A Didit não respondeu') }
   diz(/^[0-9a-f-]{36}$/i.test(fluxo(env)), /^[0-9a-f-]{36}$/i.test(fluxo(env)) ? 'Fluxo informado' : 'DIDIT_FLUXO: cole o Workflow ID'); 

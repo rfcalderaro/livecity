@@ -36,6 +36,8 @@ if (process.argv[2] == 'www') {
   // versão: cada montagem tem um número maior, para o celular aceitar a atualização
   const n = process.env.GITHUB_RUN_NUMBER || '1'; troca(join(app, 'build.gradle'), 'versionCode 1', 'versionCode ' + n); troca(join(app, 'build.gradle'), 'versionName "1.0"', `versionName "1.0.${n}"`);
   const g = join(AQUI, 'google-services.json'); if (existsSync(g)) cpSync(g, join(app, 'google-services.json')); else console.log('Sem google-services.json: o login do Google ainda não funciona.');
+  // som dos avisos: a gota, e a gota repetida no SOS
+  for (const n of ['gota', 'gota_sos']) { mkdirSync(join(res, 'raw'), { recursive: true }); cpSync(join(AQUI, `som/${n}.wav`), join(res, `raw/${n}.wav`)) }
   poe(join(res, 'values/loja.xml'), '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <bool name="loja">false</bool>\n</resources>\n');
 } else if (process.argv[2] == 'loja') {
   // versão da Google Play: sem o pedido direto de bateria sem limite; quem atualiza a parte nativa é a loja
@@ -67,6 +69,8 @@ if (process.argv[2] == 'www') {
   troca(plist, '\t\t<string>UIInterfaceOrientationPortrait</string>\n\t\t<string>UIInterfaceOrientationLandscapeLeft</string>\n\t\t<string>UIInterfaceOrientationLandscapeRight</string>\n', '\t\t<string>UIInterfaceOrientationPortrait</string>\n');
   poe(join(app, 'InfoPlist.xcstrings'), JSON.stringify({ sourceLanguage: 'pt-BR', version: '1.0', strings: Object.fromEntries(Object.entries(motivos).map(([k, [pt, en]]) => [k, { extractionState: 'manual', localizations: Object.fromEntries([['pt-BR', pt], ['en', en]].map(([l, value]) => [l, { stringUnit: { state: 'translated', value } }])) }])) }, null, 2));
   recurso('InfoPlist.xcstrings', 'text.json.xcstrings', 1);
+  // som dos avisos: a gota, e a gota repetida no SOS
+  for (const [i, n] of ['gota.wav', 'gota_sos.wav'].entries()) { cpSync(join(AQUI, 'som', n), join(app, n)); recurso(n, 'audio.wav', 3 + i) }
   // só iPhone por enquanto; cada montagem tem um número maior
   todas(pbx, 'TARGETED_DEVICE_FAMILY = "1,2"', 'TARGETED_DEVICE_FAMILY = 1'); todas(pbx, 'CURRENT_PROJECT_VERSION = 1;', `CURRENT_PROJECT_VERSION = ${process.env.GITHUB_RUN_NUMBER || 1};`); todas(pbx, 'MARKETING_VERSION = 1.0;', 'MARKETING_VERSION = 1.1;'); // 1.1: rubis à venda pela Apple
   troca(pbx, 'developmentRegion = en;', 'developmentRegion = "pt-BR";'); troca(pbx, '\t\t\t\ten,\n\t\t\t\tBase,', '\t\t\t\ten,\n\t\t\t\t"pt-BR",\n\t\t\t\tBase,');

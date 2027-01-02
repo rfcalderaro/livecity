@@ -55,6 +55,7 @@ public class Celular extends Plugin {
             }
         }
         r.put("inicio", inicio);
+        r.put("som", true); // esta montagem traz o som da gota (res/raw)
         r.put("loja", getContext().getResources().getBoolean(R.bool.loja));
         call.resolve(r);
     }

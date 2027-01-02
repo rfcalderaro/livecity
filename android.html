@@ -10,9 +10,9 @@
 <link rel="icon" href="icone-192.png">
 <style>
 @font-face{font-family:Figtree;src:url(vendor/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
-*{box-sizing:border-box;margin:0}body{min-height:var(--alto,100dvh);display:grid;align-content:center;justify-items:center;padding:40px 20px;background:#101113;color:#fff;font:500 17px/1.4 Figtree,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}body{min-height:var(--alto,100dvh);display:grid;align-content:center;justify-items:center;padding:20px 20px 28px;background:#101113;color:#fff;font:500 17px/1.4 Figtree,system-ui,sans-serif}
 main{width:100%;max-width:440px;display:grid;gap:14px;text-align:center}
-.logo{width:92px;height:92px;margin:0 auto;border-radius:24px}h1{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1}.sub{color:#c3c7cd;margin-bottom:10px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;text-wrap:balance}
 a.b{display:flex;align-items:center;gap:16px;min-height:76px;padding:12px 20px;border-radius:20px;background:#26282c;color:#fff;text-decoration:none;text-align:left}a.b.pri{background:#fff;color:#101113}
 a.b svg{flex:none;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}a.b b{display:block;font-size:19px;line-height:1.25}a.b small{display:block;font-size:15px;opacity:.75}
 a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
@@ -20,7 +20,9 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 .nota{font-size:15px;color:#a3a7ae}.pe{margin-top:10px;font-size:15px}.pe a{color:#c3c7cd;padding:8px}
 [hidden]{display:none!important}
 .n{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1b6dff;color:#fff;font-style:normal;font-weight:800}
-.ok{width:100%;text-align:left;display:grid;gap:10px;padding:16px 18px;border-radius:18px;background:#1b1d21}.ok h2{font-size:17px;margin:0}.ok p{display:flex;gap:10px;margin:0;font-size:15px;line-height:1.35;color:#c9ced6}.ok i{font-style:normal;font-weight:800;color:#2fc26f}</style>
+.marca{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.marca img{width:30px;height:30px}
+.ok{text-align:left;display:grid;gap:10px;padding:16px 18px;border-radius:20px;background:#12301f;border:1px solid #1f6b40}.ok h2{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:800;line-height:1.2}.ok h2 svg{flex:none;width:36px;height:36px;fill:none;stroke:#3ddc84;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ok p{font-size:16px;line-height:1.35;color:#d5e6db}
+.ok ul{display:grid;gap:6px;list-style:none;padding:0;font-size:16px;font-weight:600}.ok li:before{content:'✓';color:#3ddc84;font-weight:800;margin-right:8px}</style>
 <script>
 // Celular com "Site para computador" ligado: a página abre com uns 980 px de largura e fica miúda no meio; aqui ela volta a preencher a tela
 (function () {
@@ -35,15 +37,13 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 </head>
 <body>
 <main>
-<img class="logo" src="icone-192.png" alt="">
-<div><h1 data-en="Be one of the first on Android">Seja dos primeiros no Android</h1><p class="sub" data-en="Use the same Google account as your phone">Use a mesma conta Google do celular</p></div>
-<a class="b pri" id="grupo" href="https://groups.google.com/g/livecity-testadores"><i class="n">1</i><span><b data-en="Unlock my access">Liberar meu acesso</b><small data-en="On the Google page, tap Join group and come back">Na página do Google, toque em Participar do grupo e volte</small></span></a>
-<a class="b pri" id="loja" href="https://play.google.com/apps/testing/br.livecity.app"><i class="n">2</i><span><b data-en="Install from the Play Store">Instalar pela Play Store</b><small data-en="Accept the test, then install">Aceite o teste e instale</small></span></a>
-<section class="ok"><h2 data-en="Why do I need this?">Por que preciso disso?</h2>
-<p><i>✓</i><span data-en="Google asks new creators to run this test before an app opens to everyone.">O Google pede este teste a criadores novos, antes de o app abrir para todos.</span></p>
-<p><i>✓</i><span data-en="Your email is only used to unlock the install. Other people in the group can't see it.">Seu e-mail só libera a instalação. Os outros do grupo não veem.</span></p>
-<p><i>✓</i><span data-en="It's free. LiveCity never asks for your password.">É grátis. O LiveCity nunca pede a sua senha.</span></p>
-<p><i>✓</i><span data-en="Keep it installed for 14 days and you help it launch.">Ficando 14 dias com ele, você ajuda no lançamento.</span></p></section>
+<div class="marca"><img src="icone-192.png" alt="">LiveCity</div>
+<div><h1 data-en="Be one of the first on Android">Seja um dos primeiros no Android</h1></div>
+<section class="ok"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 2.800v5.700c0 4.600-3.100 8-7.500 9.500-4.400-1.500-7.500-4.900-7.500-9.500V5.800Z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg><span data-en="It's not spam. It's a test Google requires.">Não é spam. É um teste que o Google exige.</span></h2>
+<p data-en="Before opening an app to everyone, Google asks for 12 people to test it for 14 days. That's why there is one extra step.">Antes de abrir um app para todos, o Google pede que 12 pessoas testem por 14 dias. Por isso existe um passo a mais.</p>
+<ul><li data-en="We don't email the group">Não mandamos e-mail pelo grupo</li><li data-en="We never ask for your password">Nunca pedimos senha</li><li data-en="Leave whenever you want">Saia quando quiser</li></ul></section>
+<a class="b pri" id="grupo" href="https://groups.google.com/g/livecity-testadores"><i class="n">1</i><span><b data-en="Unlock my access">Liberar meu acesso</b><small data-en="Opens Google Groups. Tap Join group and come back here.">Abre o Google Grupos. Toque em Participar do grupo e volte aqui.</small></span></a>
+<a class="b pri" id="loja" href="https://play.google.com/apps/testing/br.livecity.app"><i class="n">2</i><span><b data-en="Install from the Play Store">Instalar pela Play Store</b><small data-en="Accept the test, then install. Use the same Google account.">Aceite o teste e instale. Use a mesma conta Google.</small></span></a>
 <a class="b" id="antes" href="https://rfcalderaro.github.io/livecity/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b data-en="See it first">Quero ver antes</b><small data-en="Opens in the browser, no install">Abre no navegador, sem instalar</small></span></a>
 <p class="nota" data-en="Already have LiveCity? Uninstall it first. Your account stays saved.">Já tem o LiveCity? Desinstale antes. Sua conta continua salva.</p>
 <p class="pe"><a id="apk" href="https://github.com/rfcalderaro/livecity/releases/latest/download/LiveCity.apk" data-en="Didn't work? Download directly (APK)">Não deu certo? Baixe direto (APK)</a></p>

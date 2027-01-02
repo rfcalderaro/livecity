@@ -12,6 +12,7 @@
 @font-face{font-family:Figtree;src:url(vendor/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 *{box-sizing:border-box;margin:0}body{min-height:var(--alto,100dvh);display:grid;align-content:center;justify-items:center;padding:20px 20px 28px;background:#101113;color:#fff;font:500 17px/1.4 Figtree,system-ui,sans-serif}
 main{width:100%;max-width:440px;display:grid;gap:12px;text-align:center}
+.lin{display:flex;justify-content:center;gap:4px;justify-self:center;padding:4px;border-radius:999px;background:#26282c}.lin button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;color:#c3c7cd;font:600 15px/1 Figtree,system-ui,sans-serif;cursor:pointer}.lin button[aria-pressed=true]{background:#fff;color:#101113}.lin button:focus-visible{outline:3px solid #4a8bff;outline-offset:2px}
 .marca{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}.marca img{width:30px;height:30px}.tela{display:block;width:100%;height:auto;max-height:min(300px,34vh);object-fit:cover;border-radius:22px}h1{font-size:clamp(28px,8vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.1;text-wrap:balance}
 a.b{display:flex;align-items:center;gap:16px;min-height:66px;padding:8px 20px;border-radius:20px;background:#26282c;color:#fff;text-decoration:none;text-align:left}a.b.pri{background:#fff;color:#101113}
 a.b svg{flex:none;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}a.b b{display:block;font-size:19px;line-height:1.25}a.b small{display:block;font-size:15px;opacity:.75}
@@ -35,6 +36,7 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 </head>
 <body>
 <main>
+<nav class="lin" aria-label="Idioma / Language"><button data-l="pt" lang="pt-BR">Português</button><button data-l="en" lang="en">English</button></nav>
 <div class="marca"><img src="icone-192.png" alt="">LiveCity</div>
 <h1 data-en="See who is near you">Veja quem está perto de você</h1>
 <img class="tela" src="img-influencers/perto.webp" width="780" height="640" alt="Mapa do LiveCity com pessoas de exemplo, um café e um vôlei no parque">
@@ -47,7 +49,13 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 <p class="pe"><a href="privacidade.html" data-en="Privacy" data-h="privacy.html">Privacidade</a><a href="termos.html" data-en="Terms" data-h="terms.html">Termos</a></p>
 </main>
 <script>
-var en = !/^pt/i.test(navigator.language || 'pt'), ua = navigator.userAgent, android = /Android/i.test(ua), dentro = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Threads|Barcelona|; wv\)/i.test(ua), $ = function (i) { return document.getElementById(i) };
+// A escolha vale também para o app na web (lc_lingua) e vai no endereço, porque o navegador do Instagram não divide a memória com o do celular
+var lin = (/[?&]l=(pt|en)\b/.exec(location.search) || [])[1]; try { lin = lin || localStorage.getItem('lc_lingua') } catch (e) { }
+// Sem escolha, abre em português (pedido de 02/01). Anúncio em inglês: links.html?l=en
+var en = lin == 'en', ua = navigator.userAgent, android = /Android/i.test(ua), dentro = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Threads|Barcelona|; wv\)/i.test(ua), $ = function (i) { return document.getElementById(i) };
+document.querySelectorAll('.lin button').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.l == 'en') == en); b.onclick = function () { try { localStorage.setItem('lc_lingua', b.dataset.l) } catch (e) { } var u = new URL(location.href); u.searchParams.set('l', b.dataset.l); location.replace(u) } });
+if (lin) ['web', 'apk'].forEach(function (i) { $(i).href += '?l=' + lin });
+if (en) { $('ios').href = 'https://apps.apple.com/app/id6854197466'; var tl = document.querySelector('.tela'); tl.src = 'img-influencers/near.webp'; tl.alt = 'LiveCity map with example people in New York' }
 if (en) { document.documentElement.lang = 'en'; document.querySelectorAll('[data-en]').forEach(function (e) { e.textContent = e.dataset.en; if (e.dataset.h) e.href = e.dataset.h }) }
 // O botão do celular da pessoa fica em destaque; o do outro sistema, apagado
 if (android) $('ios').classList.remove('pri'); else if (/iPhone|iPad|iPod/.test(ua)) $('apk').classList.remove('pri');

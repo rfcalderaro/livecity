@@ -1,9 +1,10 @@
 // Português ou inglês. O texto em português é a chave; a tradução fica em ingles.js, baixado só por quem usa inglês.
 // Na primeira vez segue o idioma do aparelho. Trocar de idioma recarrega o app.
-const salvo = (() => { try { return localStorage.getItem('lc_lingua') } catch { } })();
+// '?l=en' ou '?l=pt' no endereço: escolha feita na página de links
+const salvo = (() => { try { const l = /[?&]l=(pt|en)\b/.exec(globalThis.location?.search || '')?.[1]; if (l) localStorage.setItem('lc_lingua', l); return localStorage.getItem('lc_lingua') } catch { } })();
 export const LINGUA = salvo == 'en' || salvo == 'pt' ? salvo : /^pt/i.test(globalThis.navigator?.language || 'pt') ? 'pt' : 'en';
 export const EN = LINGUA == 'en', LOC = EN ? 'en-GB' : 'pt-BR', HL = EN ? 'en' : 'pt-BR';
-const D = EN ? (await import('./ingles.js?v=124')).default : {};
+const D = EN ? (await import('./ingles.js?v=125')).default : {};
 const monta = (t, v) => t.replace(/\{(\d)\}/g, (_, i) => v[i]);
 // T('texto') ou T`texto com ${valor}`
 export const T = (s, ...v) => { const k = typeof s == 'string' ? s : s.reduce((a, x, i) => a + '{' + (i - 1) + '}' + x); return monta(Object.hasOwn(D, k) ? D[k] : k, v) };

@@ -1,5 +1,5 @@
 // "Fotos" dos moradores de IA: cenas ilustradas, montadas no aparelho com o avatar de cada um.
-import { busto } from './avatar.js?v=124';
+import { busto } from './avatar.js?v=125';
 const C = (x, y, r, f, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`, R = (x, y, w, h, f, r = 0, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${o}/>`, E = (x, y, a, b, f, o = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${o}/>`;
 const P = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`, T = (d, c, w, o = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}/>`, G = (x, y, k, m) => `<g transform="translate(${x} ${y}) scale(${k})">${m}</g>`, V = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 const grad = (id, ...c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${c.map((x, i) => `<stop offset="${i / (c.length - 1)}" stop-color="${x}"/>`).join('')}</linearGradient>`;

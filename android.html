@@ -50,7 +50,9 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 <p class="pe"><a href="https://www.instagram.com/live.cityapp/">@live.cityapp</a><a href="privacidade.html" data-en="Privacy" data-h="privacy.html">Privacidade</a></p>
 </main>
 <script>
-var en = !/^pt/i.test(navigator.language || 'pt'), ua = navigator.userAgent, android = /Android/i.test(ua), dentro = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Threads|Barcelona|; wv\)/i.test(ua), $ = function (i) { return document.getElementById(i) };
+var lin = (/[?&]l=(pt|en)\b/.exec(location.search) || [])[1]; try { lin ? localStorage.setItem('lc_lingua', lin) : lin = localStorage.getItem('lc_lingua') } catch (e) { }
+var en = lin ? lin == 'en' : !/^pt/i.test(navigator.language || 'pt'), ua = navigator.userAgent, android = /Android/i.test(ua), dentro = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Threads|Barcelona|; wv\)/i.test(ua), $ = function (i) { return document.getElementById(i) };
+if (lin) $('antes').href += '?l=' + lin;
 if (en) { document.documentElement.lang = 'en'; document.querySelectorAll('[data-en]').forEach(function (e) { e.textContent = e.dataset.en; if (e.dataset.h) e.href = e.dataset.h }) }
 // Dentro do Instagram no Android, os botões já abrem no navegador do celular, onde o login e o download funcionam
 if (android && dentro) ['grupo', 'loja', 'antes', 'apk'].forEach(function (i) { $(i).href = $(i).href.replace('https://', 'intent://') + '#Intent;scheme=https;end' });

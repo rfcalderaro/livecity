@@ -689,7 +689,7 @@ const aceitarN = async () => { const x = ligarNotif(true); pintar(); await x; if
 // No navegador: o que falta para ligar neste aparelho
 function telaNotifWeb() {
   const s = semAvisos(), ap = /iPhone|iPad/.test(navigator.userAgent);
-  if (s) return [p(s == 'instalar' ? T('No iPhone, as notificações funcionam com o LiveCity na Tela de Início. No Safari, toque em Compartilhar e em "Adicionar à Tela de Início", e abra por lá.') : T('Este navegador não recebe notificações. Tente pelo Chrome, Edge, Firefox ou Safari atualizado.'))];
+  if (s) return [p(s == 'instalar' ? T('No iPhone, as notificações funcionam no app do LiveCity. Baixe na App Store.') : T('Este navegador não recebe notificações. Tente pelo Chrome, Edge, Firefox ou Safari atualizado.'))];
   if (Notification.permission == 'denied') return [p(ap ? T('As notificações estão bloqueadas. Libere em Ajustes > Notificações > LiveCity.') : T('As notificações estão bloqueadas neste navegador. Clique no ícone ao lado do endereço do site, permita as notificações e recarregue a página.'))];
   if (ligadaN() && Notification.permission == 'granted') return null;
   return [p(T('Receba o SOS da família, mensagens, pedidos de amizade, chegadas em casa e Drops dos amigos neste aparelho.')), ...erroNotif(), Object.assign(botao('nligar', ligandoN ? T('Ligando…') : T('Ligar notificações'), () => { ligarNotif(true); pintar() }), { disabled: ligandoN })];
@@ -1242,7 +1242,7 @@ const DENTRO = !NATIVO && /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTo
 let copiouL = false;
 const copiarL = async () => { try { await navigator.clipboard.writeText(location.href); copiouL = true } catch { const i = el('input', { value: location.href, readOnly: true }); document.body.append(i); i.select(); copiouL = document.execCommand('copy'); i.remove() } pintar() };
 // Só na web: leva para baixar o app. No Android vai direto aos 2 passos da Play Store; nos outros, à página com QR code
-const PAG_APP = (noAndroid ? 'android.html' : 'links.html?app') , linkApp = () => { if (NATIVO) return []; const a = el('a', { id: 'eapp', className: 'bt clara capp', href: PAG_APP, target: '_blank', rel: 'noopener' }, icone('baixar'), el('span', { textContent: T('Baixar o app') })); return [a] };
+const noIphone = !NATIVO && /iPhone/.test(navigator.userAgent), NA_APPLE = 'https://apps.apple.com/br/app/id6854197466', PAG_APP = noIphone ? NA_APPLE : noAndroid ? 'android.html' : 'links.html?app' , linkApp = () => { if (NATIVO) return []; const a = el('a', { id: 'eapp', className: 'bt clara capp', href: PAG_APP, target: '_blank', rel: 'noopener' }, icone('baixar'), el('span', { textContent: T('Baixar o app') })); return [a] };
 const telaDentro = () => [h(T('Abra no navegador')), p(T('O Google não deixa entrar por dentro deste aplicativo. No navegador do celular funciona.')), ...faixaCem(),
   ...noAndroid ? [el('a', { id: 'dabre', className: 'bt', href: `intent://${location.host}${location.pathname}${location.search}${location.hash}#Intent;scheme=https;end`, textContent: T('Abrir no navegador') })] : [],
   el('ol', { className: 'passos' }, ...[T('Toque nos três pontinhos, no alto da tela.'), T('Escolha abrir no navegador.')].map(t => el('li', { textContent: t }))), botao('dcopia', copiouL ? T('Link copiado') : T('Copiar o link'), copiarL, 'sec')];
@@ -1481,7 +1481,8 @@ function verSos(u) { const s = sosDe(u); if (!s) return; sosA = u; livre = true;
 navigator.getBattery?.().then(b => { const v = () => { bateria = Math.round(b.level * 100); if (user && temNome() && batEnv != null && Math.abs(bateria - batEnv) >= 10) mandarQuieto() }; v(); b.addEventListener('levelchange', v) }, () => { });
 // Aviso pequeno: a novidade mais recente de quem tem laço com a pessoa, ao abrir e quando alguém chega. Some sozinho
 // ---- O que mudou: só a última atualização. A cada versão com novidade para as pessoas, trocar n, em e itens
-const NOTAS = { n: 118, em: Date.UTC(2027, 0, 1, 23, 30), itens: [
+const NOTAS = { n: noIphone ? 121 : 118, em: Date.UTC(2027, 0, noIphone ? 2 : 1, noIphone ? 12 : 23, 30), itens: [
+  ...noIphone ? [[T('O app para iPhone chegou 🍎'), T('Baixe o LiveCity na App Store.'), () => { location.href = NA_APPLE }]] : [],
   [T('Assistindo 🎬 e ouvindo 🎵'), T('Mostre no Drop o filme, a série ou a música do momento.'), () => { rascA = { tipo: 'msg', ver: 'ver', titulo: '', texto: '', vagas: 2, hora: '', loja: false }; ir('alerta') }],
   [T('Onde fica? 🌎'), T('Todo dia, a foto de um lugar do Brasil. Ache no mapa em 3 chances.'), () => jogar()]] };
 const vista = () => marca('lc_nota_' + user.uid, NOTAS.n);

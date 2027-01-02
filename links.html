@@ -39,8 +39,8 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 <div><h1>LiveCity</h1><p class="sub" data-en="Your neighborhood on a live map">Seu bairro em um mapa ao vivo</p></div>
 <p class="cem" id="cem" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9Z" fill="#4a8bff"/></svg><span id="cemt"></span></p>
 <a class="b pri" id="apk" href="https://rfcalderaro.github.io/livecity/android.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg><span><b data-en="Install on Android">Instalar no Android</b><small data-en="From the Play Store, in 2 steps">Pela Play Store, em 2 passos</small></span></a>
-<a class="b" id="web" href="https://rfcalderaro.github.io/livecity/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b data-en="Open in browser">Abrir no navegador</b><small data-en="iPhone and computer">iPhone e computador</small></span></a>
-<p class="b" id="ios" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.500h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2ZM10.500 18.200h3"/></svg><span><b>iPhone</b><small data-en="Coming soon to the App Store">Em breve na App Store</small></span></p>
+<a class="b pri" id="ios" href="https://apps.apple.com/br/app/id6854197466"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.500h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2ZM10.500 18.200h3"/></svg><span><b data-en="Install on iPhone">Instalar no iPhone</b><small data-en="From the App Store">Pela App Store</small></span></a>
+<a class="b" id="web" href="https://rfcalderaro.github.io/livecity/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b data-en="Open in browser">Abrir no navegador</b><small data-en="No install needed">Sem instalar nada</small></span></a>
 <div id="qr" hidden><svg role="img" aria-label="QR code"></svg><small data-en="Point your phone camera here">Aponte a câmera do celular</small></div>
 <p class="nota" data-en="Free, for people over 18. You choose who sees you.">Grátis, para maiores de 18. Você escolhe quem vê você.</p>
 <p class="pe"><a href="privacidade.html" data-en="Privacy" data-h="privacy.html">Privacidade</a><a href="termos.html" data-en="Terms" data-h="terms.html">Termos</a></p>
@@ -56,7 +56,7 @@ fetch('https://firestore.googleapis.com/v1/projects/livecity-e6625/databases/(de
 }).catch(function () { });
 // Quem veio do botão "Baixar o app" da web já está na web: some o botão do navegador e, no computador, aparece o QR code
 if (/[?&]app\b/.test(location.search)) {
-  $('web').hidden = true; $('ios').hidden = false;
+  $('web').hidden = true;
   if (matchMedia('(any-pointer:fine)').matches && innerWidth > 700) import('./vendor/qrcode.js').then(function (m) {
     var q = m.qrcode(0, 'M'); q.addData('https://rfcalderaro.github.io/livecity/links.html'); q.make();
     var n = q.getModuleCount(), d = '', s = $('qr').firstElementChild; for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';

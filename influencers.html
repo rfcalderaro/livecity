@@ -23,6 +23,7 @@ h1{font-size:clamp(34px,10vw,44px);font-weight:800;letter-spacing:-.04em;line-he
 .palco{position:relative;height:256px;margin:14px -20px -14px;overflow:hidden}.palco::before{content:"";position:absolute;left:50%;top:54%;width:270px;height:270px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,#ffb80050,#ffb80000)}
 .pe{position:absolute;transform:translate(-50%,-50%);text-align:center}.pe img{width:var(--l);height:var(--l);border-radius:50%;border:4px solid #fff;display:block;background:#dfe7f2}.pe svg{position:absolute;left:calc(var(--l)*-.1);top:calc(var(--l)*-.12);width:calc(var(--l)*.42)}.pe.so{opacity:.45}.pe b{display:inline-block;margin-top:8px;background:#fff;color:#101113;border-radius:99px;padding:5px 14px;font-size:16px;font-weight:700}
 .cem{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:20px;border:2px solid #4a8bff;font-size:19px;font-weight:700;line-height:1.25}.cem svg{flex:none;width:36px}.cem small{display:block;font-size:16px;font-weight:500;color:#c3c7cd;margin-top:3px}
+.lend{border-color:#f5b72e;color:#fff;text-decoration:none;align-items:flex-start;margin-top:-22px}.lend small b{color:#f5b72e}.lend em{display:block;margin-top:8px;font-style:normal;font-size:17px;color:#f5b72e;text-decoration:underline;text-underline-offset:3px}
 .ni{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;list-style:none;padding:0}.ni svg{width:44px;display:block;margin:0 auto 8px}.ni b{display:block;font-size:16px}.ni small{font-size:14px;color:#a3a7ae}
 [hidden]{display:none!important}
 .cta{position:fixed;left:0;right:0;bottom:0;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:#101113;border-top:1px solid #26282c}
@@ -47,6 +48,7 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 <section><div class="topo"><img src="icone-192.png" alt="">LiveCity</div><h1>Seja um dos primeiros no mapa</h1><p class="sub">Um convite para quem cria conteúdo.</p>
 <div class="palco" aria-hidden="true"><div class="pe so" style="left:14%;top:30%;--l:56px"><img src="img-influencers/igor.webp" alt=""></div><div class="pe so" style="left:86%;top:26%;--l:56px"><img src="img-influencers/caio.webp" alt=""></div><div class="pe so" style="left:17%;top:80%;--l:62px"><img src="img-influencers/bia.webp" alt=""></div><div class="pe so" style="left:84%;top:80%;--l:62px"><img src="img-influencers/teo.webp" alt=""></div><div class="pe" style="left:50%;top:52%;--l:150px"><img src="img-influencers/nanda.webp" alt=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9Z" fill="#1769ff" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg><b>Você</b></div></div></section>
 <p class="cem" id="cem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9Z" fill="#1769ff" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg><span>Estrela azul e 10 rubis grátis<small id="cemt">Para os 100 primeiros</small></span></p>
+<a class="cem lend" id="lend" href="https://ig.me/m/live.cityapp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.700l-6.300 3.500L7 14.100 1.800 9.200l7.100-.9Z" fill="#f5b72e" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/></svg><span>Mais de 50 mil seguidores?<small><b>Estrela Lendária</b> para os 10 primeiros<span id="lendt"></span>. Crie sua conta e chame a gente no Instagram pelo seu perfil.</small><em>Chamar no Instagram</em></span></a>
 <ul class="q">
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Poste direto no mapa</li>
 <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/></svg>Converse com quem está perto</li>
@@ -65,6 +67,9 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 // Mostra quantos presentes restam; quando acabarem, o bloco some
 fetch('https://firestore.googleapis.com/v1/projects/livecity-e6625/databases/(default)/documents/promo/cem').then(function (r) { return r.status == 404 ? {} : r.ok ? r.json() : null }).then(function (d) {
   if (!d) return; var n = 100 - (d.fields ? +d.fields.n.integerValue : 0); if (n < 1) document.getElementById('cem').hidden = true; else document.getElementById('cemt').textContent = 'Para os 100 primeiros. Restam ' + n + '.';
+}).catch(function () { });
+fetch('https://firestore.googleapis.com/v1/projects/livecity-e6625/databases/(default)/documents/promo/lend').then(function (r) { return r.ok ? r.json() : null }).then(function (d) {
+  if (!d) return; var n = 10 - d.fields.n.integerValue; if (n < 1) document.getElementById('lend').hidden = true; else document.getElementById('lendt').textContent = ' (restam ' + n + ')';
 }).catch(function () { });
 </script>
 </body>

@@ -382,7 +382,7 @@ service cloud.firestore {
     }
 
     // Só para conferir de fora qual versão das regras está valendo; não há dado nenhum aqui
-    match /versao/{v} { allow get: if v in ['20261231a', '20261231b', '20261231c', '20270101a', '20270101b']; }
+    match /versao/{v} { allow get: if v in ['20261231a', '20261231b', '20261231c', '20270101a', '20270101b', '20270102a']; }
 
     // Rubis: cada gravação faz uma única operação, e o servidor confere se ela é válida.
     // Os 100 primeiros ganham a estrela azul e 10 rubis, uma vez por conta. 'promo/cem' só conta quantos já pegaram.
@@ -392,6 +392,21 @@ service cloud.firestore {
     match /promo/cem {
       allow get: if true;
       allow create, update: if google() && adulto() && novo().keys().hasOnly(['n']) && novo().n == contaCem() + 1 && novo().n <= 100 && ganhaCem();
+    }
+
+    // Estrelas de presente: só o criador entrega, sempre para subir de nível. A Lendária (3) tem limite de 10, contadas em 'promo/lend'; 'presentes' avisa quem ganhou.
+    function contaLend() { return exists(/databases/$(db)/documents/promo/lend) ? get(/databases/$(db)/documents/promo/lend).data.n : 0; }
+    function presente(uid, t) {
+      let p = getAfter(/databases/$(db)/documents/presentes/$(uid)).data;
+      return criador() && uid != me() && t in [1, 2, 3, 4] && p.t == t && p.em == request.time && (t != 3 || getAfter(/databases/$(db)/documents/promo/lend).data.n == contaLend() + 1);
+    }
+    match /promo/lend {
+      allow get: if true;
+      allow create, update: if criador() && novo().keys().hasOnly(['n']) && novo().n == contaLend() + 1 && novo().n <= 10;
+    }
+    match /presentes/{uid} {
+      allow get, delete: if google() && me() == uid;
+      allow create, update: if criador() && uid != me() && novo().keys().hasOnly(['t', 'em']) && novo().em == request.time && getAfter(/databases/$(db)/documents/estrelas/$(uid)).data.t == novo().t;
     }
 
     // Estrelas: 1 azul, 2 verde, 3 amarela, 4 roxa, compradas com rubis; subir de nível paga só a diferença. 5 é a preta, única, do criador.
@@ -405,6 +420,8 @@ service cloud.firestore {
         || novo() == {'t': 5} && get(/databases/$(db)/documents/criador/unico).data.uid == me()
         || novo().keys().hasOnly(['t']) && novo().t in [1, 2, 3, 4] && novo().t > estrela()
           && carteira(getAfter(/databases/$(db)/documents/carteiras/$(me()))) == carteira(get(/databases/$(db)/documents/carteiras/$(me()))) - precoE(novo().t) + precoE(estrela()));
+      allow create: if novo().keys().hasOnly(['t']) && presente(uid, novo().t) && exists(/databases/$(db)/documents/perfis/$(uid));
+      allow update: if novo().keys().hasOnly(['t']) && novo().t > resource.data.t && presente(uid, novo().t);
       allow delete: if saindo(uid);
     }
     // Só pode ser criado uma vez, por quem tem o código (aqui fica apenas o resumo dele). Ninguém lê, muda ou apaga.

@@ -4,18 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>LiveCity para lojas</title>
-<meta name="description" content="Sua loja no mapa, com oferta do dia e cupom por QR. Grátis para sempre, sem cartão.">
-<meta property="og:title" content="LiveCity"><meta property="og:description" content="Sua loja no mapa, com oferta do dia e cupom por QR"><meta property="og:image" content="https://rfcalderaro.github.io/livecity/img-lojas/banner.webp">
+<meta name="description" content="Você publica uma oferta, quem está perto vê no mapa e vai à loja com o cupom. Grátis para a sua loja.">
+<meta property="og:title" content="Mostre sua oferta para quem está perto"><meta property="og:description" content="Você publica, quem está perto vê no mapa e vai à loja com o cupom. Grátis para a sua loja."><meta property="og:image" content="https://rfcalderaro.github.io/livecity/img-lojas/capa.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="theme-color" content="#101113">
 <link rel="icon" href="icone-192.png">
 <style>
 @font-face{font-family:Figtree;src:url(vendor/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 *{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{background:#101113;color:#fff;font:500 18px/1.4 Figtree,system-ui,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 20px 120px}
-main{width:100%;max-width:480px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:36px}
+main{width:100%;max-width:480px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
 .topo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;margin-bottom:20px}.topo img{width:36px;height:36px;border-radius:10px}
 h1{font-size:clamp(34px,10vw,44px);font-weight:800;letter-spacing:-.04em;line-height:1.02}h2{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-bottom:14px}
 .sub{color:#c3c7cd;font-size:20px;margin-top:10px}
-.q{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;font-size:16px;font-weight:600;line-height:1.25;padding:0;list-style:none}.q svg{display:block;width:44px;height:44px;margin:0 auto 10px;fill:none;stroke:#ffb800;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}
+.ps{display:grid;gap:14px;list-style:none;padding:0}.ps li{align-content:start;display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}.ps svg{width:132px;height:132px;display:block;border-radius:22px;font-family:inherit}
+.ps b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffb800;color:#101113;font-size:16px;font-weight:800;margin-bottom:8px}.ps h2{font-size:21px;line-height:1.15;letter-spacing:-.02em;margin-bottom:4px}.ps p{color:#c3c7cd;font-size:16px;line-height:1.3}
+.onda{transform-origin:70px 78px;animation:onda 2.4s ease-out infinite}@keyframes onda{from{transform:scale(.35);opacity:.45}to{transform:scale(1.15);opacity:0}}@media (prefers-reduced-motion:reduce){.onda{animation:none}}
 .t{display:flex;align-items:flex-start;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px;scroll-padding:20px;scrollbar-width:none}.t::-webkit-scrollbar{display:none}
 .t figure{flex:0 0 66%;scroll-snap-align:start}.t figcaption{font-weight:700;font-size:19px;margin-bottom:12px}.t img{width:100%;height:auto;display:block;border-radius:22px;border:1px solid #33363b}
 .ban{width:100%;height:auto;display:block;border-radius:22px;border:1px solid #33363b}
@@ -39,13 +41,13 @@ a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
 </head>
 <body>
 <main>
-<section><div class="topo"><img src="icone-192.png" alt="">LiveCity</div><h1>Sua loja no mapa de quem está perto</h1><p class="sub">Grátis para sempre, sem cartão.</p></section>
-<ul class="q">
-<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Oferta do dia no mapa</li>
-<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2h-2ZM18 18h2v2h-2ZM18 14h2M14 18v2"/></svg>Cupom com QR</li>
-<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Quantos viram e usaram</li>
-</ul>
-<section><h2>Como o cliente vê</h2><div class="t" tabindex="0" role="group" aria-label="Telas do app">
+<section><div class="topo"><img src="icone-192.png" alt="">LiveCity</div><h1>Mostre sua oferta para quem está perto</h1><p class="sub">LiveCity é um app de mapa com as pessoas e as lojas do bairro. Grátis para a sua loja.</p></section>
+<ol class="ps">
+<li><svg viewBox="0 0 140 140" aria-hidden="true"><path d="M0 0h140v140H0z" fill="#ffb800"/><rect x="33" y="14" width="74" height="140" rx="14" fill="#101113"/><rect x="38" y="19" width="64" height="130" rx="10" fill="#fff"/><g transform="translate(70 50) scale(.8)"><path d="M-20-6h40v24h-40z" fill="#dfe3e8"/><path d="M-7 4H7v14H-7z" fill="#1769e0"/><path d="M-23-20h46l4 12a6.800 6.800 0 0 1-13.500 0 6.800 6.800 0 0 1-13.500 0 6.800 6.800 0 0 1-13.500 0 6.800 6.800 0 0 1-13.500 0z" fill="#ffb800"/></g><text x="70" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#101113">Café + pão</text><text x="70" y="106" text-anchor="middle" font-size="17" font-weight="800" fill="#101113">R$ 12</text><rect x="45" y="114" width="50" height="18" rx="9" fill="#1769e0"/><text x="70" y="127" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Publicar</text></svg><div><b>1</b><h2>Você publica uma oferta</h2><p>Direto do seu celular.</p></div></li>
+<li><svg viewBox="0 0 140 140" aria-hidden="true"><path d="M0 0h140v140H0z" fill="#e9ebee"/><path d="M-5 42 145 22M-5 112 145 96M36-5 52 145M104-5 96 145" stroke="#fff" stroke-width="11" fill="none"/><circle class="onda" cx="70" cy="78" r="58" fill="#1769e0" opacity=".16"/><g transform="translate(70 80) scale(.85)"><path d="M-20-6h40v24h-40z" fill="#fff"/><path d="M-7 4H7v14H-7z" fill="#1769e0"/><path d="M-23-20h46l4 12a6.800 6.800 0 0 1-13.500 0 6.800 6.800 0 0 1-13.500 0 6.800 6.800 0 0 1-13.500 0 6.800 6.800 0 0 1-13.500 0z" fill="#ffb800"/></g><rect x="30" y="32" width="80" height="24" rx="8" fill="#ffb800"/><path d="m64 55 6 7 6-7z" fill="#ffb800"/><text x="70" y="48" text-anchor="middle" font-size="12" font-weight="800" fill="#101113">Café R$ 12</text><g class="av" ><circle cx="22" cy="84" r="17" fill="#fff"/><image href="img-influencers/bia.webp" x="7" y="69" width="30" height="30" clip-path="circle(15px at 15px 15px)"/></g><g class="av" ><circle cx="118" cy="82" r="17" fill="#fff"/><image href="img-influencers/caio.webp" x="103" y="67" width="30" height="30" clip-path="circle(15px at 15px 15px)"/></g><g class="av" ><circle cx="70" cy="120" r="17" fill="#fff"/><image href="img-influencers/nanda.webp" x="55" y="105" width="30" height="30" clip-path="circle(15px at 15px 15px)"/></g></svg><div><b>2</b><h2>Quem está perto vê no mapa</h2><p>A oferta aparece em cima da sua loja.</p></div></li>
+<li><svg viewBox="0 0 140 140" aria-hidden="true"><path d="M0 0h140v140H0z" fill="#16a35a"/><g transform="translate(104 78) scale(1.15)"><path d="M-20-6h40v24h-40z" fill="#fff"/><path d="M-7 4H7v14H-7z" fill="#1769e0"/><path d="M-23-20h46l4 12a6.800 6.800 0 0 1-13.500 0 6.800 6.800 0 0 1-13.500 0 6.800 6.800 0 0 1-13.500 0 6.800 6.800 0 0 1-13.500 0z" fill="#ffb800"/></g><path d="M-5 103h150v42H-5z" fill="#0d7a41"/><g transform="translate(-4 -18) scale(1.25)"><g class="av" ><circle cx="34" cy="84" r="17" fill="#fff"/><image href="img-influencers/bia.webp" x="19" y="69" width="30" height="30" clip-path="circle(15px at 15px 15px)"/></g></g><g transform="translate(46 12)"><rect width="42" height="42" rx="9" fill="#fff"/><g transform="translate(7 7)"><path d="M0 0h9v9h-9z" fill="none" stroke="#101113" stroke-width="3"/><path d="M17 0h9v9h-9z" fill="none" stroke="#101113" stroke-width="3"/><path d="M0 17h9v9h-9z" fill="none" stroke="#101113" stroke-width="3"/><path d="M17 17h4v4h-4zM24 24h4v4h-4zM24 17h4v3h-4zM17 24h3v4h-3z" fill="#101113"/></g></g></svg><div><b>3</b><h2>O cliente vai à loja e mostra o cupom</h2><p>Você lê o QR e vê quantos usaram.</p></div></li>
+</ol>
+<section><h2>Assim fica no app</h2><div class="t" tabindex="0" role="group" aria-label="Telas do app">
 <figure><figcaption>1. Vê a oferta</figcaption><img src="img-lojas/mapa.webp?v=2" width="780" height="1160" alt="Mapa com seis lojas de exemplo e a oferta de cada uma"></figure>
 <figure><figcaption>2. Escolhe o cupom</figcaption><img src="img-lojas/cupons.webp?v=2" width="780" height="1160" loading="lazy" alt="Lista de cupons das seis lojas de exemplo"></figure>
 <figure><figcaption>3. Abre a loja</figcaption><img src="img-lojas/loja.webp?v=2" width="780" height="1160" loading="lazy" alt="Página do Café Grão Bom com oferta, cupom, WhatsApp e rota"></figure>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LiveCity para lojas: como funciona</title>
+<meta name="description" content="Sua loja no mapa, com oferta do dia e cupom por QR. Grátis para sempre, sem cartão.">
+<meta property="og:title" content="LiveCity"><meta property="og:description" content="Sua loja no mapa, com oferta do dia e cupom por QR"><meta property="og:image" content="https://rfcalderaro.github.io/livecity/img-lojas/banner.webp">
+<meta name="theme-color" content="#101113">
+<link rel="icon" href="icone-192.png">
+<style>
+@font-face{font-family:Figtree;src:url(vendor/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+*{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{background:#101113;color:#fff;font:500 18px/1.4 Figtree,system-ui,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 20px 120px}
+main{width:100%;max-width:480px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:36px}
+.topo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;margin-bottom:20px}.topo img{width:36px;height:36px;border-radius:10px}
+h1{font-size:clamp(34px,10vw,44px);font-weight:800;letter-spacing:-.04em;line-height:1.02}h2{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-bottom:14px}
+.sub{color:#c3c7cd;font-size:20px;margin-top:10px}
+.q{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;font-size:16px;font-weight:600;line-height:1.25;padding:0;list-style:none}.q svg{display:block;width:44px;height:44px;margin:0 auto 10px;fill:none;stroke:#ffb800;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}
+.t{display:flex;align-items:flex-start;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px;scroll-padding:20px;scrollbar-width:none}.t::-webkit-scrollbar{display:none}
+.t figure{flex:0 0 66%;scroll-snap-align:start}.t figcaption{font-weight:700;font-size:19px;margin-bottom:12px}.t img{width:100%;height:auto;display:block;border-radius:22px;border:1px solid #33363b}
+.ban{width:100%;height:auto;display:block;border-radius:22px;border:1px solid #33363b}
+.nota{font-size:15px;color:#a3a7ae;margin-top:12px}.nota a{color:#c3c7cd;display:inline-block;padding:8px 8px 8px 0}
+.cta{position:fixed;left:0;right:0;bottom:0;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:#101113;border-top:1px solid #26282c}
+.cta a{display:grid;place-items:center;min-height:54px;max-width:480px;margin:0 auto;border-radius:18px;background:#ffb800;color:#101113;font-size:20px;font-weight:800;text-decoration:none}
+a:focus-visible{outline:3px solid #4a8bff;outline-offset:3px}
+</style>
+<script>
+// Celular com "Site para computador" ligado: a página abre com uns 980 px de largura e fica miúda no meio; aqui ela volta a preencher a tela
+(function () {
+  function ajusta() {
+    var z = document.documentElement.style, l = window.innerWidth, t = Math.min(screen.width, screen.height), dedo = window.matchMedia('(pointer:coarse)').matches && !window.matchMedia('(any-pointer:fine)').matches;
+    z.zoom = dedo && window.innerHeight > l && l > 700 && (t < 600 || /Linux x86_64|X11/.test(navigator.userAgent)) ? l / 412 : '';
+    z.setProperty('--alto', z.zoom ? window.innerHeight / z.zoom + 'px' : '100dvh');
+  }
+  ajusta(); addEventListener('resize', ajusta);
+})();
+</script>
+</head>
+<body>
+<main>
+<section><div class="topo"><img src="icone-192.png" alt="">LiveCity</div><h1>Sua loja no mapa de quem está perto</h1><p class="sub">Grátis para sempre, sem cartão.</p></section>
+<ul class="q">
+<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Oferta do dia no mapa</li>
+<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h2v2h-2ZM18 18h2v2h-2ZM18 14h2M14 18v2"/></svg>Cupom com QR</li>
+<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>Quantos viram e usaram</li>
+</ul>
+<section><h2>Como o cliente vê</h2><div class="t" tabindex="0" role="group" aria-label="Telas do app">
+<figure><figcaption>1. Vê a oferta</figcaption><img src="img-lojas/mapa.webp?v=2" width="780" height="1160" alt="Mapa com seis lojas de exemplo e a oferta de cada uma"></figure>
+<figure><figcaption>2. Escolhe o cupom</figcaption><img src="img-lojas/cupons.webp?v=2" width="780" height="1160" loading="lazy" alt="Lista de cupons das seis lojas de exemplo"></figure>
+<figure><figcaption>3. Abre a loja</figcaption><img src="img-lojas/loja.webp?v=2" width="780" height="1160" loading="lazy" alt="Página do Café Grão Bom com oferta, cupom, WhatsApp e rota"></figure>
+<figure><figcaption>4. Mostra no caixa</figcaption><img src="img-lojas/qr.webp?v=2" width="780" height="1160" loading="lazy" alt="Cupom com QR code"></figure>
+</div></section>
+<section><h2>Divulgação no nosso Instagram</h2><img class="ban" src="img-lojas/banner.webp" width="1080" height="1350" loading="lazy" alt="Exemplo de anúncio com seis lojas e suas ofertas"><p class="nota">Exemplo. Lojas, pessoas e ofertas fictícias. Mapa © OpenStreetMap. O cadastro da loja passa por aprovação. Extras opcionais, como Drops, usam rubis do app.<br><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a></p></section>
+</main>
+<div class="cta"><a id="cad" href="https://rfcalderaro.github.io/livecity/?loja=1">Cadastrar minha loja</a></div>
+<script>
+// Dentro do Instagram no Android, o botão já abre no navegador do celular, onde o login do Google funciona
+var ua = navigator.userAgent, c = document.getElementById('cad');
+if (/Android/i.test(ua) && /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Threads|Barcelona|; wv\)/i.test(ua)) c.href = c.href.replace('https://', 'intent://') + '#Intent;scheme=https;end';
+</script>
+</body>
+</html>

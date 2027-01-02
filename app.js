@@ -1,24 +1,24 @@
 // LiveCity: login Google, pessoas no mapa e amizades.
 // Quem escolhe "Todos" mostra o ponto exato a qualquer pessoa com login; antes de confirmar isso, só a área.
 // Celular em "site para computador": a página abre com ~980 px de largura; amplia até o tamanho real da tela.
-import cfg from './firebase-config.js?v=120';
-import * as F from './vendor/firebase.js?v=120';
+import cfg from './firebase-config.js?v=121';
+import * as F from './vendor/firebase.js?v=121';
 import * as L from './vendor/leaflet.js';
-import { improprio, temLink } from './moderacao.js?v=120';
-import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=120';
-import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=120';
-import { achar, existe } from './opcoes-lugar.js?v=120';
-import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=120';
-import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=120';
-import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=120';
-import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=120';
-import { cena } from './cenas.js?v=120';
-import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, temGota, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=120';
-import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=120';
-import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=120';
-import { buscarFilmes, buscarMusicas, linkMusica, juntarFilme, separarFilme, nomeFilme, tituloFilme, lerSpotify, nomeSpotify } from './filmes.js?v=120';
-import { REDES, OK, usuario } from './redes.js?v=120';
-import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=120';
+import { improprio, temLink } from './moderacao.js?v=121';
+import { TIPOS_LUGAR, cela, buscar, perto } from './lugares.js?v=121';
+import { TIPOS_MAPA, lugaresEm } from './lugares-mapa.js?v=121';
+import { achar, existe } from './opcoes-lugar.js?v=121';
+import { REAIS, LUGARES as PONTOS, MORADORES, morador, agora as iaAgora, agenda, publicacoes, aceitou, movimentos } from './moradores.js?v=121';
+import { AV, PARTES, codigo, desenho, ler, sortear, item, preco } from './avatar.js?v=121';
+import { miniatura, FOTO_OK, preparar, barrada, emUrl } from './fotos.js?v=121';
+import { abrirVideo, comprimir, juntar, podeVideo, MAX_S } from './videos.js?v=121';
+import { cena } from './cenas.js?v=121';
+import { NATIVO, IOS, APPLE, tokenApple, soltarApple, tokenGoogle, sairGoogle, seguir, parar, ajustes, gravarFora, pedidoHttp, podeAvisar, aparelhoAvisos, temGota, esquecerAvisos, aoTocar, toqueGuardado, aoChegar, fecharAvisos, avisoLocal, celular, semAvisos, appPronto, montagem, buscarVersao, reabrir, baixarApp, LOJA, produtosLoja, comprarLoja, comprasAbertas, encerrarCompra } from './nativo.js?v=121';
+import { EN, LINGUA, LOC, HL, T, TD, traduzPagina } from './idioma.js?v=121';
+import { abrirJogo, jogoHoje, jogoAberto, redesenhaJogo } from './jogo.js?v=121';
+import { buscarFilmes, buscarMusicas, linkMusica, juntarFilme, separarFilme, nomeFilme, tituloFilme, lerSpotify, nomeSpotify } from './filmes.js?v=121';
+import { REDES, OK, usuario } from './redes.js?v=121';
+import { TIPOS, PERGUNTAS, DESEMPATE, apurar } from './disc.js?v=121';
 
 traduzPagina();
 const $ = i => document.getElementById(i);

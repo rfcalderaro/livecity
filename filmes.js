@@ -1,5 +1,5 @@
 // Busca de filmes e séries no Wikidata (grátis, sem chave). Dali vêm o nome em português, o ano e o código do IMDb.
-import { LOC } from './idioma.js?v=120';
+import { LOC } from './idioma.js?v=121';
 const LINGUAS = /^pt/i.test(LOC) ? 'pt-br,pt,mul,en' : 'en,mul,pt';
 const FIM = /(?:^| )(?:🎬 (.+?)(?: \((\d{4})\))?(?: (tt\d{7,9}))?|🎵 (.+?)(?: spotify:(track|album|playlist|artist|episode|show):([A-Za-z0-9]{22}))?)$/u;
 // O filme ou a música vai no fim do texto do Drop: "comentário 🎬 Nome (2004) tt0304141" ou "comentário 🎵 Nome spotify:track:…"

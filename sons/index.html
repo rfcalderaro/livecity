@@ -1,0 +1,14 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sons de gota</title>
+<style>body{margin:0;background:#f4f5f7;color:#111;font:17px/1.35 -apple-system,system-ui,sans-serif}main{max-width:460px;margin:auto;padding:28px 18px 40px}h1{font-size:26px;margin:0 0 4px}p{margin:0 0 18px;color:#5b6068}button{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;margin:0 0 10px;padding:0 18px;border:2px solid transparent;border-radius:16px;background:#fff;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}b{width:26px;color:#12804a}span{flex:1;font-weight:600}i{border:solid transparent;border-width:9px 0 9px 15px;border-left-color:#111}.on{border-color:#12a05c}</style>
+<main><h1>Sons de gota</h1><p>Toque para ouvir. Aumente o volume.</p>
+<button data-n="1"><b>1</b><span>Gota limpa</span><i></i></button>
+<button data-n="2"><b>2</b><span>Gota grave</span><i></i></button>
+<button data-n="3"><b>3</b><span>Gota aguda</span><i></i></button>
+<button data-n="4"><b>4</b><span>Gota na caverna</span><i></i></button>
+<button data-n="5"><b>5</b><span>Duas gotas</span><i></i></button>
+<button data-n="6"><b>6</b><span>Três gotinhas</span><i></i></button>
+<button data-n="7"><b>7</b><span>Gota com eco</span><i></i></button>
+<button data-n="8"><b>8</b><span>Gota e sino</span><i></i></button>
+<button data-n="9"><b>9</b><span>Bolha</span><i></i></button>
+<button data-n="10"><b>10</b><span>Gota LiveCity</span><i></i></button>
+</main><script>const a={};document.querySelectorAll('button').forEach(b=>{const n=b.dataset.n;a[n]=new Audio(n+'.mp3');a[n].preload='auto';b.onclick=()=>{for(const k in a)a[k].pause();document.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');a[n].currentTime=0;a[n].play()}})</script></html>
